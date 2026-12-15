@@ -110,8 +110,8 @@ export default function Notifications() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px]">
-            <thead className="border-b border-line bg-gray-50/60"><tr>{['When', 'Channel', 'To', 'Subject / text', 'Status'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
-            <tbody className="divide-y divide-line">
+            <thead className="border-b border-slate-900/[0.06]"><tr>{['When', 'Channel', 'To', 'Subject / text', 'Status'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+            <tbody className="divide-y divide-slate-900/[0.05] [&>tr]:transition-colors [&>tr:hover]:bg-slate-50/70">
               {logs.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-sm text-muted">No messages yet</td></tr>}
               {logs.slice(0, 30).map((l) => {
                 const st = STATUS[l.status] || STATUS.LOGGED, d = new Date(l.createdAt);

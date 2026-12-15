@@ -83,8 +83,8 @@ export function PageHeader({ title, sub, children, lead }: { title: string; sub?
   const bar = useContext(PageTitleCtx);
   const dup = !!bar && bar.trim().toLowerCase() === title.trim().toLowerCase();
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div className="flex items-center gap-3">{lead}<div>{!dup && <h2 className="text-xl font-semibold">{title}</h2>}{sub && <p className={`text-sm ${dup ? 'text-neutral-600' : 'text-muted'}`}>{sub}</p>}</div></div>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="flex items-center gap-3">{lead}<div>{!dup && <h2 className="text-[22px] font-semibold tracking-tight text-slate-900">{title}</h2>}{sub && <p className="mt-0.5 text-sm text-slate-500">{sub}</p>}</div></div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );
@@ -239,8 +239,8 @@ export function Table({ head, children }: { head: React.ReactNode[]; children: R
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px]">
-        <thead className="border-b border-line bg-gray-50/60"><tr>{head.map((h, i) => <th key={i} className="th">{h}</th>)}</tr></thead>
-        <tbody className="divide-y divide-line">{children}</tbody>
+        <thead className="border-b border-slate-900/[0.06]"><tr>{head.map((h, i) => <th key={i} className="th">{h}</th>)}</tr></thead>
+        <tbody className="divide-y divide-slate-900/[0.05] [&>tr]:transition-colors [&>tr:hover]:bg-slate-50/70">{children}</tbody>
       </table>
     </div>
   );

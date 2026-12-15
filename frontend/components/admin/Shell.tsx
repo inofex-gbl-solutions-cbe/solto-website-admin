@@ -146,7 +146,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                       const on = active(k.href);
                       return (
                         <Link key={k.href} href={k.href} tabIndex={isOpen ? 0 : -1} className={`relative block rounded-md px-3 py-1.5 text-[13.5px] font-medium leading-snug transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${on ? 'nav-active font-semibold' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'}`}>
-                          {on && <span className="absolute -left-[13.5px] inset-y-1 w-[2px] rounded-full bg-gradient-to-b from-[#7a7875] to-[#d8261b]" />}
+                          {on && <span className="absolute -left-[13.5px] inset-y-1 w-[2px] rounded-full bg-brand" />}
                           {k.label}
                         </Link>
                       );
@@ -193,19 +193,19 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   return (
     <AdminCtx.Provider value={{ user, can }}>
       <PageTitleCtx.Provider value={title}>
-      <div className="admin-theme flex h-screen bg-[#f6f7f9]">
+      <div className="admin-theme flex h-screen bg-[#f7f7f8]">
         <Toaster />
         <ConfirmHost />
         <NotificationDrawer open={showBell} onClose={() => setShowBell(false)} items={bell.items} unreadAtOpen={unreadAtOpen} />
         <div className={`hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out lg:block ${collapsed ? 'w-20' : 'w-64'}`}>{collapsed ? rail : sidebar}</div>
         {open && <div className="fixed inset-0 z-40 lg:hidden"><div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} /><div className="absolute inset-y-0 left-0">{sidebar}</div></div>}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-16 items-center justify-between border-b border-black/[0.06] bg-white/80 px-4 backdrop-blur lg:px-6">
+          <header className="flex h-16 items-center justify-between border-b border-slate-900/[0.06] bg-white/85 px-4 backdrop-blur-md lg:px-8">
             <div className="flex items-center gap-3">
               <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
               <button type="button" onClick={toggleMenu} aria-label={collapsed ? 'Open menu' : 'Close menu'} title={collapsed ? 'Open menu' : 'Close menu'}
                 className="hidden h-9 w-9 place-items-center rounded-lg text-neutral-600 transition hover:bg-black/5 hover:text-ink lg:grid">{collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}</button>
-              <h1 className="text-lg font-semibold">{title}</h1>
+              <h1 className="text-[17px] font-semibold tracking-tight text-slate-900">{title}</h1>
             </div>
             <div className="relative flex items-center gap-3">
               <Link href="/" target="_blank" className="btn-outline btn-sm hidden sm:inline-flex">View website</Link>
@@ -217,7 +217,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <Avatar user={user} size={32} />
             </div>
           </header>
-          <main className="relative flex-1 overflow-y-auto admin-bg p-4 lg:p-6">{children}</main>
+          <main className="relative flex-1 overflow-y-auto admin-bg p-4 lg:px-8 lg:py-7">{children}</main>
         </div>
       </div>
       </PageTitleCtx.Provider>

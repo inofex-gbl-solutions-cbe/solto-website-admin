@@ -279,8 +279,8 @@ export default function Dashboard() {
         <div className="card overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3"><div className="flex items-center gap-2 font-semibold"><MessageSquare size={16} className="text-blue-600" />Recent enquiries</div><Link href="/admin/enquiries" className="text-xs text-brand">View all</Link></div>
           <table className="w-full">
-            <thead className="border-y border-line bg-gray-50/60"><tr>{['From', 'Subject', 'Status'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
-            <tbody className="divide-y divide-line">
+            <thead className="border-y border-slate-900/[0.06]"><tr>{['From', 'Subject', 'Status'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+            <tbody className="divide-y divide-slate-900/[0.05] [&>tr]:transition-colors [&>tr:hover]:bg-slate-50/70">
               {d.recentEnquiries.length === 0 && <tr><td colSpan={3} className="p-8 text-center text-sm text-muted">No enquiries yet</td></tr>}
               {d.recentEnquiries.map((e: any) => (
                 <tr key={e.id}><td className="td"><Person name={e.name} tone="bg-blue-50 text-blue-700" sub={<><CalendarDays size={11} />{dt(e.createdAt)}</>} /></td><td className="td"><div className="max-w-[220px] truncate">{e.subject || e.message}</div></td><td className="td"><Status s={e.status} /></td></tr>
@@ -291,8 +291,8 @@ export default function Dashboard() {
         <div className="card overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3"><div className="flex items-center gap-2 font-semibold"><UserRoundSearch size={16} className="text-orange-600" />Recent applications</div><Link href="/admin/applications" className="text-xs text-brand">View all</Link></div>
           <table className="w-full">
-            <thead className="border-y border-line bg-gray-50/60"><tr>{['Applicant', 'Job', 'Status'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
-            <tbody className="divide-y divide-line">
+            <thead className="border-y border-slate-900/[0.06]"><tr>{['Applicant', 'Job', 'Status'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+            <tbody className="divide-y divide-slate-900/[0.05] [&>tr]:transition-colors [&>tr:hover]:bg-slate-50/70">
               {d.recentApplications.length === 0 && <tr><td colSpan={3} className="p-8 text-center text-sm text-muted">No applications yet</td></tr>}
               {d.recentApplications.map((a: any) => (
                 <tr key={a.id}><td className="td"><Person name={a.fullName} tone="bg-orange-50 text-orange-700" sub={<><CalendarDays size={11} />{dt(a.createdAt)}</>} /></td><td className="td"><div className="flex max-w-[220px] items-center gap-1.5 truncate"><BriefcaseBusiness size={13} className="shrink-0 text-muted" />{a.job?.title || '-'}</div></td><td className="td"><Status s={a.status} /></td></tr>

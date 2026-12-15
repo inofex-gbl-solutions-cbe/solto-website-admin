@@ -30,11 +30,11 @@ body { color: var(--color-ink); background: #fff; font-family: var(--font-sans);
 }
 
 @utility btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer bg-brand text-white hover:bg-brand-dark;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer bg-brand text-white shadow-[0_1px_2px_rgba(15,23,42,.12),inset_0_1px_0_rgba(255,255,255,.12)] hover:bg-brand-dark;
 }
 
 @utility btn-outline {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer border border-line bg-white text-ink hover:bg-gray-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer border border-slate-200 bg-white text-slate-700 shadow-[0_1px_1px_rgba(15,23,42,.04)] hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900;
 }
 
 @utility btn-danger {
@@ -42,15 +42,15 @@ body { color: var(--color-ink); background: #fff; font-family: var(--font-sans);
 }
 
 @utility input {
-  @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15;
+  @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-[0_1px_1px_rgba(15,23,42,.03)] outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-slate-400 focus:ring-4 focus:ring-slate-900/[0.05];
 }
 
 @utility label {
-  @apply mb-1 block text-xs font-medium text-muted;
+  @apply mb-1.5 block text-xs font-medium text-slate-500;
 }
 
 @utility card {
-  @apply rounded-xl border border-line bg-white;
+  @apply rounded-2xl border border-slate-900/[0.06] bg-white shadow-[0_1px_2px_rgba(15,23,42,.04)];
 }
 
 @utility pill {
@@ -58,11 +58,11 @@ body { color: var(--color-ink); background: #fff; font-family: var(--font-sans);
 }
 
 @utility th {
-  @apply px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-muted;
+  @apply px-4 py-3 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400;
 }
 
 @utility td {
-  @apply px-4 py-3 text-sm;
+  @apply px-4 py-3.5 text-sm text-slate-700;
 }
 
 @utility btn-sm {
@@ -153,18 +153,8 @@ body { overflow-x: clip; }
 
 /* Admin side menu: white at the top fading into a cool, very light slate blue at the bottom. */
 /* Page backdrop: a soft gold glow at the top-left blending into a light sky blue at the bottom-right. */
-.admin-bg {
-  background:
-    radial-gradient(1000px 600px at 0% 0%, rgba(234, 196, 108, .22), transparent 60%),
-    radial-gradient(1000px 700px at 100% 100%, rgba(125, 180, 235, .24), transparent 60%),
-    linear-gradient(135deg, #fdf8ec 0%, #f7f8f6 50%, #eef5fc 100%);
-  background-attachment: fixed;
-}
-.admin-side {
-  background:
-    radial-gradient(420px 320px at 0% 100%, rgba(148, 178, 214, .16), transparent 70%),
-    linear-gradient(180deg, #ffffff 0%, #fbfcfe 35%, #f3f7fb 70%, #edf2f8 100%);
-}
+.admin-bg { background: #f7f7f8; }
+.admin-side { background: #fff; }
 
 /* Phone bottom bar: a thin gradient rim (brand red into deep slate) with a soft red-tinted glow underneath. */
 .mobile-nav {
@@ -181,9 +171,9 @@ body { overflow-x: clip; }
 /* Admin side menu: the selected item blends the logo's two colours, light cement grey on the left
    melting into a soft SOLTO-red tint on the right, with a grey-red hairline border and deep red text. */
 .nav-active {
-  color: #a5221b;
-  background: linear-gradient(95deg, #ebe9e6 0%, #f1e6e4 45%, #fbdedb 100%);
-  box-shadow: inset 0 0 0 1px #dccdca, 0 3px 8px -4px rgba(110, 60, 55, .3);
+  color: #0f172a;
+  background: #f3f4f6;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .05);
 }
 
 /* Links inside table cells (order no., customer, product…): underline on hover so it is clear they open a page.

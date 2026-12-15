@@ -113,7 +113,7 @@ export default function Roles() {
           <div className="mt-4 overflow-hidden rounded-xl border border-line">
             <div className="max-h-[48vh] overflow-auto">
               <table className="w-full min-w-[560px]">
-                <thead className="sticky top-0 bg-gray-50"><tr><th className="th">Module</th>{meta.actions.map((a) => <th key={a} className="th text-center capitalize">{a}</th>)}{editing && <th className="th text-center">All</th>}</tr></thead>
+                <thead className="sticky top-0 border-b border-slate-900/[0.06] bg-white"><tr><th className="th">Module</th>{meta.actions.map((a) => <th key={a} className="th text-center capitalize">{a}</th>)}{editing && <th className="th text-center">All</th>}</tr></thead>
                 <tbody className="divide-y divide-line">
                   {meta.modules.map((m) => (
                     <tr key={m} className="hover:bg-gray-50"><td className="td"><div className="font-medium">{MODULE_LABEL[m]?.[0] || m}</div>{MODULE_LABEL[m] && <div className="text-xs text-muted">{MODULE_LABEL[m][1]}</div>}</td>
