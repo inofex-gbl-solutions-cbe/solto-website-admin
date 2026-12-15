@@ -93,12 +93,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { try { setCollapsed(localStorage.getItem('admin-menu') === 'closed'); } catch { /* storage unavailable */ } }, []);
   const saveMenu = (closed: boolean) => { try { localStorage.setItem('admin-menu', closed ? 'closed' : 'open'); } catch { /* storage unavailable */ } };
   const toggleMenu = () => setCollapsed((c) => { saveMenu(!c); return !c; });
-  // Menu groups open independently and stay as the user left them; first visit shows them all open.
-  const [groups, setGroups] = useState<Record<string, boolean>>({});
-  useEffect(() => { try { setGroups(JSON.parse(localStorage.getItem('admin-menu-groups') || '{}')); } catch { /* storage unavailable */ } }, []);
-  const setGroup = (label: string, on: boolean) => setGroups((g) => { const n = { ...g, [label]: on }; try { localStorage.setItem('admin-menu-groups', JSON.stringify(n)); } catch { /* storage unavailable */ } return n; });
+  // Menu groups work like an accordion: the group of the current page is open, opening another closes it.
+  // null = follow the current page; '' = all closed.
+  const [expanded, setExpanded] = useState<string | null>(null);
   /** From the icon rail: open the full menu with the clicked group already expanded. */
-  const openMenuAt = (label: string) => { setCollapsed(false); saveMenu(false); setGroup(label, true); };
+  const openMenuAt = (label: string) => { setCollapsed(false); saveMenu(false); setExpanded(label); };
   const [bell, setBell] = useState<{ items: any[]; unread: number; unreadByWs?: Record<string, number> }>({ items: [], unread: 0 });
   // Workspaces = websites run from this admin. ws is the one being worked on; data on every page belongs to it.
   const [spaces, setSpaces] = useState<WorkspaceRow[]>([]);
@@ -217,7 +216,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, allWs, ws]);
 
-  useEffect(() => { setOpen(false); }, [path]);
+  useEffect(() => { setOpen(false); setExpanded(null); }, [path]);
 
   // section name for the top bar and the browser tab (computed before the early return below so hook order stays the same)
   const title = TITLES[path] || Object.entries(TITLES).filter(([h]) => h !== '/admin' && path.startsWith(h)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || 'Admin';
@@ -253,10 +252,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             );
           }
           const hasActive = kids.some((k) => active(k.href));
-          const isOpen = groups[e.label] ?? true;
+          const isOpen = expanded === e.label || (expanded === null && hasActive);
           return (
             <div key={e.label}>{heading}
-              <button onClick={() => setGroup(e.label, !isOpen)} className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${isOpen || hasActive ? 'font-semibold text-slate-900' : 'text-slate-700 hover:text-slate-900'}`}>
+              <button onClick={() => setExpanded(isOpen ? '' : e.label)} className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${isOpen || hasActive ? 'font-semibold text-slate-900' : 'text-slate-700 hover:text-slate-900'}`}>
                 <e.icon size={18} strokeWidth={1.7} className={hasActive ? 'text-brand-dark' : isOpen ? 'text-slate-800' : 'text-slate-500 group-hover:text-slate-700'} />
                 <span className="flex-1 text-left">{e.label}</span>
                 <ChevronDown size={15} className={`text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />

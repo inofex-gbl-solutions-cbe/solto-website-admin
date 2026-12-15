@@ -7,7 +7,6 @@ export type Appearance = { mode: Mode; accent: string };
 
 export const ACCENTS: Accent[] = [
   { key: 'solto', name: 'SOLTO Red', desc: 'The brand default, taken from the logo. Bold and recognisable.', color: '#d8261b', dark: '#a81d14' },
-  { key: 'cement', name: 'Cement Grey', desc: 'The logo\'s second colour. Quiet, neutral and calm.', color: '#5e5e5a', dark: '#42423f' },
   { key: 'ocean', name: 'Ocean Blue', desc: 'Trustworthy and familiar for B2B teams.', color: '#1d6fe0', dark: '#1554ad' },
   { key: 'emerald', name: 'Emerald', desc: 'Fresh and steady. Easy on the eyes all day.', color: '#059669', dark: '#047857' },
   { key: 'teal', name: 'Teal', desc: 'Technical and clean. Suits construction and engineering.', color: '#0d9488', dark: '#0f766e' },
