@@ -282,7 +282,6 @@ export default function FloatingDock() {
 
         <button className="fdock-btn fdock-bot" onClick={() => setOpen((o) => !o)} aria-label={open ? 'Close chat' : 'Open chat'} aria-expanded={open}>
           {open ? <X size={24} /> : <Bot size={46} />}
-          {!open && <span className="fdock-brand" aria-hidden="true"><img src={SITE.icon} alt="" /></span>}
           {!open && <span className="fdock-tip">Need help? Ask us</span>}
         </button>
 
