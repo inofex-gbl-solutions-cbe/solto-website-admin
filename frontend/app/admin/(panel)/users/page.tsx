@@ -68,7 +68,7 @@ export default function Users() {
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [q]);
   useEffect(() => { adminApi('/admin/roles').then(setRoles).catch(() => {}); }, []);
   // websites (workspaces) the editor can give access to
-  const [spaces, setSpaces] = useState<{ id: number; name: string; websiteUrl?: string }[]>([]);
+  const [spaces, setSpaces] = useState<{ id: number; name: string; websiteUrl?: string; brandName?: string; brandLogo?: string; brandIcon?: string }[]>([]);
   useEffect(() => { adminApi('/admin/workspaces/mine').then((m) => setSpaces(m.items || [])).catch(() => {}); }, []);
   const wsNames = (ids?: number[]) => (!ids?.length ? 'All workspaces' : spaces.filter((w) => ids.includes(w.id)).map((w) => w.name).join(', ') || '-');
 
@@ -165,14 +165,26 @@ export default function Users() {
               <div>
                 <L>Workspace access</L>
                 <div className="space-y-1.5 rounded-xl border border-slate-200 p-2">
-                  {[{ id: 0, name: 'All workspaces', websiteUrl: 'Every website, including ones added later' }, ...spaces].map((w) => {
+                  {[{ id: 0, name: 'All workspaces', websiteUrl: 'Every website, including ones added later' } as (typeof spaces)[number], ...spaces].map((w) => {
                     const ids: number[] = form.workspaceIds || [];
                     const on = w.id === 0 ? !ids.length : ids.includes(w.id);
                     const flip = () => setForm({ ...form, workspaceIds: w.id === 0 ? [] : on ? ids.filter((x) => x !== w.id) : [...ids, w.id] });
+                    // each website's logo (Website branding of that workspace); "All" shows every logo side by side
+                    const logos = w.id === 0 ? spaces : [w];
                     return (
                       <label key={w.id} className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition ${on ? 'bg-slate-50' : 'hover:bg-slate-50'}`}>
                         <input type="checkbox" className="h-4 w-4 accent-slate-900" checked={on} onChange={flip} />
-                        <span className="min-w-0"><span className="block text-sm font-medium text-slate-900">{w.name}</span><span className="block truncate text-xs text-slate-400">{w.websiteUrl || ''}</span></span>
+                        <span className="flex shrink-0 -space-x-2">
+                          {logos.map((x) => {
+                            const src = x.brandLogo || x.brandIcon;
+                            return (
+                              <span key={x.id} className="grid h-9 w-9 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm" title={x.brandName || x.name}>
+                                {src ? <img src={src} alt="" className="h-full w-full object-contain p-1" /> : <span className="text-sm font-semibold text-slate-500">{(x.brandName || x.name)[0]}</span>}
+                              </span>
+                            );
+                          })}
+                        </span>
+                        <span className="min-w-0"><span className="block text-sm font-medium text-slate-900">{w.id === 0 ? w.name : w.brandName && w.brandName !== w.name ? <>{w.brandName} <span className="font-normal text-slate-400">· {w.name}</span></> : w.name}</span><span className="block truncate text-xs text-slate-400">{w.websiteUrl || ''}</span></span>
                       </label>
                     );
                   })}
@@ -192,7 +204,7 @@ export default function Users() {
               </div>
             )}
             <ErrorNote msg={err} />
-            <div className="flex gap-2"><button className="btn-primary">{form.id ? 'Save' : 'Create user'}</button><button type="button" className="btn-outline" onClick={() => setForm(null)}>Cancel</button></div>
+            <div className="flex justify-end gap-2 pt-1"><button type="button" className="btn-outline" onClick={() => setForm(null)}>Cancel</button><button className="btn-primary">{form.id ? 'Save' : 'Create user'}</button></div>
           </form>
         </Modal>
       )}
