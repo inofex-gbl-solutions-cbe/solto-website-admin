@@ -1,4 +1,4 @@
-// Soft two-note notification chime made with the Web Audio API (no sound file to load).
+// Bright three-note notification chime made with the Web Audio API (no sound file to load).
 // Browsers only allow audio after the user has interacted with the page, so the context is unlocked
 // on the first click / key press and reused after that.
 
@@ -36,18 +36,22 @@ export function playChime(force = false) {
   if (!c || c.state !== 'running') return;
   const now = c.currentTime;
   const out = c.createGain();
-  out.gain.value = 0.18;
+  out.gain.value = 0.16;
   out.connect(c.destination);
-  // two bell-like notes: E6 then A6
-  [[1318.5, 0], [1760, 0.13]].forEach(([freq, at]) => {
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = 'sine';
-    o.frequency.value = freq;
-    g.gain.setValueAtTime(0, now + at);
-    g.gain.linearRampToValueAtTime(1, now + at + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.001, now + at + 0.55);
-    o.connect(g).connect(out);
-    o.start(now + at);
-    o.stop(now + at + 0.6);
+  // Bright phone-style "ting-ting-ting": three quick rising notes (B5, E6, G#6), each a glassy tone made of the
+  // fundamental plus a soft high partial, with a fast attack and a short ring. Original sound, generated here.
+  ([[987.8, 0], [1318.5, 0.085], [1661.2, 0.17]] as const).forEach(([freq, at], i) => {
+    const ring = i === 2 ? 0.7 : 0.32;
+    ([[1, 1], [3.01, 0.22], [4.2, 0.08]] as const).forEach(([mult, level]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq * mult;
+      g.gain.setValueAtTime(0, now + at);
+      g.gain.linearRampToValueAtTime(level, now + at + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + at + ring / (mult > 1 ? 2.5 : 1));
+      o.connect(g).connect(out);
+      o.start(now + at);
+      o.stop(now + at + ring + 0.05);
+    });
   });
 }

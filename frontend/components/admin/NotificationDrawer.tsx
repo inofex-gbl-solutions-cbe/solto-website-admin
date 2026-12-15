@@ -27,6 +27,8 @@ function ago(iso?: string) {
   const d = Math.round(h / 24);
   return d === 1 ? 'Yesterday' : `${d} days ago`;
 }
+/** Company name without the legal ending, so it fits the website tabs ("Solto Innovations and Aviation Pvt. Ltd." -> "Solto Innovations and Aviation"). */
+const shortName = (n: string) => n.replace(/[,\s]+(pvt\.?|private)?\s*(ltd\.?|limited|llp|inc\.?)\s*$/i, '').trim() || n;
 const dayKey = (iso?: string) => {
   if (!iso) return 'Earlier';
   const d = new Date(iso), t = new Date();
@@ -91,19 +93,21 @@ export default function NotificationDrawer({ open, onClose, items, unreadAtOpen,
         </div>
 
         {multi && (
-          <div className="flex gap-2 overflow-x-auto bg-white px-5 pb-3" role="tablist" aria-label="Website">
-            {([['all', null] as const, ...spaces.map((w) => [w.id, w] as const)]).map(([id, w]) => {
-              const on = site === id;
-              const n = w ? unreadByWs[w.id] || 0 : totalUnread;
-              return (
-                <button key={String(id)} type="button" role="tab" aria-selected={on} onClick={() => pick(id)} title={w ? wsLabel(w) : 'All websites'}
-                  className={`flex min-w-0 shrink-0 items-center gap-2 rounded-xl border py-1.5 pl-1.5 pr-3 text-[13px] font-medium transition ${on ? 'border-slate-900 bg-slate-900 text-white shadow-sm' : 'border-line bg-white text-slate-700 hover:border-slate-300'}`}>
-                  {w ? <Mark w={w} size="sm" /> : <span className={`grid h-6 w-6 place-items-center rounded-md ${on ? 'bg-white/15' : 'bg-slate-100 text-slate-500'}`}><Layers size={13} /></span>}
-                  <span className="max-w-[140px] truncate">{w ? wsLabel(w) : 'All sites'}</span>
-                  {n > 0 && <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${on ? 'bg-white text-slate-900' : 'bg-red-500 text-white'}`}>{n}</span>}
-                </button>
-              );
-            })}
+          <div className="bg-white px-5 pb-3">
+            <div className="flex gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Website">
+              {([['all', null] as const, ...spaces.map((w) => [w.id, w] as const)]).map(([id, w]) => {
+                const on = site === id;
+                const n = w ? unreadByWs[w.id] || 0 : totalUnread;
+                return (
+                  <button key={String(id)} type="button" role="tab" aria-selected={on} onClick={() => pick(id)} title={w ? wsLabel(w) : 'All websites'}
+                    className={`flex min-w-0 items-center justify-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${w ? 'flex-1' : 'shrink-0'} ${on ? 'bg-white text-slate-900 shadow-[0_1px_3px_rgba(15,23,42,.12)]' : 'text-slate-500 hover:text-slate-800'}`}>
+                    {w ? <Mark w={w} size="sm" /> : <Layers size={15} className="shrink-0" />}
+                    <span className="truncate">{w ? shortName(wsLabel(w)) : 'All'}</span>
+                    {n > 0 && <span className="shrink-0 rounded-full bg-red-500 px-1.5 text-[10px] font-bold leading-[18px] text-white">{n}</span>}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -135,7 +139,7 @@ export default function NotificationDrawer({ open, onClose, items, unreadAtOpen,
                       <div className="flex items-start justify-between gap-2"><div className={`text-sm leading-snug ${fresh ? 'font-semibold' : 'font-medium'}`}>{n.title}</div>{fresh && <i className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-sky-500" />}</div>
                       {n.body && <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{n.body}</p>}
                       <div className="mt-1 flex items-center gap-2 text-[11px] text-neutral-400">{ago(n.createdAt)}
-                        {multi && site === 'all' && <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600">{wsName(n.workspaceId)}</span>}
+                        {multi && site === 'all' && <span className="inline-flex max-w-[160px] items-center truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600">{shortName(wsName(n.workspaceId))}</span>}
                       </div>
                     </div>
                     <ChevronRight size={16} className="mt-2 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500" />
