@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  Bell, BriefcaseBusiness, Globe, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
+  Bell, BriefcaseBusiness, Database, Globe, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { adminApi, getToken, img, setToken } from '@/lib/api';
 import { AdminCtx, PageTitleCtx } from './kit';
@@ -25,8 +25,12 @@ const NAV: NavEntry[] = [
   ] },
   { label: 'Careers', icon: BriefcaseBusiness, children: [
     { href: '/admin/careers', label: 'Jobs', module: 'careers' },
-    { href: '/admin/departments', label: 'Departments', module: 'careers' },
     { href: '/admin/applications', label: 'Applications', module: 'careers' },
+  ] },
+  { label: 'Masters', icon: Database, children: [
+    { href: '/admin/departments', label: 'Departments', module: 'masters' },
+    { href: '/admin/locations', label: 'Locations', module: 'masters' },
+    { href: '/admin/job-types', label: 'Job types', module: 'masters' },
   ] },
   { label: 'Communication', icon: Mail, children: [
     { href: '/admin/enquiries', label: 'Enquiries', module: 'enquiries' },

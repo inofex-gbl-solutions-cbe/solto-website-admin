@@ -77,6 +77,24 @@ export class Department extends Base {
   @Column({ default: true }) active: boolean;
 }
 
+/** Location master: the places offered in the job opening form. */
+@Entity('locations')
+export class Location extends Base {
+  @Column({ unique: true }) name: string;
+  @Column({ type: 'text', nullable: true }) description: string;
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
+/** Job type master: Full-time, Part-time, Contract, Internship ... offered in the job opening form. */
+@Entity('job_types')
+export class JobType extends Base {
+  @Column({ unique: true }) name: string;
+  @Column({ type: 'text', nullable: true }) description: string;
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
 @Entity('job_openings')
 export class JobOpening extends Base {
   @Column() title: string;
@@ -172,6 +190,6 @@ export class SiteSetting {
 }
 
 export const ALL_ENTITIES = [
-  Role, User, ActivityLog, SiteBanner, Department, JobOpening, JobApplication, Enquiry,
+  Role, User, ActivityLog, SiteBanner, Department, Location, JobType, JobOpening, JobApplication, Enquiry,
   Notification, MessageLog, NotificationSetting, DeviceToken, SiteSetting,
 ];

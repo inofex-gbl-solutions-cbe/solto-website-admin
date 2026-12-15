@@ -4,7 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
-import { ALL_ENTITIES, Department, JobOpening, SiteBanner } from './entities';
+import { ALL_ENTITIES, Department, JobOpening, JobType, Location, SiteBanner } from './entities';
 import { AdminGuard } from './common';
 import { crud } from './admin.crud';
 import { ActivityService, NotifyService, SettingsService } from './services';
@@ -18,7 +18,10 @@ import { HealthController } from './health.controller';
 // Company-website modules managed with the generic list/add/edit/toggle/delete controller.
 const cruds = [
   crud('site-banners', SiteBanner, 'banners', { order: { sortOrder: 'ASC', id: 'ASC' }, search: ['heading'] }),
-  crud('departments', Department, 'careers', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'] }),
+  // Masters (own permission module; careers users may read them to fill the job form)
+  crud('departments', Department, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
+  crud('locations', Location, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
+  crud('job-types', JobType, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
   crud('careers', JobOpening, 'careers', { search: ['title'], filters: ['status'] }),
 ];
 

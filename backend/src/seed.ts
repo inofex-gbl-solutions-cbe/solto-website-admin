@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
-import { Department, JobOpening, NotificationSetting, Role, User } from './entities';
+import { Department, JobOpening, JobType, Location, NotificationSetting, Role, User } from './entities';
 import { ACTIONS, MODULES } from './common';
 import { SettingsService } from './services';
 
@@ -21,7 +21,7 @@ export async function seedIfEmpty(app: INestApplication) {
   }));
   await roles.save(roles.create({
     name: 'HR / Sales', description: 'Jobs, applications and enquiries',
-    permissions: { dashboard: ['view'], ...all(['careers', 'enquiries']), notifications: ['view'] },
+    permissions: { dashboard: ['view'], ...all(['careers', 'enquiries']), masters: ['view'], notifications: ['view'] },
   }));
 
   const users = repo<User>(User);
@@ -42,4 +42,17 @@ export async function seedIfEmpty(app: INestApplication) {
 
   await app.get(SettingsService).get('website');
   console.log('Seed complete. Admin: admin@solto.com / Admin@123');
+}
+
+/** Every start: fill the location and job-type masters when they are empty (also on databases seeded before they existed). */
+export async function ensureMasters(app: INestApplication) {
+  const repo = <T>(e: any) => app.get(getRepositoryToken(e)) as import('typeorm').Repository<T>;
+  const locs = repo<Location>(Location);
+  if (!(await locs.count())) {
+    await locs.save(['Coimbatore, Tamil Nadu', 'Chennai, Tamil Nadu', 'Bengaluru, Karnataka', 'Remote'].map((name, i) => locs.create({ name, sortOrder: i + 1 })));
+  }
+  const types = repo<JobType>(JobType);
+  if (!(await types.count())) {
+    await types.save(['Full-time', 'Part-time', 'Contract', 'Internship'].map((name, i) => types.create({ name, sortOrder: i + 1 })));
+  }
 }

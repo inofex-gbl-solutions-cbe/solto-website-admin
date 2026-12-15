@@ -2,7 +2,7 @@
 import ResourcePage from '@/components/admin/ResourcePage';
 
 export default function Page() {
-  return <ResourcePage title="Departments" sub="The department master. Active departments are offered in the Department list when you add a job opening." noun="Department" sortable path="/admin/departments" module="careers" search toggleField="active"
+  return <ResourcePage title="Departments" sub="The department master. Active departments are offered in the Department list when you add a job opening." noun="Department" sortable path="/admin/departments" module="masters" search toggleField="active"
     columns={[{ key: 'name', label: 'Department', render: (r) => <b>{r.name}</b> }, { key: 'description', label: 'Description' }, { key: 'sortOrder', label: 'Order' }]}
     defaults={{ active: true, sortOrder: 1 }}
     fields={[

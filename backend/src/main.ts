@@ -64,8 +64,9 @@ async function bootstrap() {
       });
     }
   }
-  const { seedIfEmpty } = await import('./seed');
+  const { seedIfEmpty, ensureMasters } = await import('./seed');
   await seedIfEmpty(app);
+  await ensureMasters(app);
   const port = +(process.env.PORT || 4100);
   await app.listen(port);
   console.log(`API running on http://localhost:${port}/api`);

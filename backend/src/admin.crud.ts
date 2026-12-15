@@ -37,6 +37,7 @@ interface CrudOpts {
   noCreate?: boolean;
   noDelete?: boolean;
   filters?: string[];      // query params matched as equality filters (e.g. status)
+  readers?: string[];      // other modules whose view right may also list/read these rows (e.g. masters used in another module's form)
 }
 
 /** Builds a permission-guarded admin controller with list/get/create/update/toggle/delete/export. */
@@ -63,7 +64,7 @@ export function crud(path: string, entity: any, module: string, opts: CrudOpts =
       return data;
     }
 
-    @Get() @Perm(module, 'view')
+    @Get() @Perm(module, 'view', opts.readers)
     async list(@Query() q: any) {
       const { page, size, skip, take } = pageArgs(q);
       const base: any = {};
@@ -95,7 +96,7 @@ export function crud(path: string, entity: any, module: string, opts: CrudOpts =
       return { ok: true };
     }
 
-    @Get(':id') @Perm(module, 'view')
+    @Get(':id') @Perm(module, 'view', opts.readers)
     async get(@Param('id', ParseIntPipe) id: number) {
       const r = await this.repo.findOne({ where: { id } });
       if (!r) throw new NotFoundException();

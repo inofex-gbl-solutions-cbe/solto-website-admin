@@ -7,6 +7,19 @@ import { ErrorNote, Loading, Modal, PageHeader, Table, useCan, L } from '@/compo
 
 type Mode = 'view' | 'edit';
 
+/** What each permission row covers, shown in the access matrix. */
+const MODULE_LABEL: Record<string, [string, string]> = {
+  dashboard: ['Dashboard', 'Overview page and file uploads'],
+  banners: ['Website banners', 'Home page slides and default hero video'],
+  careers: ['Careers', 'Job openings and applications'],
+  enquiries: ['Enquiries', 'Contact and partner form messages'],
+  masters: ['Masters', 'Departments, locations, job types'],
+  notifications: ['Notifications', 'Bell, alert channels and message log'],
+  users: ['Users', 'Admin users and activity log'],
+  roles: ['Roles & access', 'Roles and this permission matrix'],
+  settings: ['Branding settings', 'Website and admin name, logo, icon'],
+};
+
 export default function Roles() {
   const can = useCan();
   const [roles, setRoles] = useState<any[] | null>(null);
@@ -103,7 +116,7 @@ export default function Roles() {
                 <thead className="sticky top-0 bg-gray-50"><tr><th className="th">Module</th>{meta.actions.map((a) => <th key={a} className="th text-center capitalize">{a}</th>)}{editing && <th className="th text-center">All</th>}</tr></thead>
                 <tbody className="divide-y divide-line">
                   {meta.modules.map((m) => (
-                    <tr key={m} className="hover:bg-gray-50"><td className="td font-medium capitalize">{m}</td>
+                    <tr key={m} className="hover:bg-gray-50"><td className="td"><div className="font-medium">{MODULE_LABEL[m]?.[0] || m}</div>{MODULE_LABEL[m] && <div className="text-xs text-muted">{MODULE_LABEL[m][1]}</div>}</td>
                       {meta.actions.map((a) => (
                         <td key={a} className="td text-center">
                           {editing
