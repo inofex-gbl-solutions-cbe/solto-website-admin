@@ -1,0 +1,144 @@
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { FindOptionsWhere, ILike, Repository } from 'typeorm';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { AdminGuard, CurrentUser, Perm, pageArgs, slug } from './common';
+import { ActivityService } from './services';
+import { User } from './entities';
+
+const STRIP = ['id', 'createdAt', 'updatedAt'];
+export function clean(body: any) {
+  const o: any = {};
+  for (const [k, v] of Object.entries(body || {})) {
+    if (STRIP.includes(k)) continue;
+    o[k] = v === '' ? null : v; // '' -> null keeps date/number columns valid
+  }
+  return o;
+}
+
+export function toCsv(rows: any[], cols?: string[]) {
+  if (!rows.length) return '';
+  const keys = cols || Object.keys(rows[0]);
+  const esc = (v: any) => {
+    if (v == null) return '';
+    let s = typeof v === 'object' ? JSON.stringify(v) : String(v);
+    if (/^[=+\-@]/.test(s)) s = "'" + s; // avoid spreadsheet formula injection
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  return [keys.join(','), ...rows.map((r) => keys.map((k) => esc(r[k])).join(','))].join('\n');
+}
+
+interface CrudOpts {
+  order?: Record<string, 'ASC' | 'DESC'>;
+  search?: string[];
+  slugFrom?: string;       // field to derive unique slug from
+  upper?: string[];        // fields to uppercase
+  relations?: string[];
+  noCreate?: boolean;
+  noDelete?: boolean;
+  filters?: string[];      // query params matched as equality filters (e.g. status)
+}
+
+/** Builds a permission-guarded admin controller with list/get/create/update/toggle/delete/export. */
+export function crud(path: string, entity: any, module: string, opts: CrudOpts = {}) {
+  @Controller(`admin/${path}`)
+  @UseGuards(AdminGuard)
+  class CrudController {
+    constructor(@InjectRepository(entity) public repo: Repository<any>, public activity: ActivityService) {}
+
+    private async uniqueSlug(data: any, selfId?: number) {
+      if (!opts.slugFrom) return;
+      const base = slug(data.slug || data[opts.slugFrom] || '');
+      if (!base) return;
+      let s = base, n = 1;
+      while (true) {
+        const ex = await this.repo.findOne({ where: { slug: s } as any });
+        if (!ex || ex.id === selfId) break;
+        s = `${base}-${++n}`;
+      }
+      data.slug = s;
+    }
+    private prep(data: any) {
+      for (const f of opts.upper || []) if (data[f]) data[f] = String(data[f]).trim().toUpperCase();
+      return data;
+    }
+
+    @Get() @Perm(module, 'view')
+    async list(@Query() q: any) {
+      const { page, size, skip, take } = pageArgs(q);
+      const base: any = {};
+      for (const f of opts.filters || []) if (q[f] !== undefined && q[f] !== '') base[f] = q[f];
+      if ((q.active === 'true' || q.active === 'false') && this.repo.metadata.findColumnWithPropertyName('active')) base.active = q.active === 'true';
+      const where: FindOptionsWhere<any>[] = opts.search && q.q
+        ? opts.search.map((f) => ({ ...base, [f]: ILike(`%${q.q}%`) }))
+        : [base];
+      const [items, total] = await this.repo.findAndCount({ where, order: opts.order || { id: 'DESC' }, skip, take, relations: opts.relations as any });
+      return { items, total, page, size };
+    }
+
+    @Get('export') @Perm(module, 'export')
+    async export(@Res() res: any) {
+      const rows = await this.repo.find({ order: { id: 'ASC' } });
+      res.setHeader('Content-Type', 'text/csv'); res.setHeader('Content-Disposition', `attachment; filename=${path}.csv`);
+      res.send(toCsv(rows));
+    }
+
+    /** Saves a new display order: body { ids } in the wanted order; sortOrder becomes 1, 2, 3… */
+    @Post('reorder') @Perm(module, 'edit')
+    async reorder(@Body() b: { ids: number[] }, @CurrentUser() u: User) {
+      if (!this.repo.metadata.findColumnWithPropertyName('sortOrder')) throw new BadRequestException('This list has no display order');
+      const ids = (Array.isArray(b?.ids) ? b.ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+      await this.repo.manager.transaction(async (m) => {
+        for (let i = 0; i < ids.length; i++) await m.update(entity, ids[i], { sortOrder: i + 1 } as any);
+      });
+      this.activity.log(u, 'reorder', path, 0);
+      return { ok: true };
+    }
+
+    @Get(':id') @Perm(module, 'view')
+    async get(@Param('id', ParseIntPipe) id: number) {
+      const r = await this.repo.findOne({ where: { id } });
+      if (!r) throw new NotFoundException();
+      return r;
+    }
+
+    @Post() @Perm(module, 'create')
+    async create(@Body() body: any, @CurrentUser() u: User) {
+      if (opts.noCreate) throw new BadRequestException('Not allowed');
+      const data = this.prep(clean(body));
+      await this.uniqueSlug(data);
+      const saved = await this.repo.save(this.repo.create(data) as any);
+      this.activity.log(u, 'create', path, (saved as any).id);
+      return saved;
+    }
+
+    @Put(':id') @Perm(module, 'edit')
+    async update(@Param('id', ParseIntPipe) id: number, @Body() body: any, @CurrentUser() u: User) {
+      const cur = await this.repo.findOne({ where: { id } });
+      if (!cur) throw new NotFoundException();
+      const data = this.prep(clean(body));
+      if (opts.slugFrom && (data.slug || data[opts.slugFrom] !== cur[opts.slugFrom])) await this.uniqueSlug(data, id);
+      await this.repo.save({ ...cur, ...data, id });
+      this.activity.log(u, 'update', path, id);
+      return this.repo.findOne({ where: { id } });
+    }
+
+    /** Publish / unpublish / activate switches need the separate "publish" permission. */
+    @Patch(':id/toggle') @Perm(module, 'publish')
+    async toggle(@Param('id', ParseIntPipe) id: number, @Body() b: { field: string; value: any }, @CurrentUser() u: User) {
+      if (!['active', 'visible', 'status', 'featured'].includes(b.field)) throw new BadRequestException('Field not toggleable');
+      await this.repo.update(id, { [b.field]: b.value } as any);
+      this.activity.log(u, `toggle:${b.field}=${b.value}`, path, id);
+      return this.repo.findOne({ where: { id } });
+    }
+
+    @Delete(':id') @Perm(module, 'delete')
+    async remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: User) {
+      if (opts.noDelete) throw new BadRequestException('Not allowed');
+      await this.repo.delete(id);
+      this.activity.log(u, 'delete', path, id);
+      return { ok: true };
+    }
+  }
+  return CrudController;
+}

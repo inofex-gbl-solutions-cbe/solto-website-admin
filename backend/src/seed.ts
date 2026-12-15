@@ -1,0 +1,45 @@
+import { INestApplication } from '@nestjs/common';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import * as bcrypt from 'bcryptjs';
+import { Department, JobOpening, NotificationSetting, Role, User } from './entities';
+import { ACTIONS, MODULES } from './common';
+import { SettingsService } from './services';
+
+const all = (mods: readonly string[], acts: readonly string[] = ACTIONS) => Object.fromEntries(mods.map((m) => [m, [...acts]]));
+
+/** First start on an empty schema: roles, a super admin, a department, a sample job and notification settings. */
+export async function seedIfEmpty(app: INestApplication) {
+  const repo = <T>(e: any) => app.get(getRepositoryToken(e)) as import('typeorm').Repository<T>;
+  const roles = repo<Role>(Role);
+  if (await roles.count()) return;
+  console.log('Seeding initial data...');
+
+  const superRole = await roles.save(roles.create({ name: 'Super Admin', description: 'Everything: users, roles, settings', isSuper: true, permissions: all(MODULES) }));
+  await roles.save(roles.create({
+    name: 'Content Manager', description: 'Website banners, hero video and branding',
+    permissions: { dashboard: ['view'], ...all(['banners']), settings: ['view', 'edit'] },
+  }));
+  await roles.save(roles.create({
+    name: 'HR / Sales', description: 'Jobs, applications and enquiries',
+    permissions: { dashboard: ['view'], ...all(['careers', 'enquiries']), notifications: ['view'] },
+  }));
+
+  const users = repo<User>(User);
+  await users.save(users.create({ name: 'Super Admin', email: 'admin@company.com', role: superRole, passwordHash: await bcrypt.hash('Admin@123', 10) }));
+
+  const deps = repo<Department>(Department);
+  await deps.save([deps.create({ name: 'Engineering', sortOrder: 1 }), deps.create({ name: 'Sales & Marketing', sortOrder: 2 })]);
+
+  const jobs = repo<JobOpening>(JobOpening);
+  await jobs.save(jobs.create({
+    title: 'Senior Sales Executive', department: 'Sales & Marketing', location: 'Chennai, Tamil Nadu', jobType: 'Full-time', experience: '2 - 4 years',
+    salaryRange: 'As per industry', openings: 3, skills: ['Negotiation', 'CRM', 'Communication', 'MS Office'], status: 'PUBLISHED', hrEmail: 'hr@company.com',
+    description: 'Describe the role, daily work and who should apply.',
+  }));
+
+  const ns = repo<NotificationSetting>(NotificationSetting);
+  for (const event of ['enquiry_new', 'application_new']) await ns.save(ns.create({ event, inApp: true, email: true, whatsapp: false }));
+
+  await app.get(SettingsService).get('website');
+  console.log('Seed complete. Admin: admin@company.com / Admin@123');
+}

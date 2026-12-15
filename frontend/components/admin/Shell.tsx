@@ -1,0 +1,220 @@
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import {
+  Bell, BriefcaseBusiness, Globe, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
+} from 'lucide-react';
+import { adminApi, getToken, img, setToken } from '@/lib/api';
+import { AdminCtx, PageTitleCtx } from './kit';
+import ProfileMenu, { Avatar } from './ProfileMenu';
+import Loader from '../Loader';
+import Toaster from './Toaster';
+import ConfirmHost from './ConfirmHost';
+import NotificationDrawer from './NotificationDrawer';
+import { playChime, unlockChime } from '@/lib/chime';
+import Brand, { useBrand } from './Brand';
+
+type NavChild = { href: string; label: string; module: string };
+type NavEntry = { label: string; icon: any; href?: string; module?: string; children?: NavChild[]; section?: string };
+const NAV: NavEntry[] = [
+  { label: 'Dashboard', icon: LayoutDashboard, href: '/admin', module: 'dashboard' },
+  { label: 'Company website', icon: Globe, section: 'Website', children: [
+    { href: '/admin/settings/website', label: 'Website branding', module: 'settings' },
+    { href: '/admin/site-banners', label: 'Website banners', module: 'banners' },
+  ] },
+  { label: 'Careers', icon: BriefcaseBusiness, children: [
+    { href: '/admin/careers', label: 'Jobs', module: 'careers' },
+    { href: '/admin/departments', label: 'Departments', module: 'careers' },
+    { href: '/admin/applications', label: 'Applications', module: 'careers' },
+  ] },
+  { label: 'Communication', icon: Mail, children: [
+    { href: '/admin/enquiries', label: 'Enquiries', module: 'enquiries' },
+    { href: '/admin/notifications', label: 'Notifications', module: 'notifications' },
+  ] },
+  { label: 'Settings', icon: Settings, section: 'System', children: [
+    { href: '/admin/settings/admin', label: 'Admin branding', module: 'settings' },
+    { href: '/admin/users', label: 'Users', module: 'users' },
+    { href: '/admin/roles', label: 'Roles & access', module: 'roles' },
+    { href: '/admin/activity', label: 'Activity log', module: 'users' },
+  ] },
+];
+
+const TITLES: Record<string, string> = Object.fromEntries(
+  NAV.flatMap((e) => (e.children ? e.children.map((c) => [c.href, c.label]) : e.href ? [[e.href, e.label]] : [])),
+);
+
+export default function Shell({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<any>(null);
+  const [ready, setReady] = useState(false);
+  const brand = useBrand();
+  const siteName = brand.companyName || '';
+  const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => { try { setCollapsed(localStorage.getItem('admin-menu') === 'closed'); } catch { /* storage unavailable */ } }, []);
+  const saveMenu = (closed: boolean) => { try { localStorage.setItem('admin-menu', closed ? 'closed' : 'open'); } catch { /* storage unavailable */ } };
+  const toggleMenu = () => setCollapsed((c) => { saveMenu(!c); return !c; });
+  const [expanded, setExpanded] = useState<string | null>(null);
+  /** From the icon rail: open the full menu with the clicked group already expanded. */
+  const openMenuAt = (label: string) => { setCollapsed(false); saveMenu(false); setExpanded(label); };
+  const [bell, setBell] = useState<{ items: any[]; unread: number }>({ items: [], unread: 0 });
+  const [showBell, setShowBell] = useState(false);
+  const [unreadAtOpen, setUnreadAtOpen] = useState(0);
+  /** Opens the notification panel and marks everything read on the server (the panel keeps showing what was new). */
+  const openBell = () => {
+    setUnreadAtOpen(bell.unread); setShowBell(true);
+    if (bell.unread) adminApi('/admin/notifications/read', { method: 'POST' }).then(() => setTimeout(() => setBell((b) => ({ ...b, unread: 0 })), 400)).catch(() => {});
+  };
+  const path = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!getToken('admin')) { router.replace('/admin/login'); return; }
+    adminApi('/admin/auth/me').then(setUser).catch(() => router.replace('/admin/login')).finally(() => setReady(true));
+    const out = () => router.replace('/admin/login');
+    window.addEventListener('admin-logout', out);
+    return () => window.removeEventListener('admin-logout', out);
+  }, [router]);
+
+  const can = (m: string, a = 'view') => !!user && (user.role?.isSuper || !!user.role?.permissions?.[m]?.includes(a));
+
+  useEffect(() => {
+    if (!user || !can('notifications')) return;
+    // Chime when a notification arrives that we had not seen before (never on the first load of the page).
+    let lastId: number | null = null;
+    const load = () => adminApi('/admin/notifications').then((b: { items: any[]; unread: number }) => {
+      const newest = Math.max(0, ...(b.items || []).map((n) => Number(n.id) || 0));
+      if (lastId !== null && newest > lastId && (b.items || []).some((n) => !n.read && Number(n.id) > lastId!)) playChime();
+      lastId = newest;
+      setBell(b);
+    }).catch(() => {});
+    load();
+    const t = setInterval(load, 20000);
+    const unlock = unlockChime();
+    return () => { clearInterval(t); unlock(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  useEffect(() => { setOpen(false); setExpanded(null); }, [path]);
+
+  // section name for the top bar and the browser tab (computed before the early return below so hook order stays the same)
+  const title = TITLES[path] || Object.entries(TITLES).filter(([h]) => h !== '/admin' && path.startsWith(h)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || 'Admin';
+  useEffect(() => { document.title = `${title} | ${siteName || 'Admin'}`; }, [title, siteName]);
+
+  if (!ready || !user) return <Loader bare label="Loading your workspace" logo={brand.logo ? img(brand.logo) : undefined} />;
+
+  const active = (h: string) => (h === '/admin' ? path === '/admin' : path === h || path.startsWith(h + '/'));
+
+  const sidebar = (
+    <aside className="admin-side flex h-full w-64 flex-col border-r border-black/[0.06]">
+      <Link href="/admin" title="Go to dashboard" className="flex h-16 items-center px-5 transition hover:opacity-80 focus-visible:outline-none"><Brand /></Link>
+      <nav className="mt-2 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4 [scrollbar-width:thin]">
+        {NAV.map((e) => {
+          const kids = e.children ? e.children.filter((k) => can(k.module)) : [];
+          if (e.children ? !kids.length : (!e.href || !can(e.module!))) return null;
+          const heading = e.section ? <div className="mb-1.5 mt-6 flex items-center gap-3 px-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">{e.section}<span className="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent" /></div> : null;
+          if (!e.children) {
+            const on = active(e.href!);
+            return (
+              <div key={e.label}>{heading}
+                <Link href={e.href!} className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${on ? 'nav-active font-semibold' : 'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900'}`}>
+                                    <e.icon size={18} strokeWidth={1.7} className={on ? 'text-[#b3201a]' : 'text-slate-500 group-hover:text-slate-700'} />{e.label}
+                </Link>
+              </div>
+            );
+          }
+          const hasActive = kids.some((k) => active(k.href));
+          const isOpen = expanded === e.label || (expanded === null && hasActive);
+          return (
+            <div key={e.label}>{heading}
+              <button onClick={() => setExpanded(isOpen ? '' : e.label)} className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${isOpen || hasActive ? 'font-semibold text-slate-900' : 'text-slate-700 hover:text-slate-900'}`}>
+                <e.icon size={18} strokeWidth={1.7} className={hasActive ? 'text-[#b3201a]' : isOpen ? 'text-slate-800' : 'text-slate-500 group-hover:text-slate-700'} />
+                <span className="flex-1 text-left">{e.label}</span>
+                <ChevronDown size={15} className={`text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {/* smooth open / close: the row height animates between 0fr and 1fr */}
+              <div className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`} aria-hidden={!isOpen}>
+                <div className="overflow-hidden">
+                  <div className="relative my-1 ml-[21px] space-y-0.5 border-l border-slate-200 pl-3">
+                    {kids.map((k) => {
+                      const on = active(k.href);
+                      return (
+                        <Link key={k.href} href={k.href} tabIndex={isOpen ? 0 : -1} className={`relative block rounded-md px-3 py-1.5 text-[13.5px] font-medium leading-snug transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${on ? 'nav-active font-semibold' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'}`}>
+                          {on && <span className="absolute -left-[13.5px] inset-y-1 w-[2px] rounded-full bg-gradient-to-b from-[#7a7875] to-[#d8261b]" />}
+                          {k.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </nav>
+      <ProfileMenu user={user} onUser={setUser} onLogout={() => { setToken('admin', null); router.replace('/admin/login'); }} />
+    </aside>
+  );
+
+  // Collapsed desktop menu: a narrow rail of icons. Single links navigate; groups reopen the full menu at that group.
+  const rail = (
+    <aside className="admin-side flex h-full w-20 flex-col items-center border-r border-black/[0.06]">
+      <Link href="/admin" title="Go to dashboard" className="grid h-16 w-full place-items-center">
+        {brand.logo ? <img src={img(brand.logo)} alt={siteName} className="h-12 w-12 object-contain" /> : <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-base font-bold text-brand">{(siteName || 'C')[0]}</span>}
+      </Link>
+      <nav className="mt-3 flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto px-2 pb-4">
+        {NAV.map((e) => {
+          const kids = e.children ? e.children.filter((k) => can(k.module)) : [];
+          if (e.children ? !kids.length : (!e.href || !can(e.module!))) return null;
+          const on = e.children ? kids.some((k) => active(k.href)) : active(e.href!);
+          const cls = `grid h-12 w-12 shrink-0 place-items-center rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${on ? 'nav-active' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`;
+          return (
+            <div key={e.label} className="flex w-full flex-col items-center">
+              {e.section && <div className="my-2.5 h-px w-10 bg-slate-200" />}
+              {e.children
+                ? <button type="button" onClick={() => openMenuAt(e.label)} title={e.label} aria-label={e.label} className={cls}><e.icon size={22} strokeWidth={1.7} /></button>
+                : <Link href={e.href!} title={e.label} aria-label={e.label} className={cls}><e.icon size={22} strokeWidth={1.7} /></Link>}
+            </div>
+          );
+        })}
+      </nav>
+      <div className="border-t border-line py-3">
+        <button type="button" onClick={toggleMenu} title={`${user.name} - open menu`} aria-label="Open menu" className="rounded-full"><Avatar user={user} size={42} /></button>
+      </div>
+    </aside>
+  );
+
+  return (
+    <AdminCtx.Provider value={{ user, can }}>
+      <PageTitleCtx.Provider value={title}>
+      <div className="admin-theme flex h-screen bg-[#f6f7f9]">
+        <Toaster />
+        <ConfirmHost />
+        <NotificationDrawer open={showBell} onClose={() => setShowBell(false)} items={bell.items} unreadAtOpen={unreadAtOpen} />
+        <div className={`hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out lg:block ${collapsed ? 'w-20' : 'w-64'}`}>{collapsed ? rail : sidebar}</div>
+        {open && <div className="fixed inset-0 z-40 lg:hidden"><div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} /><div className="absolute inset-y-0 left-0">{sidebar}</div></div>}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-16 items-center justify-between border-b border-black/[0.06] bg-white/80 px-4 backdrop-blur lg:px-6">
+            <div className="flex items-center gap-3">
+              <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
+              <button type="button" onClick={toggleMenu} aria-label={collapsed ? 'Open menu' : 'Close menu'} title={collapsed ? 'Open menu' : 'Close menu'}
+                className="hidden h-9 w-9 place-items-center rounded-lg text-neutral-600 transition hover:bg-black/5 hover:text-ink lg:grid">{collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}</button>
+              <h1 className="text-lg font-semibold">{title}</h1>
+            </div>
+            <div className="relative flex items-center gap-3">
+              <Link href="/" target="_blank" className="btn-outline btn-sm hidden sm:inline-flex">View website</Link>
+              {can('notifications') && (
+                <button className="relative rounded-full p-2 transition hover:bg-gray-100" aria-label="Open notifications" onClick={openBell}>
+                  <Bell size={18} />{bell.unread > 0 && <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{bell.unread}</span>}
+                </button>
+              )}
+              <Avatar user={user} size={32} />
+            </div>
+          </header>
+          <main className="relative flex-1 overflow-y-auto admin-bg p-4 lg:p-6">{children}</main>
+        </div>
+      </div>
+      </PageTitleCtx.Provider>
+    </AdminCtx.Provider>
+  );
+}

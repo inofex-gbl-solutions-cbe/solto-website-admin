@@ -1,0 +1,426 @@
+import {
+  BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, ParseIntPipe, Post, Put, Query, Res, UploadedFile,
+  UseGuards, UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Between, DataSource, ILike, In, Repository } from 'typeorm';
+import * as bcrypt from 'bcryptjs';
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
+import { diskStorage } from 'multer';
+import {
+  ActivityLog, DeviceToken, Enquiry, JobApplication, JobOpening, MessageLog, Notification, NotificationSetting, Role, SiteBanner, User,
+} from './entities';
+import { ACTIONS, AdminGuard, CurrentUser, MODULES, Perm, pageArgs } from './common';
+import { toCsv } from './admin.crud';
+import { PRIVATE_BUCKET, PUBLIC_BUCKET, sbDownload, sbEnabled, sbUpload } from './supabase';
+import { ActivityService, NotifyService, SettingsService, STORAGE } from './services';
+import { resetMail } from './mail';
+
+// ============ Dashboard ============
+/** createdAt filter from ?from=YYYY-MM-DD&to=YYYY-MM-DD (either side optional). */
+function dateRange(q: any): any {
+  if (!q.from && !q.to) return {};
+  const f = new Date((q.from || '2000-01-01') + 'T00:00:00'), t = new Date((q.to || '2999-12-31') + 'T23:59:59');
+  return isNaN(+f) || isNaN(+t) ? {} : { createdAt: Between(f, t) };
+}
+@Controller('admin/dashboard')
+@UseGuards(AdminGuard)
+export class DashboardController {
+  constructor(
+    @InjectRepository(Enquiry) private enquiries: Repository<Enquiry>,
+    @InjectRepository(JobApplication) private apps: Repository<JobApplication>,
+    @InjectRepository(JobOpening) private jobs: Repository<JobOpening>,
+    @InjectRepository(SiteBanner) private banners: Repository<SiteBanner>,
+    private ds: DataSource,
+  ) {}
+
+  /** Company-website overview for ?from=YYYY-MM-DD&to=YYYY-MM-DD (default: this year). */
+  @Get() @Perm('dashboard', 'view')
+  async get(@Query('from') from?: string, @Query('to') to?: string) {
+    const year = new Date().getFullYear();
+    const f = from ? new Date(from + 'T00:00:00') : new Date(`${year}-01-01T00:00:00`);
+    const t = to ? new Date(to + 'T23:59:59') : new Date();
+    const span = t.getTime() - f.getTime();
+    const pf = new Date(f.getTime() - span), pt = new Date(f.getTime() - 1);
+    const delta = (c: number, p: number) => (p ? Math.round(((c - p) / p) * 1000) / 10 : null);
+    const inRange = (a: Date, b: Date) => ({ createdAt: Between(a, b) });
+
+    const enq = await this.enquiries.count({ where: inRange(f, t) }), enqPrev = await this.enquiries.count({ where: inRange(pf, pt) });
+    const app = await this.apps.count({ where: inRange(f, t) }), appPrev = await this.apps.count({ where: inRange(pf, pt) });
+    const schema = process.env.DB_SCHEMA || 'solto';
+    const monthly = (table: string) => this.ds.query(
+      `SELECT to_char(date_trunc('month', "createdAt"),'YYYY-MM') AS m, COUNT(*)::int AS n FROM "${schema}".${table} WHERE "createdAt" BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 1`, [f, t]);
+    const [enqSeries, appSeries] = await Promise.all([monthly('enquiries'), monthly('job_applications')]);
+    const series: Record<string, { m: string; enquiries: number; applications: number }> = {};
+    for (const r of enqSeries) (series[r.m] ||= { m: r.m, enquiries: 0, applications: 0 }).enquiries = r.n;
+    for (const r of appSeries) (series[r.m] ||= { m: r.m, enquiries: 0, applications: 0 }).applications = r.n;
+
+    const openJobs = await this.jobs.count({ where: { status: 'PUBLISHED' } });
+    const byJob = await this.ds.query(
+      `SELECT j.id, j.title, COUNT(a.id)::int AS n FROM "${schema}".job_openings j LEFT JOIN "${schema}".job_applications a ON a."jobId" = j.id AND a."createdAt" BETWEEN $1 AND $2
+       GROUP BY j.id ORDER BY n DESC, j.id DESC LIMIT 5`, [f, t]);
+    return {
+      range: { from: f, to: t },
+      cards: {
+        enquiries: { value: enq, delta: delta(enq, enqPrev) },
+        applications: { value: app, delta: delta(app, appPrev) },
+        openJobs: { value: openJobs },
+        banners: { value: await this.banners.count({ where: { active: true } }) },
+      },
+      series: Object.values(series).sort((a, b) => a.m.localeCompare(b.m)),
+      leads: {
+        newEnquiries: await this.enquiries.count({ where: { status: 'NEW' } }),
+        newApplications: await this.apps.count({ where: { status: 'NEW' } }),
+      },
+      recentEnquiries: await this.enquiries.find({ order: { id: 'DESC' }, take: 6 }),
+      recentApplications: await this.apps.find({ order: { id: 'DESC' }, take: 6 }),
+      topJobs: byJob,
+    };
+  }
+}
+
+// ============ Users & roles ============
+@Controller('admin/users')
+@UseGuards(AdminGuard)
+export class UsersController {
+  constructor(
+    @InjectRepository(User) private users: Repository<User>, @InjectRepository(Role) private roles: Repository<Role>,
+    private notify: NotifyService, private activity: ActivityService, private siteSettings: SettingsService,
+  ) {}
+
+  @Get('google-settings') @Perm('users', 'view')
+  async googleSettings() { return this.siteSettings.get('admin_google'); }
+
+  @Put('google-settings') @Perm('users', 'edit')
+  async setGoogleSettings(@Body() b: { enabled?: boolean; existingOnly?: boolean; defaultRoleId?: number | null }, @CurrentUser() me: User) {
+    const cur: any = await this.siteSettings.get('admin_google');
+    const next = { enabled: b.enabled ?? cur.enabled, existingOnly: b.existingOnly ?? cur.existingOnly, defaultRoleId: b.defaultRoleId !== undefined ? b.defaultRoleId : cur.defaultRoleId };
+    if (next.enabled && !next.existingOnly) {
+      const role = next.defaultRoleId ? await this.roles.findOne({ where: { id: +next.defaultRoleId } }) : null;
+      if (!role) throw new BadRequestException('Choose the role that new Google users will get');
+      if (role.isSuper) throw new BadRequestException('New Google users cannot be given the Super Admin role');
+    }
+    const saved = await this.siteSettings.set('admin_google', next);
+    this.activity.log(me, 'update', 'users', 0);
+    return saved;
+  }
+
+  @Get() @Perm('users', 'view')
+  async list(@Query('q') q?: string) {
+    return this.users.find({ where: q ? [{ name: ILike(`%${q}%`) }, { email: ILike(`%${q}%`) }] : {}, order: { id: 'ASC' } });
+  }
+
+  @Post() @Perm('users', 'create')
+  async create(@Body() b: any, @CurrentUser() me: User) {
+    if (!b.name || !b.email || !b.roleId) throw new BadRequestException('Name, email and role are required');
+    const email = String(b.email).toLowerCase();
+    if (await this.users.findOne({ where: { email } })) throw new BadRequestException('Email already in use');
+    const role = await this.roles.findOne({ where: { id: +b.roleId } });
+    if (!role) throw new BadRequestException('Invalid role');
+    const password = String(b.password || '');
+    if (password.length < 8) throw new BadRequestException('Set a password of at least 8 characters for the new user');
+    // The admin creates the account directly and shares the password themselves; no invitation email is sent.
+    const u = await this.users.save(this.users.create({
+      name: b.name, email, mobile: b.mobile, role, active: b.active !== false, passwordHash: await bcrypt.hash(password, 10),
+    }));
+    this.activity.log(me, 'create', 'users', u.id);
+    return { user: u };
+  }
+
+  @Put(':id') @Perm('users', 'edit')
+  async update(@Param('id', ParseIntPipe) id: number, @Body() b: any, @CurrentUser() me: User) {
+    const u = await this.users.findOne({ where: { id } });
+    if (!u) throw new NotFoundException();
+    if (b.roleId) { const r = await this.roles.findOne({ where: { id: +b.roleId } }); if (!r) throw new BadRequestException('Invalid role'); u.role = r; }
+    if (b.name != null) u.name = b.name;
+    if (b.mobile !== undefined) u.mobile = b.mobile;
+    if (b.active !== undefined) {
+      if (id === me.id && !b.active) throw new BadRequestException('You cannot deactivate yourself');
+      u.active = !!b.active;
+      if (!u.active) u.tokenVersion++;
+    }
+    await this.users.save(u);
+    this.activity.log(me, 'update', 'users', id);
+    return u;
+  }
+
+  @Post(':id/reset-password') @Perm('users', 'edit')
+  async reset(@Param('id', ParseIntPipe) id: number) {
+    const u = await this.users.findOne({ where: { id } });
+    if (!u) throw new NotFoundException();
+    const token = crypto.randomBytes(24).toString('hex');
+    await this.users.update(id, { resetToken: crypto.createHash('sha256').update(token).digest('hex') });
+    const link = `${(process.env.FRONTEND_URL || '').replace(/\/+$/, '')}/admin/reset-password?token=${token}&email=${encodeURIComponent(u.email)}`;
+    this.notify.template(u.email, (s) => resetMail(s, link));
+    return { ok: true, ...(!this.notify.emailConfigured ? { link } : {}) };
+  }
+
+  @Post(':id/logout') @Perm('users', 'edit')
+  async forceLogout(@Param('id', ParseIntPipe) id: number) {
+    const u = await this.users.findOne({ where: { id } });
+    if (!u) throw new NotFoundException();
+    await this.users.update(id, { tokenVersion: u.tokenVersion + 1 });
+    return { ok: true };
+  }
+
+  @Delete(':id') @Perm('users', 'delete')
+  async remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() me: User) {
+    if (id === me.id) throw new BadRequestException('You cannot delete yourself');
+    await this.users.delete(id);
+    return { ok: true };
+  }
+}
+
+@Controller('admin/roles')
+@UseGuards(AdminGuard)
+export class RolesController {
+  constructor(@InjectRepository(Role) private roles: Repository<Role>, @InjectRepository(User) private users: Repository<User>) {}
+  @Get('meta') @Perm('roles', 'view') meta() { return { modules: MODULES, actions: ACTIONS }; }
+  @Get() @Perm('roles', 'view') list() { return this.roles.find({ order: { id: 'ASC' } }); }
+  private perms(p: any) {
+    const out: Record<string, string[]> = {};
+    for (const m of MODULES) if (Array.isArray(p?.[m])) out[m] = p[m].filter((a: string) => (ACTIONS as readonly string[]).includes(a));
+    return out;
+  }
+  @Post() @Perm('roles', 'create')
+  create(@Body() b: any) { return this.roles.save(this.roles.create({ name: b.name, description: b.description || '', permissions: this.perms(b.permissions) })); }
+  @Put(':id') @Perm('roles', 'edit')
+  async update(@Param('id', ParseIntPipe) id: number, @Body() b: any) {
+    const r = await this.roles.findOne({ where: { id } });
+    if (!r) throw new NotFoundException();
+    if (r.isSuper) throw new BadRequestException('The Super Admin role cannot be edited');
+    r.name = b.name ?? r.name; r.description = b.description ?? r.description; r.permissions = this.perms(b.permissions);
+    return this.roles.save(r);
+  }
+  @Delete(':id') @Perm('roles', 'delete')
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    const r = await this.roles.findOne({ where: { id } });
+    if (!r) throw new NotFoundException();
+    if (r.isSuper) throw new BadRequestException('The Super Admin role cannot be deleted');
+    if (await this.users.count({ where: { role: { id } } })) throw new BadRequestException('Role is assigned to users');
+    await this.roles.delete(id);
+    return { ok: true };
+  }
+}
+
+// ============ Leads: applications, enquiries ============
+@Controller('admin')
+@UseGuards(AdminGuard)
+export class LeadsController {
+  constructor(
+    @InjectRepository(JobApplication) private apps: Repository<JobApplication>, @InjectRepository(Enquiry) private enq: Repository<Enquiry>,
+  ) {}
+  @Get('applications') @Perm('careers', 'view')
+  async listApps(@Query() q: any) {
+    const { page, size, skip, take } = pageArgs(q);
+    const [items, total] = await this.apps.findAndCount({ where: { ...(q.status ? { status: q.status } : {}), ...(q.jobId ? { job: { id: +q.jobId } } : {}), ...dateRange(q) }, order: { id: 'DESC' }, skip, take });
+    return { items, total, page, size };
+  }
+  @Put('applications/:id') @Perm('careers', 'edit')
+  async setApp(@Param('id', ParseIntPipe) id: number, @Body() b: { status: string }) { await this.apps.update(id, { status: b.status }); return { ok: true }; }
+  @Get('applications/export') @Perm('careers', 'export')
+  async exportApps(@Res() res: any) {
+    const rows = (await this.apps.find({ order: { id: 'DESC' } })).map((a) => ({ job: a.job?.title, name: a.fullName, email: a.email, phone: a.phone, experience: a.totalExperience, currentCtc: a.currentCtc, expectedCtc: a.expectedCtc, noticePeriod: a.noticePeriod, portfolioLink: a.portfolioLink, status: a.status, applied: a.createdAt.toISOString() }));
+    res.setHeader('Content-Type', 'text/csv'); res.setHeader('Content-Disposition', 'attachment; filename=applications.csv'); res.send(toCsv(rows));
+  }
+  @Get('applications/:id/resume') @Perm('careers', 'view')
+  async resume(@Param('id', ParseIntPipe) id: number, @Res() res: any) {
+    const a = await this.apps.findOne({ where: { id } });
+    if (!a) throw new NotFoundException();
+    return this.sendPrivateFile(a.resumePath, res, 'Resume file not found');
+  }
+  @Get('applications/:id/portfolio') @Perm('careers', 'view')
+  async portfolio(@Param('id', ParseIntPipe) id: number, @Res() res: any) {
+    const a = await this.apps.findOne({ where: { id } });
+    if (!a?.portfolioPath) throw new NotFoundException('No portfolio uploaded');
+    return this.sendPrivateFile(a.portfolioPath, res, 'Portfolio file not found');
+  }
+  private async sendPrivateFile(rel: string, res: any, notFound: string) {
+    const local = path.join(STORAGE, rel);
+    if (fs.existsSync(local)) return res.download(local);
+    const buf = sbEnabled() ? await sbDownload(PRIVATE_BUCKET(), rel.split('\\').join('/')) : null;
+    if (!buf) throw new NotFoundException(notFound);
+    res.attachment(path.basename(rel)); res.send(buf);
+  }
+
+  @Get('enquiries') @Perm('enquiries', 'view')
+  async listEnq(@Query() q: any) {
+    const { page, size, skip, take } = pageArgs(q);
+    const [items, total] = await this.enq.findAndCount({ where: { ...(q.status ? { status: q.status } : {}), ...dateRange(q) }, order: { id: 'DESC' }, skip, take });
+    return { items, total, page, size };
+  }
+  @Put('enquiries/:id') @Perm('enquiries', 'edit')
+  async setEnq(@Param('id', ParseIntPipe) id: number, @Body() b: { status: string }) { await this.enq.update(id, { status: b.status }); return { ok: true }; }
+  @Delete('enquiries/:id') @Perm('enquiries', 'delete')
+  async delEnq(@Param('id', ParseIntPipe) id: number) { await this.enq.delete(id); return { ok: true }; }
+  @Get('enquiries/export') @Perm('enquiries', 'export')
+  async exportEnq(@Res() res: any) {
+    const rows = (await this.enq.find({ order: { id: 'DESC' } })).map((e) => ({ name: e.name, email: e.email, phone: e.phone, subject: e.subject, message: e.message, status: e.status, date: e.createdAt.toISOString() }));
+    res.setHeader('Content-Type', 'text/csv'); res.setHeader('Content-Disposition', 'attachment; filename=enquiries.csv'); res.send(toCsv(rows));
+  }
+}
+
+// ============ Settings, notifications, activity, uploads ============
+@Controller('admin')
+@UseGuards(AdminGuard)
+export class SystemController {
+  constructor(
+    private settings: SettingsService, private notify: NotifyService,
+    @InjectRepository(Notification) private notes: Repository<Notification>,
+    @InjectRepository(NotificationSetting) private nsettings: Repository<NotificationSetting>,
+    @InjectRepository(MessageLog) private msgs: Repository<MessageLog>,
+    @InjectRepository(ActivityLog) private logs: Repository<ActivityLog>,
+    @InjectRepository(DeviceToken) private devices: Repository<DeviceToken>,
+  ) {}
+
+  /** Admin app registers its FCM token after login (and whenever Firebase rotates it). */
+  @Post('devices')
+  async registerDevice(@Body() b: { token?: string; platform?: string }, @CurrentUser() me: User) {
+    const token = String(b?.token || '').trim();
+    if (!token || token.length > 4096) throw new BadRequestException('Device token required');
+    const row = (await this.devices.findOne({ where: { token } })) || this.devices.create({ token });
+    row.user = me;
+    row.platform = ['android', 'ios', 'web'].includes(String(b?.platform)) ? String(b.platform) : 'android';
+    await this.devices.save(row);
+    return { ok: true };
+  }
+  /** Called on logout so the device stops getting this admin's alerts. */
+  @Post('devices/remove')
+  async removeDevice(@Body() b: { token?: string }, @CurrentUser() me: User) {
+    if (b?.token) await this.devices.delete({ token: String(b.token), user: { id: me.id } });
+    return { ok: true };
+  }
+  /** Sends a test push to the signed-in admin's own devices. */
+  @Post('devices/test')
+  async testPush(@CurrentUser() me: User) {
+    const sent = await this.notify.push('Test notification', 'Push notifications are working on this device.', { event: 'test', link: '/admin/notifications' }, [me.id]);
+    if (!sent) throw new BadRequestException('No push was delivered. Make sure you are logged in on the app with notifications allowed, and check Message logs.');
+    return { ok: true, sent };
+  }
+
+  @Get('settings') @Perm('settings', 'view') getSettings() { return this.settings.all(); }
+  @Put('settings/:key') @Perm('settings', 'edit')
+  putSettings(@Param('key') key: string, @Body() b: any) {
+    if (!['admin', 'website'].includes(key)) throw new BadRequestException('Unknown settings group');
+    return this.settings.set(key, b);
+  }
+
+  @Get('notifications') @Perm('notifications', 'view')
+  async listNotes() {
+    return { items: await this.notes.find({ order: { id: 'DESC' }, take: 50 }), unread: await this.notes.count({ where: { read: false } }) };
+  }
+  @Post('notifications/read') @Perm('notifications', 'view')
+  async readAll(@Body() b: any) {
+    // { ids: [..] } marks just those (e.g. the one tapped); no ids marks everything read.
+    const ids = Array.isArray(b?.ids) ? b.ids.map(Number).filter(Boolean) : null;
+    if (ids?.length) await this.notes.update({ id: In(ids) }, { read: true });
+    else await this.notes.update({ read: false }, { read: true });
+    return { ok: true };
+  }
+  /** Deletes the selected notifications ({ ids: [..] }) or, with { all: true }, every notification. */
+  @Post('notifications/delete') @Perm('notifications', 'view')
+  async deleteNotes(@Body() b: any) {
+    const ids = Array.isArray(b?.ids) ? b.ids.map(Number).filter(Boolean) : [];
+    if (b?.all === true) await this.notes.clear();
+    else if (ids.length) await this.notes.delete({ id: In(ids) });
+    else throw new BadRequestException('Choose notifications to delete');
+    return { ok: true };
+  }
+  @Get('notification-settings') @Perm('notifications', 'view')
+  async nset() {
+    const events = ['enquiry_new', 'application_new'];
+    for (const e of events) await this.notify.settingFor(e);
+    return this.nsettings.find({ where: { event: In(events) }, order: { id: 'ASC' } });
+  }
+  @Put('notification-settings/:event') @Perm('notifications', 'edit')
+  async setN(@Param('event') event: string, @Body() b: any) {
+    const s = await this.notify.settingFor(event);
+    Object.assign(s, { inApp: !!b.inApp, email: !!b.email, whatsapp: !!b.whatsapp, push: b.push === undefined ? s.push : !!b.push, emails: b.emails || [], whatsappNumbers: b.whatsappNumbers || [] });
+    return this.nsettings.save(s);
+  }
+  @Get('message-logs') @Perm('notifications', 'view') messageLogs() { return this.msgs.find({ order: { id: 'DESC' }, take: 100 }); }
+
+  @Get('activity') @Perm('users', 'view')
+  async activity(@Query() q: any) {
+    const { page, size, skip, take } = pageArgs(q, 50);
+    const [items, total] = await this.logs.findAndCount({ where: dateRange(q), order: { id: 'DESC' }, skip, take });
+    return { items, total, page, size };
+  }
+
+  @Post('upload') @Perm('dashboard', 'view')
+  @UseInterceptors(FileInterceptor('file', {
+    limits: { fileSize: 5 * 1024 * 1024 },
+    storage: diskStorage({
+      destination: path.join(STORAGE, 'uploads'),
+      filename: (_r, f, cb) => cb(null, `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${path.extname(f.originalname).toLowerCase()}`),
+    }),
+    fileFilter: (_r, f, cb) => cb(null, /^(image\/(png|jpe?g|webp|gif|x-icon|vnd\.microsoft\.icon)|application\/pdf)$/.test(f.mimetype)),
+  }))
+  async upload(@UploadedFile() f: Express.Multer.File) {
+    if (!f) throw new BadRequestException('Only images (png/jpg/webp/gif) or PDF up to 5 MB are allowed');
+    if (sbEnabled()) {
+      // keep the file in Supabase Storage (it survives redeploys); /files/uploads/<name> redirects to it
+      try { await sbUpload(PUBLIC_BUCKET(), f.filename, f.path, f.mimetype); fs.unlink(f.path, () => {}); }
+      catch (e: any) { throw new BadRequestException(`Could not store the file: ${e.message}`); }
+    }
+    return { url: `/files/uploads/${f.filename}` };
+  }
+
+  /** Video for the website banners (MP4 / WebM / MOV, up to 50 MB). Stored like images: public bucket when Supabase is on. */
+  @Post('upload-video') @Perm('banners', 'create')
+  @UseInterceptors(FileInterceptor('file', {
+    limits: { fileSize: 50 * 1024 * 1024 },
+    storage: diskStorage({
+      destination: path.join(STORAGE, 'uploads'),
+      filename: (_r, f, cb) => cb(null, `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${path.extname(f.originalname).toLowerCase() || '.mp4'}`),
+    }),
+    fileFilter: (_r, f, cb) => cb(null, /^video\/(mp4|webm|quicktime)$/.test(f.mimetype)),
+  }))
+  async uploadVideo(@UploadedFile() f: Express.Multer.File) {
+    if (!f) throw new BadRequestException('Only MP4, WebM or MOV videos up to 50 MB are allowed');
+    if (sbEnabled()) {
+      try { await sbUpload(PUBLIC_BUCKET(), f.filename, f.path, f.mimetype); fs.unlink(f.path, () => {}); }
+      catch (e: any) { throw new BadRequestException(`Could not store the video: ${e.message}`); }
+    }
+    return { url: `/files/uploads/${f.filename}` };
+  }
+}
+
+// ============ Website (eng-website) banners: save display order ============
+// List / add / edit / toggle / delete come from the generic crud('site-banners') controller.
+@Controller('admin/site-banners')
+@UseGuards(AdminGuard)
+export class SiteBannerOrderController {
+  constructor(@InjectRepository(SiteBanner) private repo: Repository<SiteBanner>, private activity: ActivityService, private settings: SettingsService) {}
+
+  /** Hero mode: { useDefaultVideo, video, mobileVideo, poster }. useDefaultVideo plays the default video instead of the uploaded banners;
+   *  any field left out of the body keeps its saved value. */
+  @Get('hero-mode') @Perm('banners', 'view')
+  heroMode() { return this.settings.get('website_hero'); }
+  @Put('hero-mode') @Perm('banners', 'publish')
+  async setHeroMode(@Body() b: any, @CurrentUser() u: User) {
+    const cur: any = await this.settings.get('website_hero');
+    const str = (k: string) => (b && typeof b[k] === 'string' ? b[k].trim().slice(0, 1000) : cur?.[k] || '');
+    const saved = await this.settings.set('website_hero', {
+      useDefaultVideo: b && 'useDefaultVideo' in b ? !!b.useDefaultVideo : !!cur?.useDefaultVideo,
+      video: str('video'), mobileVideo: str('mobileVideo'), poster: str('poster'),
+    });
+    this.activity.log(u, 'update', 'site-banners', 0, saved);
+    return saved;
+  }
+
+  /** Body { ids: [3, 1, 2] }: the banners in their new order (first shows first). */
+  @Post('reorder') @Perm('banners', 'edit')
+  async reorder(@Body() b: { ids: number[] }, @CurrentUser() u: User) {
+    const ids = Array.isArray(b?.ids) ? b.ids.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
+    if (!ids.length) throw new BadRequestException('Send the banner ids in their new order');
+    await this.repo.manager.transaction(async (m) => {
+      for (let i = 0; i < ids.length; i++) await m.update(SiteBanner, ids[i], { sortOrder: i + 1 });
+    });
+    this.activity.log(u, 'reorder', 'site-banners', 0);
+    return this.repo.find({ order: { sortOrder: 'ASC', id: 'ASC' } });
+  }
+}

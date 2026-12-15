@@ -1,0 +1,7 @@
+node_modules
+dist
+.env
+storage
+*.tsbuildinfo
+# Firebase service account (secret)
+firebase-service-account*.json

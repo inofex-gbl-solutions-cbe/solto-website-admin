@@ -1,0 +1,149 @@
+import {
+  BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseIntPipe, Post, UploadedFiles, UseInterceptors,
+} from '@nestjs/common';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Throttle } from '@nestjs/throttler';
+import { MoreThanOrEqual, IsNull, Repository } from 'typeorm';
+import { diskStorage } from 'multer';
+import * as crypto from 'crypto';
+import * as path from 'path';
+import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { Enquiry, JobApplication, JobOpening, SiteBanner } from './entities';
+import { PRIVATE_BUCKET, sbEnabled, sbPublicUrl, sbUpload } from './supabase';
+import { NotifyService, SettingsService, STORAGE } from './services';
+
+class EnquiryDto {
+  @IsString() @MinLength(2) @MaxLength(120) name: string;
+  @IsEmail() email: string;
+  @IsOptional() @IsString() @MaxLength(30) phone?: string;
+  @IsOptional() @IsString() @MaxLength(200) subject?: string;
+  @IsString() @MinLength(5) @MaxLength(4000) message: string;
+  @IsOptional() @IsString() website?: string; // honeypot
+}
+
+// ============ Public company-website API (read-only + forms), used by eng-website ============
+@Controller('public')
+export class PublicController {
+  constructor(
+    @InjectRepository(SiteBanner) private siteBanners: Repository<SiteBanner>,
+    @InjectRepository(JobOpening) private jobs: Repository<JobOpening>, @InjectRepository(JobApplication) private apps: Repository<JobApplication>,
+    @InjectRepository(Enquiry) private enq: Repository<Enquiry>,
+    private settings: SettingsService, private notify: NotifyService,
+  ) {}
+
+  /** Branding for the admin panel (login page, menu, tab). Admin values fall back to the company website's. */
+  @Get('settings') async site() {
+    const w: any = await this.settings.get('website'), a: any = await this.settings.get('admin');
+    const site = { companyName: w.companyName, logo: w.logo, favicon: w.favicon };
+    const admin = { companyName: a.companyName || w.companyName, logo: a.logo || w.logo, favicon: a.favicon || w.favicon };
+    return { site, admin };
+  }
+
+  /** Branding for the engineering website (eng-website). Empty values mean "keep the website's built-in default". Links are absolute. */
+  @Get('website-settings') async websiteSettings() {
+    const w = await this.settings.get<any>('website');
+    const abs = (u?: string) => {
+      if (!u || /^https?:\/\//.test(u)) return u || '';
+      const rel = u.replace(/^\/files\/uploads\//, '');
+      if (rel !== u && sbEnabled()) return sbPublicUrl(rel);
+      const base = (process.env.PUBLIC_API_URL || '').replace(/\/+$/, '');
+      return base ? `${base}${u}` : u;
+    };
+    return { companyName: w.companyName || '', legalName: w.legalName || '', logo: abs(w.logo), favicon: abs(w.favicon) };
+  }
+
+  /** Absolute link for an uploaded file, so any site can load it. */
+  private absFile(u?: string | null) {
+    if (!u || /^https?:\/\//.test(u)) return u || null;
+    const rel = u.replace(/^\/files\/uploads\//, '');
+    if (rel !== u && sbEnabled()) return sbPublicUrl(rel);
+    const base = (process.env.PUBLIC_API_URL || '').replace(/\/+$/, '');
+    return base ? `${base}${u}` : u;
+  }
+
+  /** The engineering website's default video hero (null links = use the website's built-in video). */
+  @Get('site-hero') async siteHero() {
+    const h: any = await this.settings.get('website_hero');
+    return { useDefaultVideo: !!h?.useDefaultVideo, video: this.absFile(h?.video), mobileVideo: this.absFile(h?.mobileVideo), poster: this.absFile(h?.poster) };
+  }
+
+  /** Hero slides for the engineering website, in the order set in the admin. File links are absolute so any site can load them. */
+  @Get('site-banners') async siteBannerList() {
+    const abs = (u?: string | null) => this.absFile(u);
+    // Switched to the built-in video in the admin: send no slides, so the website plays its default video hero.
+    if ((await this.settings.get<any>('website_hero'))?.useDefaultVideo) return [];
+    const rows = await this.siteBanners.find({ where: { active: true }, order: { sortOrder: 'ASC', id: 'ASC' } });
+    return rows.map((r) => ({
+      id: r.id, mediaType: r.mediaType === 'video' ? 'video' : 'image', media: abs(r.media), mobileMedia: abs(r.mobileMedia), poster: abs(r.poster),
+      heading: r.heading, subHeading: r.subHeading, buttonText: r.buttonText, buttonLink: r.buttonLink,
+    }));
+  }
+
+  // --- forms
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('enquiries')
+  async enquire(@Body() d: EnquiryDto) {
+    if (d.website) return { ok: true }; // honeypot: bots fill hidden field
+    const e = await this.enq.save(this.enq.create({ name: d.name, email: d.email, phone: d.phone, subject: d.subject, message: d.message }));
+    this.notify.event('enquiry_new', `New enquiry from ${d.name}`, `${d.subject || 'Enquiry'}: ${d.message.slice(0, 300)} (${d.email})`, '/admin/enquiries');
+    this.notify.email(d.email, 'We received your enquiry', `<p>Hi ${d.name}, thanks for contacting us. Our team will reply shortly.</p>`);
+    return { ok: true, id: e.id };
+  }
+
+  @Get('jobs')
+  jobsList() {
+    return this.jobs.find({ where: [{ status: 'PUBLISHED', lastDate: IsNull() }, { status: 'PUBLISHED', lastDate: MoreThanOrEqual(new Date().toISOString().slice(0, 10)) }], order: { id: 'DESC' } })
+      .then((rows) => rows.map(({ hrEmail, ...j }) => j));
+  }
+  @Get('jobs/:id')
+  async job(@Param('id', ParseIntPipe) id: number) {
+    const j = await this.jobs.findOne({ where: { id, status: 'PUBLISHED' } });
+    if (!j) throw new NotFoundException();
+    const { hrEmail, ...rest } = j;
+    return rest;
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('jobs/:id/apply')
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'resume', maxCount: 1 }, { name: 'portfolio', maxCount: 1 }], {
+    limits: { fileSize: 5 * 1024 * 1024 },
+    storage: diskStorage({
+      destination: path.join(STORAGE, 'resumes'),
+      filename: (_r, f, cb) => cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${path.extname(f.originalname).toLowerCase()}`),
+    }),
+    fileFilter: (_r, f, cb) => cb(null, /\.(pdf|docx?)$/i.test(f.originalname) && /(pdf|msword|officedocument\.wordprocessingml)/.test(f.mimetype)),
+  }))
+  async apply(@Param('id', ParseIntPipe) id: number, @Body() b: any, @UploadedFiles() files: { resume?: Express.Multer.File[]; portfolio?: Express.Multer.File[] }) {
+    const job = await this.jobs.findOne({ where: { id, status: 'PUBLISHED' } });
+    if (!job) throw new NotFoundException('Job is closed');
+    const f = files?.resume?.[0];
+    const pf = files?.portfolio?.[0];
+    if (!f) throw new BadRequestException('Upload a PDF or DOC resume up to 5 MB');
+    // Indian mobile numbers: exactly 10 digits (a +91 / 0 prefix is accepted and dropped)
+    const phone = String(b.phone || '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
+    if (!b.fullName || !/^\S+@\S+\.\S+$/.test(b.email || '')) throw new BadRequestException('Name and a valid email are required');
+    if (!/^\d{10}$/.test(phone)) throw new BadRequestException('Enter a valid 10-digit mobile number');
+    const clip = (v: any, n: number) => (v == null || v === '' ? undefined : String(v).slice(0, n));
+    // resumes are personal data: kept in the PRIVATE bucket (never a public link); the local copy is only used for the HR e-mail below
+    if (sbEnabled()) {
+      await sbUpload(PRIVATE_BUCKET(), `resumes/${f.filename}`, f.path, f.mimetype).catch(() => { throw new BadRequestException('Could not store the resume, please try again'); });
+      if (pf) await sbUpload(PRIVATE_BUCKET(), `resumes/${pf.filename}`, pf.path, pf.mimetype).catch(() => { throw new BadRequestException('Could not store the portfolio, please try again'); });
+    }
+    const app = await this.apps.save(this.apps.create({
+      job, fullName: String(b.fullName).slice(0, 120), email: b.email, phone, coverNote: b.coverNote?.slice(0, 3000), resumePath: path.join('resumes', f.filename),
+      totalExperience: clip(b.totalExperience, 60), currentCtc: clip(b.currentCtc, 60), expectedCtc: clip(b.expectedCtc, 60), noticePeriod: clip(b.noticePeriod, 60),
+      portfolioLink: clip(b.portfolioLink, 500), portfolioPath: pf ? path.join('resumes', pf.filename) : undefined,
+    }));
+    this.notify.event('application_new', `New application: ${job.title}`, `${app.fullName} (${app.email}) applied for ${job.title}.`, '/admin/applications');
+    const esc = (s: any) => String(s ?? '-').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    if (job.hrEmail) {
+      const rows: [string, any][] = [['Experience', app.totalExperience], ['Current CTC', app.currentCtc], ['Expected CTC', app.expectedCtc], ['Notice period', app.noticePeriod], ['Portfolio link', app.portfolioLink]];
+      const attachments = [{ filename: f.originalname, path: path.join(STORAGE, app.resumePath) }, ...(pf ? [{ filename: pf.originalname, path: path.join(STORAGE, app.portfolioPath) }] : [])];
+      this.notify.email(job.hrEmail, `New application: ${job.title}`,
+        `<p>${esc(app.fullName)} (${esc(app.email)}, ${esc(app.phone)}) applied for <b>${esc(job.title)}</b>.</p><ul>${rows.map(([k, v]) => `<li>${k}: ${esc(v)}</li>`).join('')}</ul>${app.coverNote ? `<p>${esc(app.coverNote)}</p>` : ''}`, attachments);
+    }
+    this.notify.email(app.email, `We received your application for ${job.title}`, `<p>Hi ${app.fullName}, thank you for applying. Our HR team will be in touch.</p>`);
+    return { ok: true };
+  }
+}

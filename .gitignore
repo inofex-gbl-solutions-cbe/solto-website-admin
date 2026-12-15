@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.next/
+.env
+.env.local
+backend/storage/
+*.log
+# client's confidential proposal PDF
+Website-Proposal-Tech-Stack-and-Flow.pdf
+.claude/

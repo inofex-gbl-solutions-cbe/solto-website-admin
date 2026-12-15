@@ -1,0 +1,122 @@
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Bell, Boxes, Briefcase, ChevronRight, MessageSquare, Settings, ShoppingBag, Star, Volume2, VolumeX, X } from 'lucide-react';
+import { chimeEnabled, playChime, setChimeEnabled } from '@/lib/chime';
+
+type Note = { id: number; type?: string; title: string; body?: string; link?: string; read?: boolean; createdAt?: string };
+
+const KIND: Record<string, { icon: any; tone: string }> = {
+  order: { icon: ShoppingBag, tone: 'bg-blue-50 text-blue-600' },
+  enquiry: { icon: MessageSquare, tone: 'bg-violet-50 text-violet-600' },
+  application: { icon: Briefcase, tone: 'bg-amber-50 text-amber-600' },
+  stock: { icon: Boxes, tone: 'bg-red-50 text-red-600' },
+  review: { icon: Star, tone: 'bg-yellow-50 text-yellow-600' },
+  system: { icon: Bell, tone: 'bg-gray-100 text-neutral-600' },
+};
+const kindOf = (n: Note) => KIND[n.type || ''] || (/order/i.test(n.title) ? KIND.order : /enquiry/i.test(n.title) ? KIND.enquiry : /application/i.test(n.title) ? KIND.application : /stock/i.test(n.title) ? KIND.stock : /review/i.test(n.title) ? KIND.review : KIND.system);
+
+function ago(iso?: string) {
+  if (!iso) return '';
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 1) return 'Just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} hr ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'Yesterday' : `${d} days ago`;
+}
+const dayKey = (iso?: string) => {
+  if (!iso) return 'Earlier';
+  const d = new Date(iso), t = new Date();
+  const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+  if (same(d, t)) return 'Today';
+  const y = new Date(t); y.setDate(t.getDate() - 1);
+  return same(d, y) ? 'Yesterday' : 'Earlier';
+};
+
+/** Full-height panel on the right that lists every notification. Opened from the bell in the top bar. */
+export default function NotificationDrawer({ open, onClose, items, unreadAtOpen }: { open: boolean; onClose: () => void; items: Note[]; unreadAtOpen: number }) {
+  const [tab, setTab] = useState<'all' | 'unread'>('all');
+  const [sound, setSound] = useState(true);
+  useEffect(() => setSound(chimeEnabled()), []);
+  const toggleSound = () => { const on = !sound; setSound(on); setChimeEnabled(on); if (on) playChime(true); };
+  // keep the "new" highlight for what was unread when the panel opened, even though the server marks them read right away
+  const [newIds, setNewIds] = useState<Set<number>>(new Set());
+  useEffect(() => { if (open) setNewIds(new Set(items.filter((n) => !n.read).map((n) => n.id))); setTab('all'); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [open, onClose]);
+
+  const shown = useMemo(() => (tab === 'unread' ? items.filter((n) => newIds.has(n.id) || !n.read) : items), [items, tab, newIds]);
+  const groups = useMemo(() => {
+    const g: Record<string, Note[]> = {};
+    for (const n of shown) (g[dayKey(n.createdAt)] ||= []).push(n);
+    return ['Today', 'Yesterday', 'Earlier'].filter((k) => g[k]).map((k) => [k, g[k]] as const);
+  }, [shown]);
+
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label="Notifications">
+      <style>{`@keyframes nd-fade{from{opacity:0}to{opacity:1}}@keyframes nd-slide{from{transform:translateX(100%)}to{transform:none}}`}</style>
+      <div className="absolute inset-0 bg-black/35 backdrop-blur-[1px]" onClick={onClose} style={{ animation: 'nd-fade .2s ease-out' }} />
+      <aside className="absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col overflow-hidden bg-[#F6F7F9] shadow-2xl sm:inset-y-3 sm:right-3 sm:rounded-3xl sm:border sm:border-white/70" style={{ animation: 'nd-slide .28s cubic-bezier(.2,.8,.2,1)' }}>
+        <div className="flex items-start justify-between gap-3 bg-white px-5 pb-3 pt-5">
+          <div>
+            <h2 className="text-lg font-semibold">Notifications</h2>
+            <p className="text-xs text-muted">{unreadAtOpen > 0 ? `${unreadAtOpen} new since you last looked` : 'You are all caught up'}</p>
+          </div>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={toggleSound} aria-pressed={sound} title={sound ? 'Sound on: a chime plays for new notifications' : 'Sound off'} aria-label={sound ? 'Turn notification sound off' : 'Turn notification sound on'} className="grid h-9 w-9 place-items-center rounded-full text-neutral-500 transition hover:bg-gray-100 hover:text-black">{sound ? <Volume2 size={17} /> : <VolumeX size={17} />}</button>
+            <button type="button" aria-label="Close notifications" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full text-neutral-500 transition hover:bg-gray-100 hover:text-black"><X size={18} /></button>
+          </div>
+        </div>
+
+        <div className="flex gap-1 border-b border-line bg-white px-5">
+          {([['all', 'All'], ['unread', 'New']] as const).map(([k, l]) => (
+            <button key={k} type="button" onClick={() => setTab(k)} className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition ${tab === k ? 'border-black text-ink' : 'border-transparent text-neutral-500 hover:text-ink'}`}>
+              {l}{k === 'unread' && newIds.size > 0 && <span className="ml-1.5 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{newIds.size}</span>}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-3 pb-3">
+          {groups.length === 0 && (
+            <div className="grid h-full place-items-center p-10 text-center">
+              <div><span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-gray-100 text-neutral-400"><Bell size={24} /></span><div className="mt-3 text-sm font-semibold">{tab === 'unread' ? 'Nothing new' : 'No notifications yet'}</div><p className="mt-1 text-xs text-muted">New enquiries and job applications show up here.</p></div>
+            </div>
+          )}
+          {groups.map(([label, list]) => (
+            <div key={label}>
+              <div className="sticky top-0 z-10 bg-[#F6F7F9]/95 px-2 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-neutral-400 backdrop-blur">{label}</div>
+              <div className="space-y-2">
+              {list.map((n) => {
+                const { icon: Icon, tone } = kindOf(n);
+                const fresh = newIds.has(n.id) || !n.read;
+                return (
+                  <Link key={n.id} href={n.link || '/admin'} onClick={onClose} className={`group flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-[0_1px_2px_rgba(15,30,70,.04)] transition hover:-translate-y-px hover:shadow-[0_6px_18px_rgba(15,30,70,.08)] ${fresh ? 'border-sky-100 bg-sky-50/70' : 'border-line bg-white'}`}>
+                    <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon size={18} strokeWidth={1.8} /></span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2"><div className={`text-sm leading-snug ${fresh ? 'font-semibold' : 'font-medium'}`}>{n.title}</div>{fresh && <i className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-sky-500" />}</div>
+                      {n.body && <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{n.body}</p>}
+                      <div className="mt-1 text-[11px] text-neutral-400">{ago(n.createdAt)}</div>
+                    </div>
+                    <ChevronRight size={16} className="mt-2 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500" />
+                  </Link>
+                );
+              })}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="border-t border-line bg-white px-5 py-3.5">
+          <Link href="/admin/notifications" onClick={onClose} className="inline-flex items-center gap-2 text-sm font-medium text-neutral-600 transition hover:text-black"><Settings size={15} /> Notification settings and message log</Link>
+        </div>
+      </aside>
+    </div>
+  );
+}
