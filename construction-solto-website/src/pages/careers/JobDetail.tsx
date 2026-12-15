@@ -24,6 +24,7 @@ export default function JobDetail() {
   const [portfolio, setPortfolio] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const portfolioRef = useRef<HTMLInputElement>(null);
@@ -76,9 +77,19 @@ export default function JobDetail() {
       (['totalExperience', 'currentCtc', 'expectedCtc', 'noticePeriod', 'portfolioLink', 'coverNote'] as const).forEach((k) => form[k].trim() && fd.append(k, form[k].trim()));
       fd.append('resume', file as File);
       if (portfolio) fd.append('portfolio', portfolio);
-      const res = await fetch(pub(`/jobs/${id}/apply`), { method: 'POST', body: fd });
-      if (!res.ok) {
-        const msg = await res.json().then((j) => (Array.isArray(j?.message) ? j.message.join(', ') : j?.message)).catch(() => '');
+      // XHR instead of fetch so the button can show how much of the resume has been sent
+      setProgress(0);
+      const res = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', pub(`/jobs/${id}/apply`));
+        xhr.upload.onprogress = (e) => { if (e.lengthComputable) setProgress(Math.round((e.loaded / e.total) * 100)); };
+        xhr.onload = () => resolve({ status: xhr.status, body: xhr.responseText });
+        xhr.onerror = () => reject(new Error('Failed to fetch'));
+        xhr.send(fd);
+      });
+      if (res.status < 200 || res.status >= 300) {
+        let msg = '';
+        try { const j = JSON.parse(res.body); msg = Array.isArray(j?.message) ? j.message.join(', ') : j?.message || ''; } catch { /* not JSON */ }
         throw new Error(msg || `Server error ${res.status}`);
       }
       setStatus({ type: 'success', text: 'Your application has been submitted. Our HR team will be in touch.' });
@@ -212,7 +223,7 @@ export default function JobDetail() {
                   )}
                   <div className="jd-actions">
                     <button className="jc-apply" disabled={submitting} aria-busy={submitting} style={{ border: 0, cursor: submitting ? 'wait' : 'pointer' }}>
-                      {submitting ? <><span className="btn-spin" aria-hidden="true" /> Submitting…</> : 'Submit Application'}
+                      {submitting ? <><span className="btn-spin" aria-hidden="true" /> {progress !== null && progress < 100 ? `Uploading ${progress}%` : 'Submitting…'}</> : 'Submit Application'}
                     </button>
                     <button type="button" className="jd-cancel" onClick={() => navigate('/careers')}>Cancel</button>
                   </div>

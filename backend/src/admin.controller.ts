@@ -282,6 +282,13 @@ export class LeadsController {
     const rows = (await this.apps.find({ where: { workspaceId: ws }, order: { id: 'DESC' } })).map((a) => ({ job: a.job?.title, name: a.fullName, email: a.email, phone: a.phone, experience: a.totalExperience, currentCtc: a.currentCtc, expectedCtc: a.expectedCtc, noticePeriod: a.noticePeriod, portfolioLink: a.portfolioLink, status: a.status, applied: a.createdAt.toISOString() }));
     res.setHeader('Content-Type', 'text/csv'); res.setHeader('Content-Disposition', 'attachment; filename=applications.csv'); res.send(toCsv(rows));
   }
+  /** One application: a notification opens it directly. Declared after /export so 'export' is not taken for an id. */
+  @Get('applications/:id') @Perm('careers', 'view')
+  async oneApp(@Param('id', ParseIntPipe) id: number, @Ws() ws: number) {
+    const a = await this.apps.findOne({ where: { id, workspaceId: ws } });
+    if (!a) throw new NotFoundException('Application not found');
+    return a;
+  }
   @Get('applications/:id/resume') @Perm('careers', 'view')
   async resume(@Param('id', ParseIntPipe) id: number, @Res() res: any, @Ws() ws: number) {
     const a = await this.apps.findOne({ where: { id, workspaceId: ws } });
@@ -316,6 +323,13 @@ export class LeadsController {
   async exportEnq(@Res() res: any, @Ws() ws: number) {
     const rows = (await this.enq.find({ where: { workspaceId: ws }, order: { id: 'DESC' } })).map((e) => ({ type: e.type, name: e.name, email: e.email, phone: e.phone, company: e.company, city: e.city, product: e.product, quantity: e.quantity, subject: e.subject, message: e.message, status: e.status, date: e.createdAt.toISOString() }));
     res.setHeader('Content-Type', 'text/csv'); res.setHeader('Content-Disposition', 'attachment; filename=enquiries.csv'); res.send(toCsv(rows));
+  }
+  /** One enquiry: a notification opens it directly. Declared after /export so 'export' is not taken for an id. */
+  @Get('enquiries/:id') @Perm('enquiries', 'view')
+  async oneEnq(@Param('id', ParseIntPipe) id: number, @Ws() ws: number) {
+    const e = await this.enq.findOne({ where: { id, workspaceId: ws } });
+    if (!e) throw new NotFoundException('Enquiry not found');
+    return e;
   }
 }
 

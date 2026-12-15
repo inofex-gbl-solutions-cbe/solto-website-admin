@@ -5,10 +5,12 @@ import SimpleList from '@/components/admin/SimpleList';
 import ApplicationModal from '@/components/admin/ApplicationModal';
 import { Status, useCan } from '@/components/admin/kit';
 import { adminApi, dt, download } from '@/lib/api';
+import { useOpenParam } from '@/lib/useOpenParam';
 
 export default function Applications() {
   const can = useCan();
   const [view, setView] = useState<any>(null);
+  useOpenParam('/admin/applications', setView);
   return (
     <>
       <SimpleList title="Job applications" sub="Resumes are stored privately and opened only through authenticated downloads." path="/admin/applications"

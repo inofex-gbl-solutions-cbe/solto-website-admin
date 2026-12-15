@@ -144,7 +144,7 @@ export class PublicController {
       type, company: d.company, city: d.city, product: d.product, quantity: d.quantity,
     }));
     const extra = [d.product && `Product: ${d.product}`, d.quantity && `Qty: ${d.quantity}`, d.company && `Company: ${d.company}`, d.city && `City: ${d.city}`, d.phone && `Phone: ${d.phone}`].filter(Boolean).join(' · ');
-    this.notify.event('enquiry_new', `New ${ENQUIRY_LABEL[type]} from ${d.name}`, `${d.subject || 'Enquiry'}: ${d.message.slice(0, 300)} (${d.email})${extra ? `\n${extra}` : ''}`, '/admin/enquiries', ws);
+    this.notify.event('enquiry_new', `New ${ENQUIRY_LABEL[type]} from ${d.name}`, `${d.subject || 'Enquiry'}: ${d.message.slice(0, 300)} (${d.email})${extra ? `\n${extra}` : ''}`, `/admin/enquiries?open=${e.id}`, ws);
     this.notify.email(d.email, 'We received your enquiry', `<p>Hi ${d.name}, thanks for contacting us. Our team will reply shortly.</p>`);
     return { ok: true, id: e.id };
   }
@@ -184,17 +184,23 @@ export class PublicController {
     if (!b.fullName || !/^\S+@\S+\.\S+$/.test(b.email || '')) throw new BadRequestException('Name and a valid email are required');
     if (!/^\d{10}$/.test(phone)) throw new BadRequestException('Enter a valid 10-digit mobile number');
     const clip = (v: any, n: number) => (v == null || v === '' ? undefined : String(v).slice(0, n));
-    // resumes are personal data: kept in the PRIVATE bucket (never a public link); the local copy is only used for the HR e-mail below
+    // resumes are personal data: kept in the PRIVATE bucket (never a public link). The copy to the bucket runs after the reply
+    // (the applicant no longer waits for it); until it lands, the admin serves the local copy saved by the upload.
     if (sbEnabled()) {
-      await sbUpload(PRIVATE_BUCKET(), `resumes/${f.filename}`, f.path, f.mimetype).catch(() => { throw new BadRequestException('Could not store the resume, please try again'); });
-      if (pf) await sbUpload(PRIVATE_BUCKET(), `resumes/${pf.filename}`, pf.path, pf.mimetype).catch(() => { throw new BadRequestException('Could not store the portfolio, please try again'); });
+      const keep = async (file: Express.Multer.File) => {
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try { await sbUpload(PRIVATE_BUCKET(), `resumes/${file.filename}`, file.path, file.mimetype); return; }
+          catch (e: any) { if (attempt === 3) console.error(`Resume copy to storage failed (${file.filename}):`, e?.message || e); else await new Promise((r) => setTimeout(r, attempt * 2000)); }
+        }
+      };
+      setImmediate(() => { Promise.all([keep(f), ...(pf ? [keep(pf)] : [])]).catch(() => {}); });
     }
     const app = await this.apps.save(this.apps.create({
       job, workspaceId: job.workspaceId, fullName: String(b.fullName).slice(0, 120), email: b.email, phone, coverNote: b.coverNote?.slice(0, 3000), resumePath: path.join('resumes', f.filename),
       totalExperience: clip(b.totalExperience, 60), currentCtc: clip(b.currentCtc, 60), expectedCtc: clip(b.expectedCtc, 60), noticePeriod: clip(b.noticePeriod, 60),
       portfolioLink: clip(b.portfolioLink, 500), portfolioPath: pf ? path.join('resumes', pf.filename) : undefined,
     }));
-    this.notify.event('application_new', `New application: ${job.title}`, `${app.fullName} (${app.email}) applied for ${job.title}.`, '/admin/applications', job.workspaceId);
+    this.notify.event('application_new', `New application: ${job.title}`, `${app.fullName} (${app.email}) applied for ${job.title}.`, `/admin/applications?open=${app.id}`, job.workspaceId);
     const esc = (s: any) => String(s ?? '-').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
     if (job.hrEmail) {
       const rows: [string, any][] = [['Experience', app.totalExperience], ['Current CTC', app.currentCtc], ['Expected CTC', app.expectedCtc], ['Notice period', app.noticePeriod], ['Portfolio link', app.portfolioLink]];

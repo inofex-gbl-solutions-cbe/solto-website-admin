@@ -13,7 +13,8 @@ import Loader from '../Loader';
 import Toaster from './Toaster';
 import ConfirmHost from './ConfirmHost';
 import NotificationDrawer from './NotificationDrawer';
-import { playChime, unlockChime } from '@/lib/chime';
+import { desktopAlert, playChime, unlockChime } from '@/lib/chime';
+import SoundMenu from './SoundMenu';
 import Brand, { BrandProvider, useBrand } from './Brand';
 import { accentOf, accentVars, readAppearance, type Appearance } from '@/lib/appearance';
 
@@ -173,7 +174,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     let lastId: number | null = null;
     const load = () => adminApi(`/admin/notifications${allWs ? '?scope=all' : ''}`).then((b: { items: any[]; unread: number }) => {
       const newest = Math.max(0, ...(b.items || []).map((n) => Number(n.id) || 0));
-      if (lastId !== null && newest > lastId && (b.items || []).some((n) => !n.read && Number(n.id) > lastId!)) playChime();
+      const fresh = lastId === null ? [] : (b.items || []).filter((n) => !n.read && Number(n.id) > lastId!);
+      if (fresh.length) {
+        playChime();
+        // popup while the tab is hidden; clicking it opens that item (switching website if needed)
+        fresh.slice(0, 3).forEach((n) => desktopAlert(n.title, n.body, () => switchWs(n.workspaceId || ws, n.link || '/admin')));
+      }
       lastId = newest;
       setBell(b);
     }).catch(() => {});
@@ -304,6 +310,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="relative flex items-center gap-3">
               <Link href="/" target="_blank" className="btn-outline btn-sm hidden sm:inline-flex">View website</Link>
+              {can('notifications') && <SoundMenu />}
               {can('notifications') && (
                 <button className="relative rounded-full p-2 transition hover:bg-gray-100" aria-label="Open notifications" onClick={openBell}>
                   <Bell size={18} />{bell.unread > 0 && <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{bell.unread}</span>}

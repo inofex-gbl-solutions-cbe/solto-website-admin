@@ -5,6 +5,7 @@ import SimpleList from '@/components/admin/SimpleList';
 import { Modal, RowAction, RowActions, Status, useCan, L } from '@/components/admin/kit';
 import { askConfirm } from '@/lib/confirm';
 import { adminApi, dt } from '@/lib/api';
+import { useOpenParam } from '@/lib/useOpenParam';
 
 /** The website contact form sends the company as a first line: "Company: <name>\n\n<message>". */
 function split(message: string) {
@@ -39,6 +40,7 @@ export default function Enquiries() {
   const can = useCan();
   const [view, setView] = useState<any>(null);
   const [type, setType] = useState('');
+  useOpenParam('/admin/enquiries', setView);
   const [version, setVersion] = useState(0); // bumps to refresh the list after a change made in the modal
 
   async function setStatus(e: any, status: string, reload?: () => void) {

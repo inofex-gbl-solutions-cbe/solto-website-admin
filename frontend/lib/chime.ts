@@ -55,3 +55,34 @@ export function playChime(force = false) {
     });
   });
 }
+
+/** "Play test sound": wakes the audio context first (the click itself is the user gesture), then plays even when muted. */
+export async function testChime() {
+  const c = getCtx();
+  if (!c) return false;
+  try { await c.resume(); } catch { return false; }
+  playChime(true);
+  return true;
+}
+
+// ---- Desktop alerts: a system popup for new notifications while this tab is hidden ----
+const DESK = 'admin-desktop-alerts';
+export const desktopSupported = () => typeof window !== 'undefined' && 'Notification' in window;
+export function desktopEnabled() {
+  if (!desktopSupported() || Notification.permission !== 'granted') return false;
+  try { return localStorage.getItem(DESK) === 'on'; } catch { return false; }
+}
+/** Turns desktop alerts on (asks the browser's permission when needed) or off. Returns the resulting state. */
+export async function setDesktopEnabled(on: boolean) {
+  if (!desktopSupported()) return false;
+  if (on && Notification.permission !== 'granted') { if ((await Notification.requestPermission()) !== 'granted') return false; }
+  try { localStorage.setItem(DESK, on ? 'on' : 'off'); } catch { /* private mode */ }
+  return on;
+}
+export function desktopAlert(title: string, body?: string, onClick?: () => void) {
+  if (!desktopEnabled() || !document.hidden) return;
+  try {
+    const n = new Notification(title, { body: body?.slice(0, 180), tag: `admin-${title}` });
+    n.onclick = () => { window.focus(); onClick?.(); n.close(); };
+  } catch { /* some browsers only allow this from a service worker */ }
+}
