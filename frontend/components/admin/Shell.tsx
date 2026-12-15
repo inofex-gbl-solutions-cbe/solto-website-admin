@@ -14,7 +14,7 @@ import Toaster from './Toaster';
 import ConfirmHost from './ConfirmHost';
 import NotificationDrawer from './NotificationDrawer';
 import { playChime, unlockChime } from '@/lib/chime';
-import Brand, { useBrand } from './Brand';
+import Brand, { BrandProvider, useBrand } from './Brand';
 
 type NavChild = { href: string; label: string; module: string };
 type NavEntry = { label: string; icon: any; href?: string; module?: string; children?: NavChild[]; section?: string };
@@ -83,8 +83,7 @@ const TITLES: Record<string, string> = {
 export default function Shell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<any>(null);
   const [ready, setReady] = useState(false);
-  const brand = useBrand();
-  const siteName = brand.companyName || '';
+  const adminBrand = useBrand();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => { try { setCollapsed(localStorage.getItem('admin-menu') === 'closed'); } catch { /* storage unavailable */ } }, []);
@@ -97,6 +96,17 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   // Workspaces = websites run from this admin. ws is the one being worked on; data on every page belongs to it.
   const [spaces, setSpaces] = useState<WorkspaceRow[]>([]);
   const [ws, setWsState] = useState(0);
+  // Logo, name and tab icon follow the selected workspace's Website branding; workspace 1 falls back to Admin branding.
+  const curWs = spaces.find((w) => w.id === ws);
+  const brand = curWs
+    ? { companyName: curWs.brandName || (ws === 1 ? adminBrand.companyName : '') || curWs.name, logo: curWs.brandLogo || (ws === 1 ? adminBrand.logo : '') }
+    : adminBrand;
+  const siteName = brand.companyName || '';
+  const favicon = curWs ? curWs.brandFavicon || curWs.brandLogo || '' : '';
+  useEffect(() => {
+    const links = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]');
+    links.forEach((l) => { if (!l.dataset.orig) l.dataset.orig = l.href; l.href = favicon ? img(favicon) : l.dataset.orig; });
+  }, [favicon]);
   // Bell switch: also show notifications from the other workspaces (without leaving this one).
   const [allWs, setAllWs] = useState(false);
   useEffect(() => { try { setAllWs(localStorage.getItem('notif_all_ws') === '1'); } catch { /* storage unavailable */ } }, []);
@@ -251,6 +261,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   );
 
   return (
+    <BrandProvider site={brand}>
     <AdminCtx.Provider value={{ user, can }}>
       <PageTitleCtx.Provider value={title}>
       <div className="admin-theme flex h-screen bg-[#f7f7f8]">
@@ -311,5 +322,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       </div>
       </PageTitleCtx.Provider>
     </AdminCtx.Provider>
+    </BrandProvider>
   );
 }

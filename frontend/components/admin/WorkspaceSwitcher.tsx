@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ChevronsUpDown, ExternalLink, Plus } from 'lucide-react';
 import { img } from '@/lib/api';
 
-export type WorkspaceRow = { id: number; key: string; name: string; websiteUrl?: string; brandName?: string; brandIcon?: string };
+export type WorkspaceRow = { id: number; key: string; name: string; websiteUrl?: string; brandName?: string; brandLogo?: string; brandFavicon?: string; brandIcon?: string };
 
 /** Shown name: the company name from the workspace's Website branding, else the workspace name. */
 export const wsLabel = (w?: WorkspaceRow) => (w?.brandName || w?.name || 'Workspace');

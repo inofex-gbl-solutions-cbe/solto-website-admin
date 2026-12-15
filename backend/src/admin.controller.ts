@@ -103,7 +103,7 @@ export class WorkspacesController {
     const rows = await activeWorkspaces(this.repo);
     const items = await Promise.all(rows.filter((w) => allowed.includes(w.id)).map(async (w) => {
       const b: any = await this.settings.get('website', w.id).catch(() => ({}));
-      return { ...w, brandName: (b?.companyName || '').trim(), brandIcon: b?.favicon || b?.logo || '' };
+      return { ...w, brandName: (b?.companyName || '').trim(), brandLogo: b?.logo || '', brandFavicon: b?.favicon || '', brandIcon: b?.favicon || b?.logo || '' };
     }));
     return { current: ws, items };
   }
