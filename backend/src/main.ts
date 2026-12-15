@@ -44,9 +44,25 @@ async function bootstrap() {
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   // Browser origins allowed to call the API: the admin panel (FRONTEND_URL) plus any extra sites in CORS_ORIGINS (comma-separated),
   // e.g. the engineering website.
-  const origins = [process.env.FRONTEND_URL || 'http://localhost:3100', ...(process.env.CORS_ORIGINS || '').split(',')]
-    .flatMap((o) => o.split(',')).map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
-  app.enableCors({ origin: [...new Set(origins)], credentials: true });
+  // Every workspace's "Website link" (admin > Workspaces) is allowed too, so a new website works without touching .env.
+  const norm = (o: string) => o.trim().replace(/\/+$/, '').toLowerCase();
+  const fixed = new Set([process.env.FRONTEND_URL || 'http://localhost:3100', ...(process.env.CORS_ORIGINS || '').split(','),
+    // the two company websites
+    'https://solto-innovation-aviation.vercel.app', 'https://construction-solto.vercel.app']
+    .flatMap((o) => o.split(',')).map(norm).filter(Boolean));
+  const { DataSource } = await import('typeorm');
+  const { Workspace } = await import('./entities');
+  const { activeWorkspaces } = await import('./common');
+  const wsRepo = app.get(DataSource).getRepository(Workspace);
+  app.enableCors({
+    credentials: true,
+    origin: (origin, cb) => {
+      if (!origin || fixed.has(norm(origin))) return cb(null, true);
+      activeWorkspaces(wsRepo)
+        .then((rows) => cb(null, rows.some((w) => { try { return !!w.websiteUrl && new URL(w.websiteUrl).origin.toLowerCase() === norm(origin); } catch { return false; } })))
+        .catch(() => cb(null, false));
+    },
+  });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   // Uploaded images/videos are public. Resumes stay private and are served through guarded endpoints.
   app.useStaticAssets(path.join(process.cwd(), 'storage', 'uploads'), { prefix: '/files/uploads' });

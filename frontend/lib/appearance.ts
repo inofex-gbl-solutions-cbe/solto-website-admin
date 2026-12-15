@@ -39,6 +39,6 @@ export function accentVars(a: Accent, dark: boolean): Record<string, string> {
   return {
     '--color-brand': a.color,
     '--color-brand-dark': dark ? `color-mix(in oklab, ${a.color} 70%, white)` : a.dark,
-    '--color-brand-soft': `color-mix(in oklab, ${a.color} ${dark ? 18 : 9}%, ${dark ? '#161b22' : 'white'})`,
+    '--color-brand-soft': `color-mix(in oklab, ${a.color} ${dark ? 16 : 9}%, ${dark ? '#141821' : 'white'})`,
   };
 }

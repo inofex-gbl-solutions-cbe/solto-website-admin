@@ -12,7 +12,7 @@ export const wsLabel = (w?: WorkspaceRow) => (w?.brandName || w?.name || 'Worksp
 /** The workspace's tab icon / logo from Website branding; without one, a neutral dark tile with its initial. */
 export function Mark({ w, size }: { w?: WorkspaceRow; size: 'sm' | 'md' | 'lg' }) {
   const box = size === 'lg' ? 'h-11 w-11 rounded-xl text-[15px]' : size === 'md' ? 'h-8 w-8 rounded-lg text-[13px]' : 'h-6 w-6 rounded-md text-[11px]';
-  if (w?.brandIcon) return <span className={`grid shrink-0 place-items-center overflow-hidden border border-slate-200 bg-white ${box}`}><img src={img(w.brandIcon)} alt="" className="h-[78%] w-[78%] object-contain" /></span>;
+  if (w?.brandIcon) return <span className={`logo-tile grid shrink-0 place-items-center overflow-hidden border border-slate-200 bg-white ${box}`}><img src={img(w.brandIcon)} alt="" className="h-[78%] w-[78%] object-contain" /></span>;
   return <span className={`grid shrink-0 place-items-center bg-slate-900 font-semibold text-white ${box}`}>{wsLabel(w).trim()[0]?.toUpperCase()}</span>;
 }
 

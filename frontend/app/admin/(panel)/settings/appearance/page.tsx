@@ -26,9 +26,9 @@ export default function AppearanceSettings() {
   const set = (patch: Partial<Appearance>) => { const next = { ...a, ...patch }; setA(next); saveAppearance(ws, next); };
   const isDefault = a.mode === DEFAULT_APPEARANCE.mode && a.accent === DEFAULT_APPEARANCE.accent;
 
-  const ring = (on: boolean) => on
+  const ring = (on: boolean) => 'outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ' + (on
     ? 'border-brand shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-brand)_16%,transparent)]'
-    : 'border-slate-200 hover:border-slate-300 hover:shadow-[0_6px_18px_-14px_rgba(15,23,42,.35)]';
+    : 'border-slate-200 hover:border-slate-300 hover:shadow-[0_6px_18px_-14px_rgba(15,23,42,.35)]');
 
   return (
     <div className="mx-auto max-w-5xl">
