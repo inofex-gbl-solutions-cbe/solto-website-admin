@@ -19,6 +19,10 @@ export function useWebsiteBrand() {
         if (b.companyName && b.companyName !== 'Your Brand') s.name = b.companyName;
         if (b.legalName) s.legalName = b.legalName;
         if (b.logo) s.logo = b.logo;
+        // chat bot avatar: the tab icon, else the logo
+        if (b.favicon || b.logo) s.icon = b.favicon || b.logo;
+        // remembered for the loading splash on the next visit (index.html reads it before the app starts)
+        try { localStorage.setItem('site-brand', JSON.stringify({ logo: b.logo || '', icon: b.favicon || '', name: s.name })); } catch { /* private mode */ }
         if (b.favicon) {
           document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="shortcut icon"]').forEach((l) => {
             l.href = b.favicon;

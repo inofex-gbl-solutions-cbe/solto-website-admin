@@ -214,7 +214,7 @@ export default function FloatingDock() {
           <header className="fchat-head">
             <span className="fchat-avatar"><img src={SITE.icon} alt={`${SITE.name} logo`} /></span>
             <div className="fchat-who">
-              <strong>Solto Assistant</strong>
+              <strong>{SITE.name} Assistant</strong>
               <span className="fchat-meta">
                 <span className="fchat-status"><i className="fchat-online" /> Online</span>
                 <span className="fchat-sub">Replies instantly</span>
@@ -229,7 +229,7 @@ export default function FloatingDock() {
           <div className="fchat-body" ref={bodyRef}>
             {msgs.map((m, i) => (
               <div key={i} className={`fchat-msg fchat-${m.from}${i < restored.current ? ' is-old' : ''}`}>
-                {m.from === 'bot' && i === 0 && <span className="fchat-name">Solto</span>}
+                {m.from === 'bot' && i === 0 && <span className="fchat-name">{SITE.name}</span>}
                 <div className="fchat-bubble">
                   {m.text}
                   <time>{m.time}</time>
@@ -282,6 +282,7 @@ export default function FloatingDock() {
 
         <button className="fdock-btn fdock-bot" onClick={() => setOpen((o) => !o)} aria-label={open ? 'Close chat' : 'Open chat'} aria-expanded={open}>
           {open ? <X size={24} /> : <Bot size={46} />}
+          {!open && <span className="fdock-brand" aria-hidden="true"><img src={SITE.icon} alt="" /></span>}
           {!open && <span className="fdock-tip">Need help? Ask us</span>}
         </button>
 

@@ -225,3 +225,8 @@
 .fchat-head .fchat-new { margin-right: -4px; }
 .fchat-head .fchat-new:hover { background: rgba(255, 255, 255, .28); }
 .fchat-msg.is-old, .fchat-msg.is-old .fchat-actions a { animation: none; opacity: 1; }
+
+/* the website's own logo (from the admin) as a small badge on the chat button */
+.fdock-brand { position: absolute; left: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+  overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, .25), 0 0 0 2px #fff; pointer-events: none; }
+.fdock-brand img { width: 78%; height: 78%; object-fit: contain; }

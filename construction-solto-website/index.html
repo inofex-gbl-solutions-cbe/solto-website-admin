@@ -52,7 +52,6 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css">
   </noscript>
 
-  <link rel="preload" href="/img/solto-logo.png" as="image" />
 
   <!-- Loading splash (shown once per visit, before the app loads): just the logo, softly blinking -->
   <style>
@@ -71,11 +70,29 @@
 
 <body>
   <div id="splash" role="status" aria-label="Loading">
-    <img src="/img/solto-logo.png" alt="Solto" />
+    <img alt="" style="visibility:hidden" />
   </div>
   <script>
     // once per visit: skip the splash when it has already been shown in this tab
     try { if (sessionStorage.getItem('splashSeen')) document.getElementById('splash').remove(); } catch (e) {}
+    // splash logo = this website's logo from the admin (Workspaces / Website branding): remembered from the last visit,
+    // else asked from the admin now; the built-in logo only if neither answers in time.
+    (function () {
+      var img = document.querySelector('#splash img');
+      if (!img) return;
+      var done = false;
+      var show = function (src, name) { if (done || !src) return; done = true; img.src = src; img.alt = name || ''; img.style.visibility = ''; };
+      try { var c = JSON.parse(localStorage.getItem('site-brand') || 'null'); if (c) show(c.logo || c.icon, c.name); } catch (e) {}
+      if (done) return;
+      var api = '%VITE_API_BASE_URL%', key = '%VITE_SITE_KEY%';
+      if (api.charAt(0) === '%') api = 'https://solto-website-admin.onrender.com/api';
+      if (key.charAt(0) === '%') key = 'construction';
+      fetch(api.replace(/\/$/, '') + '/public/website-settings?site=' + encodeURIComponent(key))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (b) { if (b) show(b.logo || b.favicon, b.companyName); })
+        .catch(function () {});
+      setTimeout(function () { show('/img/solto-logo.png', 'Solto'); }, 2500);
+    })();
   </script>
   <div id="root"></div>
 
