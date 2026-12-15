@@ -144,6 +144,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [unreadAtOpen, setUnreadAtOpen] = useState(0);
   /** Opens the notification panel and marks everything read on the server (the panel keeps showing what was new). */
   const openBell = () => {
+    window.dispatchEvent(new Event('notifications-refresh'));
     setUnreadAtOpen(bell.unread); setShowBell(true);
     if (bell.unread) adminApi('/admin/notifications/read', { method: 'POST', body: { scope: allWs ? 'all' : 'current' } }).then(() => setTimeout(() => setBell((b) => ({ ...b, unread: 0 })), 400)).catch(() => {});
   };
@@ -185,9 +186,21 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       setBell(b);
     }).catch(() => {});
     load();
-    const t = setInterval(load, 20000);
+    // New notifications show up without a reload: every 8 s while the tab is visible (the browser slows timers in hidden
+    // tabs), straight away when you come back to the tab, and when the bell is opened.
+    const t = setInterval(() => { if (!document.hidden) load(); }, 8000);
+    const slow = setInterval(() => { if (document.hidden) load(); }, 30000); // still chimes / pops up in the background
+    const onShow = () => { if (!document.hidden) load(); };
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('focus', onShow);
+    window.addEventListener('notifications-refresh', load);
     const unlock = unlockChime();
-    return () => { clearInterval(t); unlock(); };
+    return () => {
+      clearInterval(t); clearInterval(slow); unlock();
+      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener('focus', onShow);
+      window.removeEventListener('notifications-refresh', load);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, allWs, ws]);
 
