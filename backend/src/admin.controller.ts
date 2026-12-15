@@ -78,6 +78,9 @@ export class DashboardController {
       recentEnquiries: await this.enquiries.find({ order: { id: 'DESC' }, take: 6 }),
       recentApplications: await this.apps.find({ order: { id: 'DESC' }, take: 6 }),
       topJobs: byJob,
+      // status breakdowns for the period (pipeline charts)
+      enquiryStatus: await this.ds.query(`SELECT status, COUNT(*)::int AS n FROM "${schema}".enquiries WHERE "createdAt" BETWEEN $1 AND $2 GROUP BY 1`, [f, t]),
+      applicationStatus: await this.ds.query(`SELECT status, COUNT(*)::int AS n FROM "${schema}".job_applications WHERE "createdAt" BETWEEN $1 AND $2 GROUP BY 1`, [f, t]),
     };
   }
 }

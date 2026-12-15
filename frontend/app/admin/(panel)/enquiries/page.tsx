@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Mail, MessageCircle, Phone, Trash2 } from 'lucide-react';
+import { Building2, CalendarDays, CircleDot, Mail, MessageCircle, MessageSquareText, Phone, Tag, Trash2, User } from 'lucide-react';
 import SimpleList from '@/components/admin/SimpleList';
 import { Modal, RowAction, RowActions, Status, useCan, L } from '@/components/admin/kit';
 import { askConfirm } from '@/lib/confirm';
@@ -12,6 +12,19 @@ function split(message: string) {
   return m ? { company: m[1], body: m[2] } : { company: '', body: message || '' };
 }
 const digits = (p?: string) => (p || '').replace(/\D/g, '');
+
+/** One labelled detail with its icon (same look as the job application view). */
+function Item({ icon: Icon, label, children, full }: { icon: React.ElementType; label: string; children: React.ReactNode; full?: boolean }) {
+  return (
+    <div className={`flex items-start gap-3 rounded-xl border border-line bg-white p-3 transition hover:border-blue-200 hover:shadow-sm ${full ? 'sm:col-span-2' : ''}`}>
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600"><Icon size={17} /></span>
+      <div className="min-w-0 flex-1">
+        <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
+        <dd className="mt-0.5 break-words text-sm font-medium text-gray-900">{children || '-'}</dd>
+      </div>
+    </div>
+  );
+}
 
 export default function Enquiries() {
   const can = useCan();
@@ -38,10 +51,12 @@ export default function Enquiries() {
           const { company, body } = split(e.message);
           return (
             <tr key={e.id}>
-              <td className="td">{dt(e.createdAt)}</td>
-              <td className="td"><div className="font-medium">{e.name}</div><div className="text-xs text-muted">{e.email}{e.phone && ` · ${e.phone}`}</div></td>
-              <td className="td">{company || '-'}</td>
-              <td className="td">{e.subject || '-'}</td><td className="td max-w-xs truncate" title={body}>{body}</td>
+              <td className="td"><span className="flex items-center gap-1.5 whitespace-nowrap"><CalendarDays size={13} className="text-muted" />{dt(e.createdAt)}</span></td>
+              <td className="td"><div className="flex items-center gap-1.5 font-medium"><User size={13} className="text-muted" />{e.name}</div>
+                <div className="mt-0.5 flex items-center gap-1 text-xs text-muted"><Mail size={11} />{e.email}</div>
+                {e.phone && <div className="flex items-center gap-1 text-xs text-muted"><Phone size={11} />{e.phone}</div>}</td>
+              <td className="td">{company ? <span className="flex items-center gap-1.5"><Building2 size={13} className="text-muted" />{company}</span> : '-'}</td>
+              <td className="td">{e.subject ? <span className="flex items-center gap-1.5"><Tag size={13} className="shrink-0 text-muted" />{e.subject}</span> : '-'}</td><td className="td max-w-xs truncate" title={body}>{body}</td>
               <td className="td">{can('enquiries', 'edit') ? (
                 <select className="input w-auto py-1 text-xs" value={e.status} onChange={(x) => setStatus(e, x.target.value, reload)}>
                   <option value="NEW">New</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option></select>) : <Status s={e.status} />}</td>
@@ -59,17 +74,28 @@ export default function Enquiries() {
         const waNum = wa.length === 10 ? `91${wa}` : wa;
         return (
           <Modal title={view.subject || 'Enquiry'} onClose={() => setView(null)} wide>
-            <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
-              <div><dt className="label">Name</dt><dd>{view.name}</dd></div>
-              <div><dt className="label">Received</dt><dd>{dt(view.createdAt)}</dd></div>
-              <div><dt className="label">Email</dt><dd><a className="text-blue-600 underline" href={`mailto:${view.email}`}>{view.email}</a></dd></div>
-              <div><dt className="label">Phone</dt><dd>{view.phone ? <a className="text-blue-600 underline" href={`tel:${view.phone}`}>{view.phone}</a> : '-'}</dd></div>
-              <div><dt className="label">Company</dt><dd>{company || '-'}</dd></div>
-              <div><dt className="label">Status</dt><dd>{can('enquiries', 'edit') ? (
-                <select className="input w-auto py-1 text-xs" value={view.status} onChange={(x) => setStatus(view, x.target.value)}>
-                  <option value="NEW">New</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option></select>) : <Status s={view.status} />}</dd></div>
-              <div className="sm:col-span-2"><dt className="label">Subject / product interest</dt><dd>{view.subject || '-'}</dd></div>
-              <div className="sm:col-span-2"><dt className="label">Message</dt><dd className="whitespace-pre-line rounded-lg bg-gray-50 p-3">{body}</dd></div>
+            <div className="mb-5 flex items-center gap-4 rounded-2xl bg-gradient-to-r from-blue-50 to-white p-4">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-blue-600 text-xl font-bold text-white">{String(view.name || '?').trim().charAt(0).toUpperCase()}</span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-lg font-semibold text-gray-900">{view.name}</div>
+                <div className="flex items-center gap-1.5 text-sm text-muted"><Tag size={14} /> {view.subject || 'Enquiry'}</div>
+              </div>
+              <Status s={view.status} />
+            </div>
+            <dl className="grid gap-3 sm:grid-cols-2">
+              <Item icon={User} label="Name">{view.name}</Item>
+              <Item icon={CalendarDays} label="Received">{dt(view.createdAt)}</Item>
+              <Item icon={Mail} label="Email"><a className="text-blue-600 hover:underline" href={`mailto:${view.email}`}>{view.email}</a></Item>
+              <Item icon={Phone} label="Phone">{view.phone && <a className="text-blue-600 hover:underline" href={`tel:${view.phone}`}>{view.phone}</a>}</Item>
+              <Item icon={Building2} label="Company">{company}</Item>
+              <Item icon={CircleDot} label="Status">{can('enquiries', 'edit') ? (
+                <select className="input mt-1 w-auto py-1 text-xs" value={view.status} onChange={(x) => setStatus(view, x.target.value)}>
+                  <option value="NEW">New</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option></select>) : <Status s={view.status} />}</Item>
+              <Item icon={Tag} label="Subject / product interest" full>{view.subject}</Item>
+              <div className="rounded-xl border border-line bg-white p-3 sm:col-span-2">
+                <dt className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted"><MessageSquareText size={15} className="text-blue-600" /> Message</dt>
+                <dd className="whitespace-pre-line rounded-lg bg-gray-50 p-3 text-sm">{body}</dd>
+              </div>
             </dl>
             <div className="mt-5 flex flex-wrap gap-2">
               <a className="btn-primary btn-sm" href={`mailto:${view.email}?subject=${encodeURIComponent('Re: ' + (view.subject || 'Your enquiry'))}`}><Mail size={14} /> Reply by email</a>

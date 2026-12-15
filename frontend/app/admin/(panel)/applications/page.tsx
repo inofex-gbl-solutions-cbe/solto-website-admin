@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Download, Eye } from 'lucide-react';
+import { Banknote, Briefcase, CalendarDays, Download, Eye, Hourglass, Mail, Phone, TrendingUp, User } from 'lucide-react';
 import SimpleList from '@/components/admin/SimpleList';
 import ApplicationModal from '@/components/admin/ApplicationModal';
 import { Status, useCan } from '@/components/admin/kit';
@@ -16,12 +16,14 @@ export default function Applications() {
         head={['Applied', 'Candidate', 'Job', 'Phone', 'Profile', 'Status', 'Resume']}
         row={(a, reload) => (
           <tr key={a.id}>
-            <td className="td">{dt(a.createdAt)}</td><td className="td"><div className="font-medium">{a.fullName}</div><div className="text-xs text-muted">{a.email}</div></td>
-            <td className="td">{a.job?.title}</td><td className="td">{a.phone}</td>
+            <td className="td"><span className="flex items-center gap-1.5 whitespace-nowrap"><CalendarDays size={13} className="text-muted" />{dt(a.createdAt)}</span></td>
+            <td className="td"><div className="flex items-center gap-1.5 font-medium"><User size={13} className="text-muted" />{a.fullName}</div><div className="mt-0.5 flex items-center gap-1 text-xs text-muted"><Mail size={11} />{a.email}</div></td>
+            <td className="td"><span className="flex items-center gap-1.5"><Briefcase size={13} className="shrink-0 text-muted" />{a.job?.title}</span></td>
+            <td className="td"><span className="flex items-center gap-1.5 whitespace-nowrap"><Phone size={13} className="text-muted" />{a.phone}</span></td>
             <td className="td text-xs leading-5">
-              <div>Exp: {a.totalExperience || '-'}</div>
-              <div>CTC: {a.currentCtc || '-'} → {a.expectedCtc || '-'}</div>
-              <div>Notice: {a.noticePeriod || '-'}</div>
+              <div className="flex items-center gap-1.5"><TrendingUp size={12} className="text-muted" />Exp: {a.totalExperience || '-'}</div>
+              <div className="flex items-center gap-1.5"><Banknote size={12} className="text-muted" />CTC: {a.currentCtc || '-'} → {a.expectedCtc || '-'}</div>
+              <div className="flex items-center gap-1.5"><Hourglass size={12} className="text-muted" />Notice: {a.noticePeriod || '-'}</div>
               {a.coverNote && <div className="max-w-[220px] truncate text-muted" title={a.coverNote}>“{a.coverNote}”</div>}
             </td>
             <td className="td">{can('careers', 'edit') ? (
