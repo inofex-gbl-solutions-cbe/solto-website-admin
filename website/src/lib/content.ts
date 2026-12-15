@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import { SITE, applyContact, pub } from '../config/site';
 
 export type Capability = { id: number; title: string; slug: string; category: string; summary: string; body?: string; icon?: string; image?: string; highlights: string[] };
-export type Offering = { id: number; kind: 'PRODUCT' | 'SERVICE'; title: string; summary: string; icon?: string; image?: string; highlights: string[] };
+export type Offering = {
+  id: number; kind: 'PRODUCT' | 'SERVICE'; title: string; slug?: string; model?: string; category?: string; summary: string; body?: string; icon?: string; image?: string;
+  gallery: string[]; specs: string[]; applications: string[]; benefits: string[]; highlights: string[]; videoUrl?: string; brochure?: string; featured: boolean;
+};
+export type ProductCategory = { id: number; name: string; slug?: string; summary?: string; icon?: string; image?: string };
+export type Download = { id: number; title: string; category?: string; summary?: string; file: string; cover?: string };
 export type Industry = { id: number; name: string; summary: string; icon?: string; image?: string };
 export type Project = { id: number; title: string; slug: string; client?: string; industry?: string; year?: string; summary: string; challenge?: string; solution?: string; outcome?: string; image?: string; gallery: string[]; tags: string[]; caseStudy: boolean; featured: boolean };
 export type Leader = { id: number; name: string; designation: string; bio?: string; photo?: string; linkedin?: string; group: string };
@@ -14,7 +19,8 @@ export type Profile = {
   vision: string; mission: string; values: string[]; stats: string[]; qualityPolicy: string; qualityPoints: string[]; mapQuery?: string; linkedin?: string;
 };
 export type Content = {
-  profile: Profile; contact: { email: string; phone: string; address: string };
+  profile: Profile; contact: { email: string; phone: string; whatsapp?: string; address: string };
+  productCategories: ProductCategory[]; downloads: Download[];
   capabilities: Capability[]; offerings: Offering[]; industries: Industry[]; projects: Project[]; leaders: Leader[];
   certifications: Certification[]; facilities: Facility[]; milestones: Milestone[];
 };
@@ -54,3 +60,8 @@ export function useContent() {
   }, []);
   return { c, failed };
 }
+
+/** Link key of a product: its slug, else its id. */
+export const productKey = (o: Offering) => o.slug || String(o.id);
+/** URL-safe key for a category. */
+export const catKey = (c: { name: string; slug?: string }) => c.slug || c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

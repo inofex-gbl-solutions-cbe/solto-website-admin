@@ -20,7 +20,7 @@ export default function Careers() {
 
   return (
     <>
-      <PageHero eyebrow="Careers" title="Engineer what matters" crumbs={[['Careers']]} text="Join a team that designs and builds hardware for defence, aerospace and industry. Explore open positions and apply online." />
+      <PageHero eyebrow="Careers" title="Build your career with us" crumbs={[['Careers']]} text="Join our sales, service and operations teams. Explore open positions and apply online." />
       <section className="py-20 sm:py-24">
         <Wrap>
           <div className="mb-10 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -31,7 +31,7 @@ export default function Careers() {
             </div>
           </div>
           {!jobs ? <Skeleton rows={3} /> : shown.length === 0
-            ? <Empty title={failed ? 'Vacancies could not be loaded' : 'No open positions right now'} text="We are always happy to hear from talented engineers. Send your profile through the contact page." />
+            ? <Empty title={failed ? 'Vacancies could not be loaded' : 'No open positions right now'} text="We are always happy to hear from talented people. Send your profile through the contact page." />
             : <div className="divide-y divide-hair overflow-hidden rounded-3xl border border-hair">
                 {shown.map((j) => (
                   <Link key={j.id} to={`/careers/${j.id}`} className="group flex flex-col gap-4 bg-white px-7 py-7 transition hover:bg-mist sm:flex-row sm:items-center sm:justify-between">

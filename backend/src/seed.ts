@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
-import { SiteSetting, Workspace, Capability, Certification, Facility, Industry, Offering, Project, Department, ExperienceLevel, JobOpening, JobType, Location, SalaryRange, NotificationSetting, Role, User } from './entities';
+import { SiteSetting, Workspace, Capability, Certification, Facility, Industry, Offering, Project, ProductCategory, Leader, Milestone, Department, ExperienceLevel, JobOpening, JobType, Location, SalaryRange, NotificationSetting, Role, User } from './entities';
 import { ACTIONS, MODULES } from './common';
 import { SettingsService } from './services';
 
@@ -72,105 +72,102 @@ export async function ensureWorkspaces(app: INestApplication) {
   const ws = repo<Workspace>(Workspace);
   if (!(await ws.count())) {
     await ws.save(ws.create({ key: 'main', name: 'Engineering Website', websiteUrl: 'https://solto-innovation-aviation.vercel.app', sortOrder: 1 }));
-    await ws.save(ws.create({ key: 'defence', name: 'Defence Website', websiteUrl: '', sortOrder: 2 }));
+    await ws.save(ws.create({ key: 'construction', name: 'Construction Website', websiteUrl: '', sortOrder: 2 }));
   }
-  const defence = await ws.findOne({ where: { key: 'defence' } });
+  // The second website was first set up as a defence site; it is the construction products & equipment brand.
+  const old = await ws.findOne({ where: { key: 'defence' } });
+  if (old && !(await ws.findOne({ where: { key: 'construction' } }))) { old.key = 'construction'; old.name = 'Construction Website'; await ws.save(old); }
+  const second = await ws.findOne({ where: { key: 'construction' } });
   const settings = app.get(SettingsService);
   const site = repo<SiteSetting>(SiteSetting);
-  if (defence && !(await site.findOne({ where: { key: `website@${defence.id}` } }))) {
+  if (second && !(await site.findOne({ where: { key: `website@${second.id}` } }))) {
     const w: any = await settings.get('website');
-    await settings.set('website', { ...w }, defence.id);
+    await settings.set('website', { ...w }, second.id);
   }
 }
 
-/** Every start: fill the corporate-website content with starter entries when a list is empty.
- *  Capabilities, products & services, industries and facilities go live; projects and certifications start as drafts
- *  (not published) because they are claims only the company can confirm. */
+/** Every start: Content Manager rights on the content module, and (once) starter content for the construction website.
+ *  Products and projects start hidden because they are details only the company can confirm. */
 export async function ensureContent(app: INestApplication) {
-  const ws = (await (app.get(getRepositoryToken(Workspace)) as import('typeorm').Repository<Workspace>).findOne({ where: { key: 'defence' } }))?.id;
-  if (!ws) return;
   const repo = <T>(e: any) => app.get(getRepositoryToken(e)) as import('typeorm').Repository<T>;
-  // Roles made before the content module existed: the Content Manager gets full rights on it once.
   const roles = repo<Role>(Role);
   const cm = await roles.findOne({ where: { name: 'Content Manager' } });
   if (cm && !cm.permissions?.content) { cm.permissions = { ...(cm.permissions || {}), content: ['view', 'create', 'edit', 'delete', 'publish', 'export'] }; await roles.save(cm); }
-  const fill = async <T>(e: any, rows: Partial<T>[]) => { const r = repo<any>(e); if (!(await r.count({ where: { workspaceId: ws } }))) await r.save(rows.map((x, i) => r.create({ sortOrder: i + 1, ...x, workspaceId: ws }))); };
 
-  await fill<Capability>(Capability, [
-    { title: 'Defence Systems & Components', slug: 'defence-systems', category: 'Defence & Aerospace', icon: 'Shield',
-      summary: 'Build-to-print and build-to-specification hardware for defence platforms, made under controlled processes with full documentation.',
-      body: '<p>We manufacture and assemble mechanical components, sub-assemblies and ground-support hardware for defence programmes. Every job runs under controlled processes with material traceability, first article inspection and a complete documentation pack.</p>',
-      highlights: ['Build-to-print and build-to-spec', 'Sub-assemblies and integration', 'Ground support equipment', 'Complete documentation packs'] },
-    { title: 'Aerospace Engineering', slug: 'aerospace-engineering', category: 'Defence & Aerospace', icon: 'Plane',
-      summary: 'Precision parts, tooling and assembly support for aerospace and aviation programmes, from prototype to production.',
-      body: '<p>Our aerospace practice supports airframe, engine and ground-equipment programmes with precision machined parts, assembly tooling and inspection fixtures, built to tight tolerances and controlled configurations.</p>',
-      highlights: ['Tight-tolerance machined parts', 'Assembly and handling tooling', 'Prototype to production', 'Configuration control'] },
-    { title: 'Engineering & Design Services', slug: 'engineering-services', category: 'Engineering', icon: 'PenTool',
-      summary: 'Concept, 3D design, analysis, detailing and documentation by an experienced in-house engineering team.',
-      body: '<p>From concept to manufacturing drawings, our engineers handle mechanical design, design for manufacture, tolerance analysis, reverse engineering and technical documentation, so the design is right before metal is cut.</p>',
-      highlights: ['3D CAD design and detailing', 'Design for manufacture (DFM)', 'Reverse engineering', 'Technical documentation'] },
-    { title: 'Precision Manufacturing', slug: 'precision-manufacturing', category: 'Manufacturing', icon: 'Cog',
-      summary: 'CNC machining, fabrication and assembly of precision components and assemblies under one roof.',
-      body: '<p>Multi-axis CNC machining, fabrication, finishing and assembly let us deliver complete, inspected parts and assemblies with short lead times and consistent quality.</p>',
-      highlights: ['CNC turning and milling', 'Fabrication and welding', 'Assembly and integration', 'In-process inspection'] },
-    { title: 'Industrial Automation', slug: 'industrial-automation', category: 'Automation', icon: 'Bot',
-      summary: 'PLC-controlled automation, robotic cells and vision inspection that raise throughput and consistency.',
-      body: '<p>We design and integrate automation for assembly, testing and inspection: PLC and HMI controls, pneumatics and servo motion, robotic handling and machine vision, delivered with documentation and training.</p>',
-      highlights: ['PLC, HMI and motion control', 'Robotic handling cells', 'Machine vision inspection', 'Retrofit of existing lines'] },
-    { title: 'Jigs & Fixtures', slug: 'jigs-and-fixtures', category: 'Manufacturing', icon: 'Wrench',
-      summary: 'Machining, welding, assembly and inspection fixtures and gauges, designed and built for repeatability.',
-      body: '<p>Well-designed fixtures make quality repeatable. We design and build machining, welding, assembly and inspection fixtures, check gauges and handling tooling, validated against your parts before delivery.</p>',
-      highlights: ['Machining and welding fixtures', 'Assembly and inspection fixtures', 'Check gauges', 'Handling and lifting tooling'] },
-    { title: 'Special Purpose Machines', slug: 'special-purpose-machines', category: 'Automation', icon: 'Factory',
-      summary: 'Custom machines built for one job and built to do it reliably: assembly, testing, marking and processing.',
-      body: '<p>When a standard machine will not do, we design and build special purpose machines for assembly, pressing, testing, marking and processing, from concept and design reviews through build, trials and installation.</p>',
-      highlights: ['Concept and design reviews', 'Assembly and test machines', 'Trials and acceptance', 'Installation and support'] },
-    { title: 'Testing & Inspection', slug: 'testing-and-inspection', category: 'Engineering', icon: 'ScanSearch',
-      summary: 'Dimensional inspection, functional testing and test rigs that prove every part before it ships.',
-      body: '<p>Inspection and test are planned with the job, not after it. We carry out dimensional inspection with calibrated instruments, functional testing, and build test rigs for customer qualification needs.</p>',
-      highlights: ['Dimensional inspection', 'Functional and load testing', 'Custom test rigs', 'Inspection reports'] },
-  ]);
+  const ws = (await repo<Workspace>(Workspace).findOne({ where: { key: 'construction' } }))?.id;
+  if (!ws) return;
+  const site = repo<SiteSetting>(SiteSetting);
+  const FLAG = `seed_construction@${ws}`;
+  if (await site.findOne({ where: { key: FLAG } })) return;
 
-  await fill<Offering>(Offering, [
-    { kind: 'PRODUCT', title: 'Special Purpose Machines', icon: 'Factory', summary: 'Custom-built machines for assembly, testing, marking and processing.' },
-    { kind: 'PRODUCT', title: 'Jigs, Fixtures & Gauges', icon: 'Wrench', summary: 'Machining, welding, assembly and inspection fixtures and check gauges.' },
-    { kind: 'PRODUCT', title: 'Precision Components', icon: 'Cog', summary: 'Tight-tolerance machined parts and sub-assemblies to your drawing.' },
-    { kind: 'PRODUCT', title: 'Test Rigs & Ground Equipment', icon: 'Gauge', summary: 'Test benches, handling equipment and ground support hardware.' },
-    { kind: 'PRODUCT', title: 'Automation Cells', icon: 'Bot', summary: 'Robotic and PLC-controlled cells for assembly and inspection.' },
-    { kind: 'SERVICE', title: 'Design & Engineering', icon: 'PenTool', summary: 'Concept, 3D design, analysis, detailing and documentation.' },
-    { kind: 'SERVICE', title: 'Build-to-Print Manufacturing', icon: 'FileCheck', summary: 'Manufacture and assembly to your drawings and specifications.' },
-    { kind: 'SERVICE', title: 'Reverse Engineering', icon: 'ScanSearch', summary: 'Measure, model and re-document legacy or obsolete parts.' },
-    { kind: 'SERVICE', title: 'Prototyping & Low-Volume Production', icon: 'Layers', summary: 'Fast prototypes and qualification batches before series production.' },
-    { kind: 'SERVICE', title: 'Automation Retrofit', icon: 'RefreshCw', summary: 'Upgrade existing machines and lines with modern controls.' },
-    { kind: 'SERVICE', title: 'Installation & Support', icon: 'LifeBuoy', summary: 'Installation, training, maintenance and spares support.' },
-  ]);
+  // Clear the earlier defence starter content of this workspace, then fill construction content.
+  for (const e of [Capability, Offering, Industry, Facility, Project, Certification, Leader, Milestone, ProductCategory]) await repo<any>(e).delete({ workspaceId: ws });
+  const settings = app.get(SettingsService);
+  const w: any = await settings.get('website', ws);
+  await settings.set('website', { ...w, companyName: 'Your Brand', legalName: '', logo: '', favicon: '' }, ws);
+  await settings.set('website_profile', {
+    tagline: 'Construction products & equipment',
+    heroEyebrow: 'Construction products  ·  Equipment  ·  Project supply',
+    heroTitle: 'Products and equipment that keep every site moving',
+    heroText: 'A complete range of construction products and equipment for builders, contractors and dealers, with technical guidance, bulk supply and dependable after-sales support.',
+    heroImage: '',
+    overview: 'We supply construction products and equipment to builders, contractors, infrastructure projects and dealers. Our range covers concrete and compaction equipment, formwork, material handling, tools and site safety, backed by product guidance, demonstrations and after-sales service.',
+    history: '',
+    vision: 'To be the most dependable construction products and equipment brand for builders, contractors and channel partners.',
+    mission: 'To supply the right products for every application, with clear technical information, fair pricing, on-time delivery and support that continues after the sale.',
+    values: [
+      'Right product for the job | Guidance to choose the right product and specification for each application.',
+      'Bulk & project supply | Volume pricing and scheduled deliveries for contractors and projects.',
+      'Dealer & distributor support | Product training, marketing material and technical backing for partners.',
+      'After-sales service | Spares, service and support long after delivery.',
+    ],
+    stats: [],
+    qualityPolicy: '', qualityPoints: [], mapQuery: '', linkedin: '',
+  }, ws);
 
-  await fill<Industry>(Industry, [
-    { name: 'Defence', icon: 'Shield', summary: 'Components, sub-assemblies, tooling and ground equipment for defence programmes.' },
-    { name: 'Aerospace & Aviation', icon: 'Plane', summary: 'Precision parts, assembly tooling and inspection fixtures for aerospace.' },
-    { name: 'Automotive', icon: 'Car', summary: 'Fixtures, gauges, SPMs and automation for high-volume production.' },
-    { name: 'Industrial Manufacturing', icon: 'Factory', summary: 'Custom machines and automation that raise throughput and quality.' },
-    { name: 'Energy & Power', icon: 'Zap', summary: 'Precision components and handling equipment for power systems.' },
-    { name: 'Railways & Transportation', icon: 'TrainFront', summary: 'Assemblies, test rigs and tooling for rolling stock and transport.' },
+  const fill = async (e: any, rows: any[]) => { const r = repo<any>(e); await r.save(rows.map((x, i) => r.create({ sortOrder: i + 1, ...x, workspaceId: ws }))); };
+  await fill(ProductCategory, [
+    { name: 'Concrete Equipment', slug: 'concrete-equipment', icon: 'Truck', summary: 'Concrete mixers, vibrators, power trowels and concrete handling equipment.' },
+    { name: 'Formwork & Scaffolding', slug: 'formwork-scaffolding', icon: 'Layers', summary: 'Formwork systems, props, scaffolding and accessories for safe, fast cycles.' },
+    { name: 'Compaction & Road Equipment', slug: 'compaction-road-equipment', icon: 'TrafficCone', summary: 'Plate compactors, rammers, rollers and road-work equipment.' },
+    { name: 'Material Handling & Lifting', slug: 'material-handling', icon: 'Forklift', summary: 'Hoists, winches, trolleys and lifting equipment for the site.' },
+    { name: 'Power Tools & Accessories', slug: 'power-tools', icon: 'Drill', summary: 'Breakers, drills, cutters, grinders and accessories.' },
+    { name: 'Construction Materials & Chemicals', slug: 'materials-chemicals', icon: 'BrickWall', summary: 'Admixtures, waterproofing, grouts and repair materials.' },
+    { name: 'Site Safety Products', slug: 'site-safety', icon: 'HardHat', summary: 'Helmets, harnesses, barricades and site safety essentials.' },
   ]);
-
-  await fill<Facility>(Facility, [
-    { name: 'Design & Engineering Centre', summary: 'Engineering workstations for 3D design, detailing, analysis and documentation, with secure data handling.', specs: ['3D CAD / CAM', 'Design reviews', 'Controlled data access'] },
-    { name: 'CNC Machining Bay', summary: 'CNC turning and milling for precision components, fixtures and machine parts.', specs: ['CNC turning', 'CNC milling', 'Precision finishing'] },
-    { name: 'Assembly & Integration Area', summary: 'Clean, organised space for building machines, fixtures and sub-assemblies, with trial and acceptance runs.', specs: ['Mechanical assembly', 'Electrical & controls', 'Trials and acceptance'] },
-    { name: 'Quality & Metrology Lab', summary: 'Calibrated instruments for dimensional inspection, first article inspection and final release.', specs: ['Calibrated instruments', 'First article inspection', 'Inspection reports'] },
+  const sample = (title: string, category: string, icon: string, specs: string[]) => ({
+    kind: 'PRODUCT', title, slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), category, icon, active: false,
+    summary: 'Sample product: replace the description, photos and specifications, then switch on "Show on website".',
+    specs, applications: ['Residential construction', 'Commercial buildings'], benefits: ['Describe a key benefit', 'Describe another benefit'], highlights: [],
+  });
+  await fill(Offering, [
+    sample('Concrete Mixer (sample)', 'Concrete Equipment', 'Truck', ['Drum capacity | e.g. 500 L', 'Output per batch | e.g. 0.3 m³', 'Power | e.g. 7.5 HP diesel', 'Weight | e.g. 850 kg']),
+    sample('Plate Compactor (sample)', 'Compaction & Road Equipment', 'TrafficCone', ['Plate size | e.g. 500 × 600 mm', 'Centrifugal force | e.g. 15 kN', 'Engine | e.g. 5.5 HP petrol', 'Weight | e.g. 90 kg']),
+    sample('Adjustable Steel Prop (sample)', 'Formwork & Scaffolding', 'Layers', ['Height range | e.g. 2.0 - 3.5 m', 'Safe working load | e.g. 20 kN', 'Finish | e.g. Galvanised']),
+    { kind: 'SERVICE', title: 'Product Demonstrations', icon: 'PlayCircle', summary: 'On-site or showroom demonstrations so your team sees the equipment working before you buy.' },
+    { kind: 'SERVICE', title: 'Bulk & Project Supply', icon: 'Boxes', summary: 'Volume pricing and scheduled deliveries for contractors and large projects.' },
+    { kind: 'SERVICE', title: 'Service, Spares & AMC', icon: 'Wrench', summary: 'Genuine spares, repairs and maintenance contracts to keep equipment working.' },
   ]);
-
-  await fill<Project>(Project, [
-    { title: 'Assembly special purpose machine (sample)', slug: 'sample-assembly-spm', client: 'Client name', industry: 'Industrial Manufacturing', year: '', tags: ['SPM', 'Automation'],
-      summary: 'Sample entry: replace with a real project, then switch on Published.', challenge: 'Describe the customer problem.', solution: 'Describe what Solto designed and built.', outcome: 'Describe the measurable result.', caseStudy: true },
-    { title: 'Inspection fixture set (sample)', slug: 'sample-inspection-fixtures', client: 'Client name', industry: 'Aerospace & Aviation', year: '', tags: ['Jigs & Fixtures'],
-      summary: 'Sample entry: replace with a real project, then switch on Published.', challenge: 'Describe the customer problem.', solution: 'Describe what Solto designed and built.', outcome: 'Describe the measurable result.', caseStudy: true },
+  await fill(Capability, [
+    { title: 'Complete Product Range', slug: 'product-range', category: 'Supply', icon: 'Boxes', summary: 'Construction products and equipment across every stage of the build, from one supplier.', highlights: ['Equipment, tools and materials', 'Multiple capacities and models', 'Genuine spares'] },
+    { title: 'Technical Guidance', slug: 'technical-guidance', category: 'Support', icon: 'ClipboardCheck', summary: 'Help choosing the right product and specification for each application.', highlights: ['Application advice', 'Specification sheets', 'Product demonstrations'] },
+    { title: 'Bulk & Project Supply', slug: 'bulk-supply', category: 'Supply', icon: 'Truck', summary: 'Volume pricing, scheduled dispatch and site deliveries for contractors and projects.', highlights: ['Project pricing', 'Scheduled deliveries', 'Single point of contact'] },
+    { title: 'Dealer & Distributor Network', slug: 'dealer-network', category: 'Partners', icon: 'Handshake', summary: 'A growing channel of dealers and distributors, backed with training and marketing support.', highlights: ['Partner pricing', 'Training and demos', 'Marketing material'] },
+    { title: 'After-Sales Service', slug: 'after-sales', category: 'Support', icon: 'LifeBuoy', summary: 'Installation support, servicing, spares and maintenance contracts.', highlights: ['Installation support', 'Service and repairs', 'Maintenance contracts'] },
   ]);
-
-  await fill<Certification>(Certification, [
-    { name: 'ISO 9001:2015 Quality Management System', kind: 'CERTIFICATION', issuer: 'Certification body', scope: 'Add the certificate scope and number, then switch on Published.' },
-    { name: 'AS9100D Aerospace Quality Management System', kind: 'CERTIFICATION', issuer: 'Certification body', scope: 'Publish only if held.' },
-    { name: 'Defence vendor registration', kind: 'APPROVAL', issuer: 'Issuing authority', scope: 'Publish only when approved for publication.' },
+  await fill(Industry, [
+    { name: 'Residential Construction', icon: 'Home', summary: 'Houses, apartments and gated communities.' },
+    { name: 'Commercial Buildings', icon: 'Building2', summary: 'Offices, retail, hospitals and institutions.' },
+    { name: 'Roads & Highways', icon: 'TrafficCone', summary: 'Road building, resurfacing and maintenance.' },
+    { name: 'Bridges & Infrastructure', icon: 'Landmark', summary: 'Bridges, metro, water and public infrastructure.' },
+    { name: 'Industrial & Warehousing', icon: 'Factory', summary: 'Factories, warehouses and industrial floors.' },
+    { name: 'Government & Public Works', icon: 'Shield', summary: 'Public works departments and government projects.' },
   ]);
+  await fill(Project, [
+    { title: 'Residential project supply (sample)', slug: 'sample-residential-supply', client: 'Client name', industry: 'Residential Construction', year: '', tags: ['Concrete Equipment'],
+      summary: 'Sample reference: replace with a real customer project, then switch on Published.', caseStudy: false },
+    { title: 'Road project equipment (sample)', slug: 'sample-road-equipment', client: 'Client name', industry: 'Roads & Highways', year: '', tags: ['Compaction'],
+      summary: 'Sample reference: replace with a real customer project, then switch on Published.', caseStudy: false },
+  ]);
+  await site.save(site.create({ key: FLAG, value: { at: new Date().toISOString() } as any }));
 }

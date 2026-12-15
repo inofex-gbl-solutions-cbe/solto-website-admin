@@ -1,12 +1,23 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Building2, ChevronsUpDown, ExternalLink, Plus } from 'lucide-react';
+import { ChevronsUpDown, ExternalLink, Plus } from 'lucide-react';
+import { img } from '@/lib/api';
 
-export type WorkspaceRow = { id: number; key: string; name: string; websiteUrl?: string };
+export type WorkspaceRow = { id: number; key: string; name: string; websiteUrl?: string; brandName?: string; brandIcon?: string };
+
+/** Shown name: the company name from the workspace's Website branding, else the workspace name. */
+export const wsLabel = (w?: WorkspaceRow) => (w?.brandName || w?.name || 'Workspace');
+
+/** The workspace's tab icon / logo from Website branding; without one, a neutral dark tile with its initial. */
+function Mark({ w, size }: { w?: WorkspaceRow; size: 'sm' | 'md' | 'lg' }) {
+  const box = size === 'lg' ? 'h-11 w-11 rounded-xl text-[15px]' : size === 'md' ? 'h-8 w-8 rounded-lg text-[13px]' : 'h-6 w-6 rounded-md text-[11px]';
+  if (w?.brandIcon) return <span className={`grid shrink-0 place-items-center overflow-hidden border border-slate-200 bg-white ${box}`}><img src={img(w.brandIcon)} alt="" className="h-[78%] w-[78%] object-contain" /></span>;
+  return <span className={`grid shrink-0 place-items-center bg-slate-900 font-semibold text-white ${box}`}>{wsLabel(w).trim()[0]?.toUpperCase()}</span>;
+}
 
 /** Sidebar workspace card (under the logo). Opens a list of the websites this user may manage; the current one has a
- *  green dot, others show their unread notification count. compact = the icon-rail version (just the initial). */
+ *  dark dot, others show their unread notification count. compact = the icon-rail version (just the initial). */
 export default function WorkspaceSwitcher({ spaces, ws, unreadByWs, onSwitch, canCreate, compact }: {
   spaces: WorkspaceRow[]; ws: number; unreadByWs: Record<string, number>; onSwitch: (id: number) => void; canCreate?: boolean; compact?: boolean;
 }) {
@@ -21,21 +32,23 @@ export default function WorkspaceSwitcher({ spaces, ws, unreadByWs, onSwitch, ca
   }, [open]);
   const cur = spaces.find((w) => w.id === ws) || spaces[0];
   const othersUnread = spaces.some((w) => w.id !== ws && unreadByWs[w.id]);
-  const initial = (cur?.name || 'W').trim()[0]?.toUpperCase();
 
   return (
     <div ref={ref} className={`relative ${compact ? '' : 'px-3'}`}>
       {compact ? (
-        <button type="button" onClick={() => setOpen((o) => !o)} title={`${cur?.name} - switch workspace`} aria-label="Switch workspace"
-          className="relative grid h-11 w-11 place-items-center rounded-xl border border-emerald-200 bg-emerald-50 text-[15px] font-semibold text-emerald-700 transition hover:border-emerald-300">
-          {initial}
+        <button type="button" onClick={() => setOpen((o) => !o)} title={`${wsLabel(cur)} - switch workspace`} aria-label="Switch workspace"
+          className="relative rounded-xl transition hover:opacity-90">
+          <Mark w={cur} size="lg" />
           {othersUnread && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />}
         </button>
       ) : (
         <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}
           className={`relative flex w-full items-center gap-3 rounded-xl border bg-white px-3 py-2.5 text-left shadow-[0_1px_2px_rgba(15,23,42,.04)] transition ${open ? 'border-slate-300' : 'border-slate-200 hover:border-slate-300'}`}>
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-emerald-200 bg-emerald-50 text-[13px] font-semibold text-emerald-700">{initial}</span>
-          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-slate-900">{cur?.name}</span>
+          <Mark w={cur} size="md" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[14px] font-semibold leading-tight text-slate-900">{wsLabel(cur)}</span>
+            {cur?.brandName && cur.brandName !== cur.name && <span className="block truncate text-[11.5px] leading-tight text-slate-400">{cur.name}</span>}
+          </span>
           <ChevronsUpDown size={15} className="shrink-0 text-slate-400" />
           {othersUnread && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" title="New notifications in another workspace" />}
         </button>
@@ -50,10 +63,13 @@ export default function WorkspaceSwitcher({ spaces, ws, unreadByWs, onSwitch, ca
               return (
                 <button key={w.id} type="button" role="option" aria-selected={on} onClick={() => { setOpen(false); onSwitch(w.id); }}
                   className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition ${on ? 'bg-slate-50' : 'hover:bg-slate-50'}`}>
-                  <Building2 size={15} className="shrink-0 text-slate-400" />
-                  <span className="min-w-0 flex-1 truncate text-[13.5px] text-slate-800">{w.name}</span>
+                  <Mark w={w} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13.5px] text-slate-800">{wsLabel(w)}</span>
+                    {w.brandName && w.brandName !== w.name && <span className="block truncate text-[11px] text-slate-400">{w.name}</span>}
+                  </span>
                   {n > 0 && !on && <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{n}</span>}
-                  {on && <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" title="Current workspace" />}
+                  {on && <span className="h-2 w-2 shrink-0 rounded-full bg-slate-900" title="Current workspace" />}
                 </button>
               );
             })}

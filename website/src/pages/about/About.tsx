@@ -22,12 +22,12 @@ export default function About() {
 
   return (
     <>
-      <PageHero eyebrow="About us" title="Engineering the hardware behind critical missions" text={p?.overview} crumbs={[['About']]} />
+      <PageHero eyebrow="About us" title="About us" text={p?.overview} crumbs={[['About']]} />
 
       {/* PROFILE & HISTORY */}
-      <section id="history" className="scroll-mt-24 py-24 sm:py-28">
+      {(p?.history || (c?.milestones || []).length > 0) && <section id="history" className="scroll-mt-24 py-24 sm:py-28">
         <Wrap className="grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-          <div data-reveal><Eyebrow>Our story</Eyebrow><h2 className="mt-4 text-[32px] font-semibold leading-[1.12] sm:text-[42px]">From a focused engineering practice to a multi-disciplinary partner</h2></div>
+          <div data-reveal><Eyebrow>Our story</Eyebrow><h2 className="mt-4 text-[32px] font-semibold leading-[1.12] sm:text-[42px]">Our story</h2></div>
           <div data-reveal className="space-y-5 text-[17px] leading-relaxed text-steel">{(p?.history || '').split(/\n+/).map((t, i) => <p key={i}>{t}</p>)}</div>
         </Wrap>
         {(c?.milestones || []).length > 0 && (
@@ -44,7 +44,7 @@ export default function About() {
             </ol>
           </Wrap>
         )}
-      </section>
+      </section>}
 
       {/* VISION & MISSION */}
       <section className="relative overflow-hidden bg-navy py-24 text-white sm:py-28">
@@ -63,7 +63,7 @@ export default function About() {
       {/* VALUES */}
       <section className="py-24 sm:py-28">
         <Wrap>
-          <SectionHead eyebrow="Our values" title="How we work" />
+          <SectionHead eyebrow="Why choose us" title="What sets us apart" />
           <div className="grid gap-px overflow-hidden rounded-3xl border border-hair bg-hair sm:grid-cols-2 lg:grid-cols-4">
             {(p?.values || []).map(pair).map(([t, d], i) => (
               <div key={t} data-reveal className="bg-white p-8"><div className="font-display text-[15px] font-semibold text-brand">0{i + 1}</div><h3 className="mt-6 text-[20px] font-semibold">{t}</h3><p className="mt-2 text-[14.5px] leading-relaxed text-steel">{d}</p></div>
@@ -73,9 +73,9 @@ export default function About() {
       </section>
 
       {/* LEADERSHIP */}
-      <section id="leadership" className="scroll-mt-24 bg-mist py-24 sm:py-28">
+      {(c?.leaders || []).length > 0 && <section id="leadership" className="scroll-mt-24 bg-mist py-24 sm:py-28">
         <Wrap>
-          <SectionHead eyebrow="Leadership & team" title="The people accountable for your programme" />
+          <SectionHead eyebrow="Leadership & team" title="The people behind the brand" />
           {!c ? <Skeleton rows={3} /> : leaders.length + team.length === 0
             ? <Empty title="Leadership profiles are being updated" text="Please contact us to speak with our leadership team." />
             : <>
@@ -83,12 +83,12 @@ export default function About() {
                 {team.length > 0 && <><h3 className="mb-8 mt-20 text-[22px] font-semibold">Our team</h3><div className="grid gap-8 sm:grid-cols-3 lg:grid-cols-4">{team.map((x) => person(x))}</div></>}
               </>}
         </Wrap>
-      </section>
+      </section>}
 
       {/* INFRASTRUCTURE */}
-      <section id="infrastructure" className="scroll-mt-24 py-24 sm:py-28">
+      {(c?.facilities || []).length > 0 && <section id="infrastructure" className="scroll-mt-24 py-24 sm:py-28">
         <Wrap>
-          <SectionHead eyebrow="Infrastructure" title="Facilities built for precision and control" text="Design, manufacturing, assembly and inspection under one roof." />
+          <SectionHead eyebrow="Infrastructure" title="Facilities" text="Where our products are stocked, demonstrated and serviced." />
           {!c ? <Skeleton rows={4} /> : (
             <div className="grid gap-6 md:grid-cols-2">
               {c.facilities.map((f) => (
@@ -104,7 +104,7 @@ export default function About() {
             </div>
           )}
         </Wrap>
-      </section>
+      </section>}
 
       <CtaBand />
     </>

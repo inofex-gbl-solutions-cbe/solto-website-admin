@@ -37,7 +37,7 @@ export default function Quality() {
                     <h3 className="mb-6 text-[20px] font-semibold">{label}</h3>
                     <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                       {list.map((x) => (
-                        <div key={x.id} data-reveal className="flex flex-col rounded-3xl bg-white p-7 shadow-[0_1px_2px_rgba(10,18,32,.05)]">
+                        <div key={x.id} data-reveal className="flex flex-col rounded-3xl bg-white p-7 shadow-[0_1px_2px_rgba(22,24,28,.05)]">
                           <div className="flex items-start gap-4">
                             {x.image ? <img src={x.image} alt="" className="h-14 w-14 rounded-xl object-contain ring-1 ring-hair" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-navy text-white"><I size={24} strokeWidth={1.6} /></span>}
                             <div><h4 className="text-[17px] font-semibold leading-snug">{x.name}</h4>{x.issuer && <div className="mt-1 text-[13.5px] text-steel">{x.issuer}</div>}</div>

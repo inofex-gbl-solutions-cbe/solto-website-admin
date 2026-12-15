@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ScrollToTop from './ScrollToTop';
 import BackToTop from './BackToTop';
 import Layout from './components/layout/Layout';
@@ -6,7 +6,10 @@ import Home from './pages/home/Home';
 import About from './pages/about/About';
 import Capabilities from './pages/capabilities/Capabilities';
 import CapabilityDetail from './pages/capabilities/CapabilityDetail';
-import ProductsServices from './pages/offerings/ProductsServices';
+import Products from './pages/products/Products';
+import ProductDetail from './pages/products/ProductDetail';
+import Downloads from './pages/downloads/Downloads';
+import Enquiry from './pages/enquiry/Enquiry';
 import Industries from './pages/industries/Industries';
 import Projects from './pages/projects/Projects';
 import ProjectDetail from './pages/projects/ProjectDetail';
@@ -32,7 +35,11 @@ export default function App() {
           <Route path="about" element={<About />} />
           <Route path="capabilities" element={<Capabilities />} />
           <Route path="capabilities/:slug" element={<CapabilityDetail />} />
-          <Route path="products-services" element={<ProductsServices />} />
+          <Route path="products" element={<Products />} />
+          <Route path="products/:slug" element={<ProductDetail />} />
+          <Route path="products-services" element={<Navigate to="/products" replace />} />
+          <Route path="downloads" element={<Downloads />} />
+          <Route path="enquiry" element={<Enquiry />} />
           <Route path="industries" element={<Industries />} />
           <Route path="projects" element={<Projects />} />
           <Route path="projects/:slug" element={<ProjectDetail />} />

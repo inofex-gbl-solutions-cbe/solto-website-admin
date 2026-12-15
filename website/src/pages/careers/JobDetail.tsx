@@ -95,7 +95,7 @@ export default function JobDetail() {
             <Link to="/careers" className="mt-10 inline-flex items-center gap-2 text-[14px] font-medium text-steel hover:text-ink"><ArrowLeft size={15} /> All positions</Link>
           </div>
           <div ref={top} className="scroll-mt-28">
-            <div data-reveal className="rounded-[28px] border border-hair p-7 shadow-[0_30px_80px_-50px_rgba(10,18,32,.4)] sm:p-9 lg:sticky lg:top-28">
+            <div data-reveal className="rounded-[28px] border border-hair p-7 shadow-[0_30px_80px_-50px_rgba(22,24,28,.4)] sm:p-9 lg:sticky lg:top-28">
               {done ? (
                 <div className="py-8 text-center">
                   <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 size={34} /></span>
@@ -122,7 +122,7 @@ export default function JobDetail() {
                     <input type="text" tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} className="hidden" aria-hidden />
                   </div>
                   {fail && <div className="shake mt-5 rounded-xl bg-red-50 px-4 py-3 text-[14px] font-medium text-brand">{fail}</div>}
-                  <button disabled={busy} className="mt-7 w-full rounded-full bg-brand py-3.5 text-[15px] font-medium text-white shadow-[0_10px_30px_-12px_rgba(211,42,27,.8)] transition hover:bg-brand-dark disabled:opacity-60">{busy ? 'Submitting…' : 'Submit application'}</button>
+                  <button disabled={busy} className="mt-7 w-full rounded-full bg-brand py-3.5 text-[15px] font-medium text-white shadow-[0_10px_30px_-12px_rgba(217,82,11,.8)] transition hover:bg-brand-dark disabled:opacity-60">{busy ? 'Submitting…' : 'Submit application'}</button>
                 </form>
               )}
             </div>

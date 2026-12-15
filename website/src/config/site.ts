@@ -1,37 +1,41 @@
-// Built-in brand + contact defaults for the defence corporate website. The admin overrides these at runtime
-// (workspace "defence": Company website > Website branding, and Website content > Company profile).
+// Built-in brand + contact defaults for the construction products & equipment website. The admin overrides these at runtime
+// (workspace "construction": Settings > Website branding, and Website content > Company profile).
 export const SITE = {
-  name: 'Solto Innovations and Aviation',
-  legalName: 'Solto Innovations and Aviation Pvt. Ltd.',
-  tagline: 'Engineering precision for defence, aerospace and industry',
-  url: (import.meta.env.VITE_SITE_URL as string | undefined) || 'https://solto-defence.vercel.app',
-  logo: '/img/solto-logo.png',
-  icon: '/solto-icon.png',
+  name: 'Your Brand',
+  legalName: 'Your Brand',
+  tagline: 'Construction products & equipment',
+  url: (import.meta.env.VITE_SITE_URL as string | undefined) || '',
+  logo: '',
   phone: '',
   phoneHref: '',
   whatsapp: '',
   email: '',
-  address: 'Coimbatore, Tamil Nadu, India',
-  /** This website's workspace in the admin. Its jobs, enquiries, banners and content are kept apart from the other website. */
-  siteKey: ((import.meta.env.VITE_SITE_KEY as string | undefined) || 'defence').trim(),
+  address: '',
+  /** This website's workspace in the admin. Its products, enquiries, jobs and content are kept apart from the other website. */
+  siteKey: ((import.meta.env.VITE_SITE_KEY as string | undefined) || 'construction').trim(),
   apiUrl: ((import.meta.env.VITE_API_BASE_URL as string | undefined) || 'https://solto-website-admin.onrender.com/api').replace(/\/$/, ''),
   get publicApi() { return `${this.apiUrl}/public`; },
-  social: {
-    linkedin: 'https://www.linkedin.com/company/solto-innovations-and-aviation/',
-  } as Record<string, string>,
+  social: {} as Record<string, string>,
 };
 
 /** Public API link for this website: adds the workspace key so the admin returns (and files) this website's data. */
 export const pub = (path: string) => `${SITE.publicApi}${path}${path.includes('?') ? '&' : '?'}site=${encodeURIComponent(SITE.siteKey)}`;
 
-/** Applies phone / email / address from the admin. */
-export function applyContact(c: { email?: string; phone?: string; address?: string }) {
+/** Applies phone / WhatsApp / email / address from the admin. WhatsApp falls back to the phone number. */
+export function applyContact(c: { email?: string; phone?: string; whatsapp?: string; address?: string }) {
   if (c.email) SITE.email = c.email;
   if (c.phone) {
     SITE.phone = c.phone;
     const digits = c.phone.replace(/[^\d+]/g, '');
     SITE.phoneHref = `tel:${digits}`;
-    SITE.whatsapp = digits.replace(/^\+/, '');
+    if (!SITE.whatsapp) SITE.whatsapp = digits.replace(/^\+/, '');
+  }
+  if (c.whatsapp) {
+    const d = c.whatsapp.replace(/\D/g, '');
+    SITE.whatsapp = d.length === 10 ? `91${d}` : d;
   }
   if (c.address) SITE.address = c.address;
 }
+
+/** WhatsApp chat link with a prefilled message. */
+export const waLink = (text = '') => (SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ''}` : '');

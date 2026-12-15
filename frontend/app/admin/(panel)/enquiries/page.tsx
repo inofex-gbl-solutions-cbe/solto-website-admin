@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Building2, CalendarDays, CircleDot, Mail, MessageCircle, MessageSquareText, Phone, Tag, Trash2, User } from 'lucide-react';
+import { Building2, CalendarDays, CircleDot, Hash, Mail, MapPin, MessageCircle, MessageSquareText, Package, Phone, Tag, Trash2, User } from 'lucide-react';
 import SimpleList from '@/components/admin/SimpleList';
 import { Modal, RowAction, RowActions, Status, useCan, L } from '@/components/admin/kit';
 import { askConfirm } from '@/lib/confirm';
@@ -11,6 +11,15 @@ function split(message: string) {
   const m = /^Company:\s*(.+?)\s*\n\n([\s\S]*)$/.exec(message || '');
   return m ? { company: m[1], body: m[2] } : { company: '', body: message || '' };
 }
+/** Enquiry types sent by the websites' forms. */
+const TYPES: Record<string, [string, string]> = {
+  GENERAL: ['General', 'bg-slate-100 text-slate-600'],
+  PRODUCT: ['Product enquiry', 'bg-sky-50 text-sky-700'],
+  BULK: ['Bulk order', 'bg-amber-50 text-amber-700'],
+  DEALER: ['Dealer / distributor', 'bg-violet-50 text-violet-700'],
+  QUOTE: ['Quotation', 'bg-emerald-50 text-emerald-700'],
+};
+const TypePill = ({ t }: { t?: string }) => { const [l, c] = TYPES[t || 'GENERAL'] || TYPES.GENERAL; return <span className={`pill whitespace-nowrap ${c}`}>{l}</span>; };
 const digits = (p?: string) => (p || '').replace(/\D/g, '');
 
 /** One labelled detail with its icon (same look as the job application view). */
@@ -29,6 +38,7 @@ function Item({ icon: Icon, label, children, full }: { icon: React.ElementType; 
 export default function Enquiries() {
   const can = useCan();
   const [view, setView] = useState<any>(null);
+  const [type, setType] = useState('');
   const [version, setVersion] = useState(0); // bumps to refresh the list after a change made in the modal
 
   async function setStatus(e: any, status: string, reload?: () => void) {
@@ -45,18 +55,21 @@ export default function Enquiries() {
 
   return (
     <>
-      <SimpleList key={version} title="Enquiries" sub="Messages sent from the website contact form, with status tracking." path="/admin/enquiries" tabs={[['', 'All'], ['NEW', 'New'], ['IN_PROGRESS', 'In progress'], ['RESOLVED', 'Resolved']]}
-        exportPath="/admin/enquiries/export" module="enquiries" head={['Date', 'Name', 'Company', 'Subject', 'Message', 'Status', 'Actions']}
+      <SimpleList key={`${version}-${type}`} initial={type ? { type } : undefined} title="Enquiries" sub="Product, bulk order, dealer, quotation and contact enquiries from the website, with status tracking." path="/admin/enquiries" tabs={[['', 'All'], ['NEW', 'New'], ['IN_PROGRESS', 'In progress'], ['RESOLVED', 'Resolved']]}
+        exportPath="/admin/enquiries/export" module="enquiries" head={['Date', 'Name', 'Type', 'Company', 'Product / subject', 'Message', 'Status', 'Actions']}
+        extra={<select className="input w-auto py-2 text-sm" value={type} onChange={(e) => setType(e.target.value)} aria-label="Enquiry type">
+          <option value="">All types</option>{Object.entries(TYPES).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select>}
         row={(e, reload) => {
-          const { company, body } = split(e.message);
+          const sp = split(e.message); const company = e.company || sp.company, body = sp.body;
           return (
             <tr key={e.id}>
               <td className="td"><span className="flex items-center gap-1.5 whitespace-nowrap"><CalendarDays size={13} className="text-muted" />{dt(e.createdAt)}</span></td>
               <td className="td"><div className="flex items-center gap-1.5 font-medium"><User size={13} className="text-muted" />{e.name}</div>
                 <div className="mt-0.5 flex items-center gap-1 text-xs text-muted"><Mail size={11} />{e.email}</div>
                 {e.phone && <div className="flex items-center gap-1 text-xs text-muted"><Phone size={11} />{e.phone}</div>}</td>
+              <td className="td"><TypePill t={e.type} /></td>
               <td className="td">{company ? <span className="flex items-center gap-1.5"><Building2 size={13} className="text-muted" />{company}</span> : '-'}</td>
-              <td className="td">{e.subject ? <span className="flex items-center gap-1.5"><Tag size={13} className="shrink-0 text-muted" />{e.subject}</span> : '-'}</td><td className="td max-w-xs truncate" title={body}>{body}</td>
+              <td className="td">{e.product ? <span className="flex items-center gap-1.5"><Package size={13} className="shrink-0 text-muted" />{e.product}{e.quantity && <span className="text-xs text-muted">× {e.quantity}</span>}</span> : e.subject ? <span className="flex items-center gap-1.5"><Tag size={13} className="shrink-0 text-muted" />{e.subject}</span> : '-'}</td><td className="td max-w-xs truncate" title={body}>{body}</td>
               <td className="td">{can('enquiries', 'edit') ? (
                 <select className="input w-auto py-1 text-xs" value={e.status} onChange={(x) => setStatus(e, x.target.value, reload)}>
                   <option value="NEW">New</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option></select>) : <Status s={e.status} />}</td>
@@ -69,7 +82,7 @@ export default function Enquiries() {
         }} />
 
       {view && (() => {
-        const { company, body } = split(view.message);
+        const sp = split(view.message); const company = view.company || sp.company, body = sp.body;
         const wa = digits(view.phone);
         const waNum = wa.length === 10 ? `91${wa}` : wa;
         return (
@@ -80,7 +93,7 @@ export default function Enquiries() {
                 <div className="truncate text-lg font-semibold text-gray-900">{view.name}</div>
                 <div className="flex items-center gap-1.5 text-sm text-muted"><Tag size={14} /> {view.subject || 'Enquiry'}</div>
               </div>
-              <Status s={view.status} />
+              <TypePill t={view.type} /><Status s={view.status} />
             </div>
             <dl className="grid gap-3 sm:grid-cols-2">
               <Item icon={User} label="Name">{view.name}</Item>
@@ -88,6 +101,8 @@ export default function Enquiries() {
               <Item icon={Mail} label="Email"><a className="text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900" href={`mailto:${view.email}`}>{view.email}</a></Item>
               <Item icon={Phone} label="Phone">{view.phone && <a className="text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900" href={`tel:${view.phone}`}>{view.phone}</a>}</Item>
               <Item icon={Building2} label="Company">{company}</Item>
+              <Item icon={MapPin} label="City">{view.city}</Item>
+              {(view.product || view.quantity) && <><Item icon={Package} label="Product">{view.product}</Item><Item icon={Hash} label="Quantity">{view.quantity}</Item></>}
               <Item icon={CircleDot} label="Status">{can('enquiries', 'edit') ? (
                 <select className="input mt-1 w-auto py-1 text-xs" value={view.status} onChange={(x) => setStatus(view, x.target.value)}>
                   <option value="NEW">New</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option></select>) : <Status s={view.status} />}</Item>

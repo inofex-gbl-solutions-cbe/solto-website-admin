@@ -25,10 +25,12 @@ const NAV: NavEntry[] = [
   ] },
   { label: 'Website content', icon: LayoutTemplate, children: [
     { href: '/admin/company-profile', label: 'Company profile', module: 'content' },
-    { href: '/admin/capabilities', label: 'Capabilities', module: 'content' },
+    { href: '/admin/product-categories', label: 'Product categories', module: 'content' },
     { href: '/admin/offerings', label: 'Products & services', module: 'content' },
-    { href: '/admin/industries', label: 'Industries', module: 'content' },
-    { href: '/admin/projects', label: 'Projects & case studies', module: 'content' },
+    { href: '/admin/downloads', label: 'Brochures & downloads', module: 'content' },
+    { href: '/admin/capabilities', label: 'Capabilities', module: 'content' },
+    { href: '/admin/industries', label: 'Industries & applications', module: 'content' },
+    { href: '/admin/projects', label: 'Projects & references', module: 'content' },
     { href: '/admin/leaders', label: 'Leadership & team', module: 'content' },
     { href: '/admin/facilities', label: 'Facilities', module: 'content' },
     { href: '/admin/certifications', label: 'Certifications', module: 'content' },
@@ -122,6 +124,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         const keep = m.items.some((w) => w.id === getWs()) ? getWs() : m.current || m.items[0]?.id || 0;
         if (keep) setWs(keep);
         setSpaces(m.items); setWsState(keep); setUser(u);
+        // names and icons change when Website branding is saved
+        window.addEventListener('workspaces-changed', () => { adminApi<{ items: WorkspaceRow[] }>('/admin/workspaces/mine').then((x) => setSpaces(x.items)).catch(() => {}); });
       })
       .catch(() => router.replace('/admin/login')).finally(() => setReady(true));
     const out = () => router.replace('/admin/login');

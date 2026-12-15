@@ -4,7 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
-import { ALL_ENTITIES, Capability, Certification, Facility, Industry, Leader, Milestone, Offering, Project, Department, ExperienceLevel, JobOpening, JobType, Location, SalaryRange, SiteBanner } from './entities';
+import { ALL_ENTITIES, Capability, Certification, Facility, Industry, Leader, Milestone, Offering, ProductCategory, Download, Project, Department, ExperienceLevel, JobOpening, JobType, Location, SalaryRange, SiteBanner } from './entities';
 import { AdminGuard } from './common';
 import { crud } from './admin.crud';
 import { ActivityService, NotifyService, SettingsService } from './services';
@@ -26,7 +26,9 @@ const cruds = [
   crud('salary-ranges', SalaryRange, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
   // Corporate website content
   crud('capabilities', Capability, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['title'], slugFrom: 'title', filters: ['category'] }),
-  crud('offerings', Offering, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['title'], filters: ['kind'] }),
+  crud('offerings', Offering, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['title', 'model'], slugFrom: 'title', filters: ['kind', 'category'] }),
+  crud('product-categories', ProductCategory, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['name'], slugFrom: 'name' }),
+  crud('downloads', Download, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['title'] }),
   crud('industries', Industry, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['name'] }),
   crud('projects', Project, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'DESC' }, search: ['title', 'client'], slugFrom: 'title' }),
   crud('leaders', Leader, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['name'] }),

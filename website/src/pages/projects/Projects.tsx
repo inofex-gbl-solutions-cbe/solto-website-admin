@@ -12,19 +12,19 @@ export default function Projects() {
   const shown = all.filter((p) => f === 'All' || (f === 'Case studies' ? p.caseStudy : p.industry === f));
   return (
     <>
-      <PageHero eyebrow="Projects & case studies" title="Selected engineering work" crumbs={[['Projects']]}
-        text="A selection of programmes we can share. Much of our defence work is confidential; ask us for references relevant to your requirement." />
+      <PageHero eyebrow="Projects & references" title="Where our products are working" crumbs={[['Projects']]}
+        text="Customer projects and references where our products and equipment are in use." />
       <section className="py-20 sm:py-24">
         <Wrap>
           {!c ? <Skeleton rows={3} /> : all.length === 0
-            ? <Empty title="Our project portfolio is being updated" text="Please contact us for case studies and references relevant to your programme." />
+            ? <Empty title="Our project portfolio is being updated" text="Please contact us for customer references relevant to your project." />
             : <>
                 <div className="mb-10 flex flex-wrap gap-2">
                   {filters.map((x) => <button key={x} onClick={() => setF(x)} className={`rounded-full px-4 py-2 text-[13.5px] font-medium transition ${f === x ? 'bg-navy text-white' : 'bg-mist text-ink hover:bg-hair'}`}>{x}</button>)}
                 </div>
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                   {shown.map((x) => (
-                    <Link key={x.id} to={`/projects/${x.slug}`} data-reveal className="group overflow-hidden rounded-3xl border border-hair transition hover:-translate-y-1 hover:shadow-[0_30px_60px_-35px_rgba(10,18,32,.45)]">
+                    <Link key={x.id} to={`/projects/${x.slug}`} data-reveal className="group overflow-hidden rounded-3xl border border-hair transition hover:-translate-y-1 hover:shadow-[0_30px_60px_-35px_rgba(22,24,28,.45)]">
                       <div className="relative aspect-[4/3] overflow-hidden bg-navy">
                         {x.image ? <img src={x.image} alt={x.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="bg-grid glow-red h-full w-full" />}
                         {x.caseStudy && <span className="absolute left-5 top-5 rounded-full bg-white/95 px-3 py-1 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-ink">Case study</span>}

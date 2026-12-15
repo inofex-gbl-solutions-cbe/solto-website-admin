@@ -4,7 +4,7 @@ import { useContent } from '../../lib/content';
 import Icon from '../../components/corp/Icon';
 import { CtaBand, PageHero, Skeleton, Wrap } from '../../components/corp/ui';
 
-const ORDER = ['Defence & Aerospace', 'Engineering', 'Manufacturing', 'Automation'];
+const ORDER = ['Supply', 'Support', 'Partners'];
 
 export default function Capabilities() {
   const { c } = useContent();
@@ -13,8 +13,8 @@ export default function Capabilities() {
     .map((g) => [g, caps.filter((x) => x.category === g)] as const).filter(([, l]) => l.length);
   return (
     <>
-      <PageHero eyebrow="Capabilities" title="From concept and design to qualified, delivered hardware" crumbs={[['Capabilities']]}
-        text="Defence and aerospace engineering, engineering services, precision manufacturing, automation, jigs & fixtures and special purpose machines, delivered by one team." />
+      <PageHero eyebrow="Capabilities" title="More than a product supplier" crumbs={[['Capabilities']]}
+        text="Product range, technical guidance, bulk supply, a dealer network and after-sales service: what stands behind every product we sell." />
       <section className="py-24 sm:py-28">
         <Wrap className="space-y-20">
           {!c ? <Skeleton rows={6} /> : groups.map(([g, list]) => (
@@ -24,7 +24,7 @@ export default function Capabilities() {
               </div>
               <div className="grid gap-6 md:grid-cols-2">
                 {list.map((x) => (
-                  <Link key={x.id} to={`/capabilities/${x.slug}`} data-reveal className="group relative flex gap-6 rounded-3xl border border-hair p-8 transition hover:border-ink/20 hover:shadow-[0_30px_60px_-40px_rgba(10,18,32,.5)]">
+                  <Link key={x.id} to={`/capabilities/${x.slug}`} data-reveal className="group relative flex gap-6 rounded-3xl border border-hair p-8 transition hover:border-ink/20 hover:shadow-[0_30px_60px_-40px_rgba(22,24,28,.5)]">
                     <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-navy text-white transition group-hover:bg-brand"><Icon name={x.icon} size={24} /></span>
                     <div className="min-w-0">
                       <h3 className="text-[20px] font-semibold text-ink">{x.title}</h3>

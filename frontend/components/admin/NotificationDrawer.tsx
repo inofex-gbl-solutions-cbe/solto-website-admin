@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import type { WorkspaceRow } from './WorkspaceSwitcher';
+import { wsLabel, type WorkspaceRow } from './WorkspaceSwitcher';
 import { Bell, Boxes, Briefcase, ChevronRight, MessageSquare, Settings, ShoppingBag, Star, Volume2, VolumeX, X } from 'lucide-react';
 import { chimeEnabled, playChime, setChimeEnabled } from '@/lib/chime';
 
@@ -43,7 +43,7 @@ export default function NotificationDrawer({ open, onClose, items, unreadAtOpen,
   spaces: WorkspaceRow[]; ws: number; allWs: boolean; onAllWs: (on: boolean) => void; unreadByWs: Record<string, number>; onOpen: (n: Note) => void;
 }) {
   const multi = spaces.length > 1;
-  const wsName = (id?: number) => spaces.find((w) => w.id === (id || 1))?.name || '';
+  const wsName = (id?: number) => { const w = spaces.find((x) => x.id === (id || 1)); return w ? wsLabel(w) : ''; };
   const otherUnread = spaces.filter((w) => w.id !== ws).reduce((a, w) => a + (unreadByWs[w.id] || 0), 0);
   const [tab, setTab] = useState<'all' | 'unread'>('all');
   const [sound, setSound] = useState(true);

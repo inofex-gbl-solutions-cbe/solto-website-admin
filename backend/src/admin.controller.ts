@@ -94,13 +94,18 @@ const wsList = (v: any): number[] => (Array.isArray(v) ? [...new Set(v.map(Numbe
 @Controller('admin/workspaces')
 @UseGuards(AdminGuard)
 export class WorkspacesController {
-  constructor(@InjectRepository(Workspace) private repo: Repository<Workspace>, private activity: ActivityService) {}
+  constructor(@InjectRepository(Workspace) private repo: Repository<Workspace>, private activity: ActivityService, private settings: SettingsService) {}
 
-  /** The workspaces the signed-in user can switch between (any admin may ask). */
+  /** The workspaces the signed-in user can switch between (any admin may ask), each with the company name and icon
+   *  saved in its Website branding, so the switcher shows the brand names. */
   @Get('mine')
   async mine(@WsAllowed() allowed: number[], @Ws() ws: number) {
     const rows = await activeWorkspaces(this.repo);
-    return { current: ws, items: rows.filter((w) => allowed.includes(w.id)) };
+    const items = await Promise.all(rows.filter((w) => allowed.includes(w.id)).map(async (w) => {
+      const b: any = await this.settings.get('website', w.id).catch(() => ({}));
+      return { ...w, brandName: (b?.companyName || '').trim(), brandIcon: b?.favicon || b?.logo || '' };
+    }));
+    return { current: ws, items };
   }
 
   @Get() @Perm('workspaces', 'view')
@@ -300,7 +305,7 @@ export class LeadsController {
   @Get('enquiries') @Perm('enquiries', 'view')
   async listEnq(@Query() q: any, @Ws() ws: number) {
     const { page, size, skip, take } = pageArgs(q);
-    const [items, total] = await this.enq.findAndCount({ where: { workspaceId: ws, ...(q.status ? { status: q.status } : {}), ...dateRange(q) }, order: { id: 'DESC' }, skip, take });
+    const [items, total] = await this.enq.findAndCount({ where: { workspaceId: ws, ...(q.status ? { status: q.status } : {}), ...(q.type ? { type: q.type } : {}), ...dateRange(q) }, order: { id: 'DESC' }, skip, take });
     return { items, total, page, size };
   }
   @Put('enquiries/:id') @Perm('enquiries', 'edit')
@@ -309,7 +314,7 @@ export class LeadsController {
   async delEnq(@Param('id', ParseIntPipe) id: number, @Ws() ws: number) { await this.enq.delete({ id, workspaceId: ws }); return { ok: true }; }
   @Get('enquiries/export') @Perm('enquiries', 'export')
   async exportEnq(@Res() res: any, @Ws() ws: number) {
-    const rows = (await this.enq.find({ where: { workspaceId: ws }, order: { id: 'DESC' } })).map((e) => ({ name: e.name, email: e.email, phone: e.phone, subject: e.subject, message: e.message, status: e.status, date: e.createdAt.toISOString() }));
+    const rows = (await this.enq.find({ where: { workspaceId: ws }, order: { id: 'DESC' } })).map((e) => ({ type: e.type, name: e.name, email: e.email, phone: e.phone, company: e.company, city: e.city, product: e.product, quantity: e.quantity, subject: e.subject, message: e.message, status: e.status, date: e.createdAt.toISOString() }));
     res.setHeader('Content-Type', 'text/csv'); res.setHeader('Content-Disposition', 'attachment; filename=enquiries.csv'); res.send(toCsv(rows));
   }
 }
@@ -417,7 +422,7 @@ export class SystemController {
 
   @Post('upload') @Perm('dashboard', 'view')
   @UseInterceptors(FileInterceptor('file', {
-    limits: { fileSize: 5 * 1024 * 1024 },
+    limits: { fileSize: 20 * 1024 * 1024 },
     storage: diskStorage({
       destination: path.join(STORAGE, 'uploads'),
       filename: (_r, f, cb) => cb(null, `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${path.extname(f.originalname).toLowerCase()}`),
@@ -425,7 +430,7 @@ export class SystemController {
     fileFilter: (_r, f, cb) => cb(null, /^(image\/(png|jpe?g|webp|gif|x-icon|vnd\.microsoft\.icon)|application\/pdf)$/.test(f.mimetype)),
   }))
   async upload(@UploadedFile() f: Express.Multer.File) {
-    if (!f) throw new BadRequestException('Only images (png/jpg/webp/gif) or PDF up to 5 MB are allowed');
+    if (!f) throw new BadRequestException('Only images (png/jpg/webp/gif) or PDF up to 20 MB are allowed');
     if (sbEnabled()) {
       // keep the file in Supabase Storage (it survives redeploys); /files/uploads/<name> redirects to it
       try { await sbUpload(PUBLIC_BUCKET(), f.filename, f.path, f.mimetype); fs.unlink(f.path, () => {}); }

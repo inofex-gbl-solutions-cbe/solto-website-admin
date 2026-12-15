@@ -158,6 +158,44 @@ export class Offering extends Base {
   @Column({ nullable: true }) icon: string;
   @Column({ nullable: true }) image: string;
   @Column({ type: 'jsonb', default: [] }) highlights: string[];
+  /** Catalogue fields (product & equipment websites): category name from the product category list, a URL slug,
+   *  extra photos, technical specifications ("Label | value" per row), applications, benefits, a demo video and a brochure PDF. */
+  @Column({ nullable: true }) category: string;
+  @Column({ nullable: true }) slug: string;
+  @Column({ nullable: true }) model: string;
+  @Column({ type: 'jsonb', default: [] }) gallery: string[];
+  @Column({ type: 'jsonb', default: [] }) specs: string[];
+  @Column({ type: 'jsonb', default: [] }) applications: string[];
+  @Column({ type: 'jsonb', default: [] }) benefits: string[];
+  @Column({ nullable: true }) videoUrl: string;
+  @Column({ nullable: true }) brochure: string;
+  @Column({ default: false }) featured: boolean;
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
+/** Product / equipment categories of a catalogue website (per workspace). */
+@Entity('product_categories')
+export class ProductCategory extends Base {
+  @Column({ default: 1 }) workspaceId: number;
+  @Column() name: string;
+  @Column({ nullable: true }) slug: string;
+  @Column({ type: 'text', nullable: true }) summary: string;
+  @Column({ nullable: true }) icon: string;
+  @Column({ nullable: true }) image: string;
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
+/** Brochures and downloadable catalogues (PDF) offered on a website. */
+@Entity('downloads')
+export class Download extends Base {
+  @Column({ default: 1 }) workspaceId: number;
+  @Column() title: string;
+  @Column({ nullable: true }) category: string;
+  @Column({ type: 'text', nullable: true }) summary: string;
+  @Column({ nullable: true }) file: string;
+  @Column({ nullable: true }) cover: string;
   @Column({ default: 1 }) sortOrder: number;
   @Column({ default: true }) active: boolean;
 }
@@ -302,6 +340,12 @@ export class Enquiry extends Base {
   @Column({ nullable: true }) phone: string;
   @Column({ nullable: true }) subject: string;
   @Column({ type: 'text' }) message: string;
+  /** GENERAL | PRODUCT | BULK | DEALER | QUOTE */
+  @Column({ default: 'GENERAL' }) type: string;
+  @Column({ nullable: true }) company: string;
+  @Column({ nullable: true }) city: string;
+  @Column({ nullable: true }) product: string;
+  @Column({ nullable: true }) quantity: string;
   @Column({ default: 'NEW' }) status: string;
 }
 
@@ -357,6 +401,6 @@ export class SiteSetting {
 
 export const ALL_ENTITIES = [
   Workspace, Role, User, ActivityLog, SiteBanner, Department, Location, JobType, ExperienceLevel, SalaryRange, JobOpening,
-  Capability, Offering, Industry, Project, Leader, Certification, Facility, Milestone, JobApplication, Enquiry,
+  Capability, Offering, ProductCategory, Download, Industry, Project, Leader, Certification, Facility, Milestone, JobApplication, Enquiry,
   Notification, MessageLog, NotificationSetting, DeviceToken, SiteSetting,
 ];

@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownUp, ChevronDown, ChevronUp, Eye, GripVertical, Images, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDownUp, ChevronDown, ChevronUp, Eye, FileText, GripVertical, Images, Loader2, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { askConfirm } from '@/lib/confirm';
-import { adminApi, img } from '@/lib/api';
+import { adminApi, img, upload } from '@/lib/api';
 import { uploadImage } from '@/lib/image';
 import RichText from './RichText';
 import { htmlIsEmpty, looksLikeHtml, sanitizeHtml } from '@/lib/html';
@@ -10,7 +10,9 @@ import StepForm, { isMissing, type FormStep } from './StepForm';
 import { RowAction, RowActions, WhereShown, DownloadBtn, Empty, ErrorNote, ImageInput, Lightbox, Loading, Modal, PageHeader, Pager, SearchBox, Table, Toggle, useCan, useList, L } from './kit';
 
 export type Field = {
-  key: string; label: string; type?: 'text' | 'textarea' | 'richtext' | 'number' | 'date' | 'datetime' | 'select' | 'image' | 'images' | 'toggle' | 'tags' | 'email' | 'ids';
+  key: string; label: string; type?: 'text' | 'textarea' | 'richtext' | 'number' | 'date' | 'datetime' | 'select' | 'image' | 'images' | 'toggle' | 'tags' | 'email' | 'ids' | 'file' | 'lines';
+  /** file: accepted types for the picker (default PDF). */
+  accept?: string;
   options?: [string, string][]; required?: boolean; full?: boolean; help?: string; step?: string; hideWhen?: (f: any) => boolean;
   /** Example text shown inside the empty box. */
   placeholder?: string;
@@ -39,6 +41,41 @@ export type ResourceConfig = {
 
 const toLocal = (v?: string) => (v ? new Date(new Date(v).getTime() - new Date(v).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
 
+/** A list typed one item per line (kept as an array, empty lines dropped). */
+function LinesInput({ v, set, placeholder }: { v?: string[]; set: (x: string[]) => void; placeholder?: string }) {
+  const [text, setText] = useState(() => (v || []).join('\n'));
+  return <textarea rows={5} className="input font-mono text-[13px] leading-relaxed" placeholder={placeholder || 'One per line'} value={text}
+    onChange={(e) => { setText(e.target.value); set(e.target.value.split('\n').map((x) => x.trim()).filter(Boolean)); }} />;
+}
+
+/** Upload one document (PDF by default) and keep its link; shows the current file with open and remove. */
+function FileInput({ v, set, accept = 'application/pdf' }: { v?: string; set: (x: any) => void; accept?: string }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const ref = useRef<HTMLInputElement>(null);
+  async function pick(file?: File) {
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) { setErr('The file is larger than 20 MB.'); return; }
+    setErr(''); setBusy(true);
+    try { set(await upload(file)); } catch (e: any) { setErr(e.message); } finally { setBusy(false); if (ref.current) ref.current.value = ''; }
+  }
+  return (
+    <div>
+      <div className="flex items-center gap-3 rounded-xl border border-dashed border-line bg-gray-50/60 p-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white text-red-600 shadow-sm"><FileText size={18} /></span>
+        <div className="min-w-0 flex-1 text-sm">
+          {v ? <a href={img(v)} target="_blank" rel="noreferrer" className="block truncate font-medium text-gray-900 underline decoration-gray-300 underline-offset-2">{decodeURIComponent(String(v).split('/').pop() || 'File')}</a>
+            : <span className="text-muted">No file yet. PDF up to 20 MB.</span>}
+        </div>
+        {v && <button type="button" className="btn-outline btn-sm" onClick={() => set('')}><Trash2 size={14} /> Remove</button>}
+        <button type="button" className="btn-outline btn-sm" disabled={busy} onClick={() => ref.current?.click()}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {v ? 'Replace' : 'Upload'}</button>
+        <input ref={ref} type="file" hidden accept={accept} onChange={(e) => pick(e.target.files?.[0])} />
+      </div>
+      {err && <div className="mt-1 text-xs text-red-600">{err}</div>}
+    </div>
+  );
+}
+
 export function FieldInput({ f, form, setForm }: { f: Field; form: any; setForm: (v: any) => void }) {
   const v = form[f.key];
   const set = (x: any) => setForm({ ...form, [f.key]: x });
@@ -51,6 +88,8 @@ export function FieldInput({ f, form, setForm }: { f: Field; form: any; setForm:
         : f.type === 'textarea' ? <textarea rows={4} className="input" placeholder={f.placeholder} value={v ?? ''} onChange={(e) => set(e.target.value)} />
         : f.source ? <MasterSelect f={f} v={v} set={set} />
         : f.type === 'select' ? <select className="input" value={v ?? ''} onChange={(e) => set(e.target.value)}>{f.options!.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        : f.type === 'file' ? <FileInput accept={f.accept} v={v} set={set} />
+        : f.type === 'lines' ? <LinesInput v={v} set={set} placeholder={f.placeholder} />
         : f.type === 'tags' ? <input className="input" placeholder={f.placeholder || 'Type values separated by commas'} value={(v || []).join(', ')} onChange={(e) => set(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} />
         : f.type === 'ids' ? <input className="input" placeholder={f.placeholder || 'IDs separated by commas, e.g. 3, 7, 12'} value={(v || []).join(', ')} onChange={(e) => set(e.target.value.split(',').map((s) => +s.trim()).filter(Boolean))} />
         : f.type === 'datetime' ? <input type="datetime-local" className="input" value={toLocal(v)} onChange={(e) => set(e.target.value ? new Date(e.target.value).toISOString() : null)} />

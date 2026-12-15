@@ -8,11 +8,14 @@ import { MoreThanOrEqual, IsNull, Repository } from 'typeorm';
 import { diskStorage } from 'multer';
 import * as crypto from 'crypto';
 import * as path from 'path';
-import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
-import { Workspace, Capability, Certification, Enquiry, Facility, Industry, JobApplication, JobOpening, Leader, Milestone, Offering, Project, SiteBanner } from './entities';
+import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { Workspace, Capability, Certification, Enquiry, Facility, Industry, JobApplication, JobOpening, Leader, Milestone, Offering, Project, SiteBanner, ProductCategory, Download } from './entities';
 import { PRIVATE_BUCKET, sbEnabled, sbPublicUrl, sbUpload } from './supabase';
 import { NotifyService, SettingsService, STORAGE } from './services';
 import { activeWorkspaces } from './common';
+
+const ENQUIRY_TYPES = ['GENERAL', 'PRODUCT', 'BULK', 'DEALER', 'QUOTE'];
+const ENQUIRY_LABEL: Record<string, string> = { GENERAL: 'enquiry', PRODUCT: 'product enquiry', BULK: 'bulk order enquiry', DEALER: 'dealer / distributor enquiry', QUOTE: 'quotation request' };
 
 class EnquiryDto {
   @IsString() @MinLength(2) @MaxLength(120) name: string;
@@ -20,6 +23,11 @@ class EnquiryDto {
   @IsOptional() @IsString() @MaxLength(30) phone?: string;
   @IsOptional() @IsString() @MaxLength(200) subject?: string;
   @IsString() @MinLength(5) @MaxLength(4000) message: string;
+  @IsOptional() @IsIn(ENQUIRY_TYPES) type?: string;
+  @IsOptional() @IsString() @MaxLength(160) company?: string;
+  @IsOptional() @IsString() @MaxLength(120) city?: string;
+  @IsOptional() @IsString() @MaxLength(200) product?: string;
+  @IsOptional() @IsString() @MaxLength(80) quantity?: string;
   @IsOptional() @IsString() website?: string; // honeypot
 }
 
@@ -35,6 +43,7 @@ export class PublicController {
     @InjectRepository(Leader) private leaders: Repository<Leader>, @InjectRepository(Certification) private certs: Repository<Certification>,
     @InjectRepository(Facility) private facs: Repository<Facility>, @InjectRepository(Milestone) private miles: Repository<Milestone>,
     @InjectRepository(Workspace) private workspaces: Repository<Workspace>,
+    @InjectRepository(ProductCategory) private cats: Repository<ProductCategory>, @InjectRepository(Download) private downloads: Repository<Download>,
     private settings: SettingsService, private notify: NotifyService,
   ) {}
 
@@ -62,19 +71,21 @@ export class PublicController {
     const ws = await this.ws(req);
     const order = { sortOrder: 'ASC', id: 'ASC' } as any;
     const w: any = await this.settings.get('website', ws);
-    const [profile, capabilities, offerings, industries, projects, leaders, certifications, facilities, milestones] = await Promise.all([
+    const [profile, capabilities, offerings, industries, projects, leaders, certifications, facilities, milestones, productCategories, downloads] = await Promise.all([
       this.settings.get('website_profile', ws),
       this.caps.find({ where: { workspaceId: ws, active: true }, order }), this.offers.find({ where: { workspaceId: ws, active: true }, order }),
       this.inds.find({ where: { workspaceId: ws, active: true }, order }), this.projects.find({ where: { workspaceId: ws, published: true }, order: { sortOrder: 'ASC', id: 'DESC' } }),
       this.leaders.find({ where: { workspaceId: ws, active: true }, order }), this.certs.find({ where: { workspaceId: ws, published: true }, order }),
       this.facs.find({ where: { workspaceId: ws, active: true }, order }), this.miles.find({ where: { workspaceId: ws, active: true }, order }),
+      this.cats.find({ where: { workspaceId: ws, active: true }, order }), this.downloads.find({ where: { workspaceId: ws, active: true }, order }),
     ]);
     const fix = (u?: string) => this.absFile(u) || '';
     const pics = <T extends Record<string, any>>(rows: T[], ...keys: string[]) => rows.map((r) => { const o: any = { ...r }; for (const k of keys) o[k] = Array.isArray(o[k]) ? o[k].map(fix) : fix(o[k]); return o; });
     return {
       profile: { ...(profile as any), heroImage: fix((profile as any).heroImage) },
-      contact: { email: w.email || '', phone: w.phone || '', address: w.address || '' },
-      capabilities: pics(capabilities, 'image'), offerings: pics(offerings, 'image'), industries: pics(industries, 'image'),
+      contact: { email: w.email || '', phone: w.phone || '', whatsapp: w.whatsapp || '', address: w.address || '' },
+      capabilities: pics(capabilities, 'image'), offerings: pics(offerings, 'image', 'gallery', 'brochure'),
+      productCategories: pics(productCategories, 'image'), downloads: pics(downloads.filter((d) => d.file), 'file', 'cover'), industries: pics(industries, 'image'),
       projects: pics(projects, 'image', 'gallery'), leaders: pics(leaders, 'photo'), certifications: pics(certifications, 'image'),
       facilities: pics(facilities, 'image'), milestones,
     };
@@ -90,7 +101,7 @@ export class PublicController {
       const base = (process.env.PUBLIC_API_URL || '').replace(/\/+$/, '');
       return base ? `${base}${u}` : u;
     };
-    return { companyName: w.companyName || '', legalName: w.legalName || '', logo: abs(w.logo), favicon: abs(w.favicon), email: w.email || '', phone: w.phone || '', address: w.address || '' };
+    return { companyName: w.companyName || '', legalName: w.legalName || '', logo: abs(w.logo), favicon: abs(w.favicon), email: w.email || '', phone: w.phone || '', whatsapp: w.whatsapp || '', address: w.address || '' };
   }
 
   /** Absolute link for an uploaded file, so any site can load it. */
@@ -127,8 +138,13 @@ export class PublicController {
   async enquire(@Body() d: EnquiryDto, @Req() req: any) {
     if (d.website) return { ok: true }; // honeypot: bots fill hidden field
     const ws = await this.ws(req);
-    const e = await this.enq.save(this.enq.create({ name: d.name, email: d.email, phone: d.phone, subject: d.subject, message: d.message, workspaceId: ws }));
-    this.notify.event('enquiry_new', `New enquiry from ${d.name}`, `${d.subject || 'Enquiry'}: ${d.message.slice(0, 300)} (${d.email})`, '/admin/enquiries', ws);
+    const type = d.type || 'GENERAL';
+    const e = await this.enq.save(this.enq.create({
+      name: d.name, email: d.email, phone: d.phone, subject: d.subject, message: d.message, workspaceId: ws,
+      type, company: d.company, city: d.city, product: d.product, quantity: d.quantity,
+    }));
+    const extra = [d.product && `Product: ${d.product}`, d.quantity && `Qty: ${d.quantity}`, d.company && `Company: ${d.company}`, d.city && `City: ${d.city}`, d.phone && `Phone: ${d.phone}`].filter(Boolean).join(' · ');
+    this.notify.event('enquiry_new', `New ${ENQUIRY_LABEL[type]} from ${d.name}`, `${d.subject || 'Enquiry'}: ${d.message.slice(0, 300)} (${d.email})${extra ? `\n${extra}` : ''}`, '/admin/enquiries', ws);
     this.notify.email(d.email, 'We received your enquiry', `<p>Hi ${d.name}, thanks for contacting us. Our team will reply shortly.</p>`);
     return { ok: true, id: e.id };
   }

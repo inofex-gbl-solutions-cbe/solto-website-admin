@@ -56,7 +56,7 @@ export default function CompanyProfile() {
         <Section icon={Target} title="Vision, mission & values" sub="">
           {area('vision', 'Vision', 3)}
           {area('mission', 'Mission', 3)}
-          {list('values', 'Values', 'One per line as  Title | description')}
+          {list('values', 'Values / key differentiators ("Why choose us")', 'One per line as  Title | description')}
           {list('stats', 'Key figures', 'One per line as  Value | label, e.g.  25+ | Years of engineering', 4)}
         </Section>
         <Section icon={ShieldCheck} title="Quality systems" sub="Shown on the Quality page with the published certifications.">

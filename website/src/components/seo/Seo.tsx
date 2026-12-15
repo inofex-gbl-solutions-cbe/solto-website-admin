@@ -3,12 +3,14 @@ import { useLocation } from 'react-router-dom';
 import { SITE } from '../../config/site';
 
 const PAGES: Record<string, [string, string]> = {
-  '': ['Defence, Aerospace & Industrial Engineering', 'Design, precision manufacturing, special purpose machines, jigs & fixtures and automation for defence, aerospace and industrial customers.'],
-  about: ['About Us', 'Company profile, history, vision, mission, leadership and infrastructure.'],
-  capabilities: ['Capabilities', 'Defence and aerospace engineering, manufacturing, automation, jigs & fixtures and special purpose machines.'],
-  'products-services': ['Products & Services', 'Special purpose machines, fixtures, precision components, engineering and manufacturing services.'],
-  industries: ['Industries Served', 'Defence, aerospace, automotive, industrial manufacturing, energy and transportation.'],
-  projects: ['Projects & Case Studies', 'Selected engineering projects and case studies.'],
+  '': ['Construction Products & Equipment', 'Construction products and equipment with technical specifications, bulk supply, dealer network and after-sales service.'],
+  about: ['About Us', 'Company overview, vision, mission and what sets us apart.'],
+  capabilities: ['Capabilities', 'Product range, technical guidance, bulk supply, dealer network and after-sales service.'],
+  products: ['Products & Equipment', 'Product and equipment catalogue with photos, technical specifications, applications and brochures.'],
+  downloads: ['Brochures & Catalogues', 'Download product catalogues, brochures and specification sheets.'],
+  enquiry: ['Enquiry & Quotation', 'Product enquiries, bulk orders, dealer and distributor enquiries and quotation requests.'],
+  industries: ['Applications & Industries', 'Residential, commercial, roads, infrastructure, industrial and government projects.'],
+  projects: ['Projects & References', 'Customer projects and references.'],
   quality: ['Quality & Certifications', 'Quality systems, certifications, facilities and compliance information.'],
   careers: ['Careers', 'Current vacancies. Apply online with your resume.'],
   contact: ['Contact', 'Business enquiries, contact details and location map.'],

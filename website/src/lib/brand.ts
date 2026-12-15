@@ -11,8 +11,8 @@ export function useWebsiteBrand() {
       .then((b) => {
         if (off || !b) return;
         if (b.companyName) SITE.name = b.companyName;
-        if (b.legalName) SITE.legalName = b.legalName;
-        if (b.logo) SITE.logo = b.logo;
+        if (b.legalName || b.companyName) SITE.legalName = b.legalName || b.companyName;
+        SITE.logo = b.logo || '';
         applyContact(b);
         if (b.favicon) {
           document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="shortcut icon"]').forEach((l) => {

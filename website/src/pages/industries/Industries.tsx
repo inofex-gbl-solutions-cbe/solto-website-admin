@@ -6,14 +6,14 @@ export default function Industries() {
   const { c } = useContent();
   return (
     <>
-      <PageHero eyebrow="Industries served" title="Precision engineering for demanding sectors" crumbs={[['Industries']]}
-        text="Our engineering, manufacturing and automation capabilities serve customers where reliability, traceability and confidentiality matter." />
+      <PageHero eyebrow="Applications & industries" title="Built for every kind of project" crumbs={[['Applications']]}
+        text="Our products and equipment work on homes, commercial buildings, roads, bridges and industrial projects." />
       <section className="py-24 sm:py-28">
         <Wrap>
           {!c ? <Skeleton rows={6} /> : (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {c.industries.map((x, i) => (
-                <div key={x.id} data-reveal style={{ '--d': `${(i % 3) * 70}ms` } as React.CSSProperties} className="group overflow-hidden rounded-3xl border border-hair transition hover:shadow-[0_30px_60px_-40px_rgba(10,18,32,.5)]">
+                <div key={x.id} data-reveal style={{ '--d': `${(i % 3) * 70}ms` } as React.CSSProperties} className="group overflow-hidden rounded-3xl border border-hair transition hover:shadow-[0_30px_60px_-40px_rgba(22,24,28,.5)]">
                   <div className="relative aspect-[16/10] overflow-hidden bg-navy">
                     {x.image ? <img src={x.image} alt={x.name} className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105" /> : <div className="bg-grid glow-red h-full w-full" />}
                     <span className="absolute left-6 top-6 grid h-12 w-12 place-items-center rounded-xl bg-white text-ink shadow-lg"><Icon name={x.icon} /></span>
