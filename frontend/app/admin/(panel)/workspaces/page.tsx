@@ -16,6 +16,14 @@ export default function Workspaces() {
   const [err, setErr] = useState('');
   const load = () => adminApi('/admin/workspaces').then(setRows).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
+  // "Create workspace" in the sidebar switcher lands here with ?new=1
+  useEffect(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('new') === '1' && can('workspaces', 'create')) {
+      setForm({ key: '', name: '', websiteUrl: '', sortOrder: 1, active: true });
+      window.history.replaceState(null, '', '/admin/workspaces');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   async function save(e: React.FormEvent) {
     e.preventDefault(); setErr('');
     try {

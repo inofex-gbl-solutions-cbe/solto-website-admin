@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  Bell, BriefcaseBusiness, Database, Globe, LayoutTemplate, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
+  Bell, BellRing, BriefcaseBusiness, Building2, Database, Globe, History, KeyRound, LayoutGrid, LayoutTemplate, Palette, PanelsTopLeft, ShieldCheck, UserRound, Users, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { adminApi, getToken, getWs, img, setToken, setWs } from '@/lib/api';
 import WorkspaceSwitcher, { type WorkspaceRow } from './WorkspaceSwitcher';
@@ -21,7 +21,6 @@ type NavEntry = { label: string; icon: any; href?: string; module?: string; chil
 const NAV: NavEntry[] = [
   { label: 'Dashboard', icon: LayoutDashboard, href: '/admin', module: 'dashboard' },
   { label: 'Company website', icon: Globe, section: 'Website', children: [
-    { href: '/admin/settings/website', label: 'Website branding', module: 'settings' },
     { href: '/admin/site-banners', label: 'Website banners', module: 'banners' },
   ] },
   { label: 'Website content', icon: LayoutTemplate, children: [
@@ -48,20 +47,36 @@ const NAV: NavEntry[] = [
   ] },
   { label: 'Communication', icon: Mail, children: [
     { href: '/admin/enquiries', label: 'Enquiries', module: 'enquiries' },
-    { href: '/admin/notifications', label: 'Notifications', module: 'notifications' },
-  ] },
-  { label: 'Settings', icon: Settings, section: 'System', children: [
-    { href: '/admin/settings/admin', label: 'Admin branding', module: 'settings' },
-    { href: '/admin/users', label: 'Users', module: 'users' },
-    { href: '/admin/roles', label: 'Roles & access', module: 'roles' },
-    { href: '/admin/workspaces', label: 'Workspaces', module: 'workspaces' },
-    { href: '/admin/activity', label: 'Activity log', module: 'users' },
   ] },
 ];
 
-const TITLES: Record<string, string> = Object.fromEntries(
-  NAV.flatMap((e) => (e.children ? e.children.map((c) => [c.href, c.label]) : e.href ? [[e.href, e.label]] : [])),
-);
+/** Settings has its own section list (like a settings app): shown beside every settings page. */
+export type SettingsLink = { href?: string; event?: string; label: string; icon: any; module?: string };
+export const SETTINGS_NAV: { section?: string; items: SettingsLink[] }[] = [
+  { items: [{ href: '/admin/settings', label: 'Overview', icon: LayoutGrid }] },
+  { section: 'Account', items: [
+    { event: 'open-profile', label: 'Your profile', icon: UserRound },
+    { event: 'open-password', label: 'Login & security', icon: ShieldCheck },
+  ] },
+  { section: 'Workspace', items: [
+    { href: '/admin/settings/website', label: 'Website branding', icon: Palette, module: 'settings' },
+    { href: '/admin/notifications', label: 'Notifications', icon: BellRing, module: 'notifications' },
+    { href: '/admin/workspaces', label: 'Workspaces', icon: Building2, module: 'workspaces' },
+  ] },
+  { section: 'Admin', items: [
+    { href: '/admin/settings/admin', label: 'Admin branding', icon: PanelsTopLeft, module: 'settings' },
+    { href: '/admin/users', label: 'Users', icon: Users, module: 'users' },
+    { href: '/admin/roles', label: 'Roles & access', icon: KeyRound, module: 'roles' },
+    { href: '/admin/activity', label: 'Audit log', icon: History, module: 'users' },
+  ] },
+];
+const SETTINGS_PATHS = SETTINGS_NAV.flatMap((g) => g.items.map((i) => i.href)).filter(Boolean) as string[];
+const SETTINGS_TITLES: Record<string, string> = { ...Object.fromEntries(SETTINGS_NAV.flatMap((g) => g.items.filter((i) => i.href).map((i) => [i.href!, i.label]))), '/admin/settings': 'Settings' };
+
+const TITLES: Record<string, string> = {
+  ...Object.fromEntries(NAV.flatMap((e) => (e.children ? e.children.map((c) => [c.href, c.label]) : e.href ? [[e.href, e.label]] : []))),
+  ...SETTINGS_TITLES,
+};
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<any>(null);
@@ -142,10 +157,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   if (!ready || !user) return <Loader bare label="Loading your workspace" logo={brand.logo ? img(brand.logo) : undefined} />;
 
   const active = (h: string) => (h === '/admin' ? path === '/admin' : path === h || path.startsWith(h + '/'));
+  const inSettings = SETTINGS_PATHS.some((h) => (h === '/admin/settings' ? path === h : path === h || path.startsWith(h + '/')));
+  const settingsOn = (h: string) => (h === '/admin/settings' ? path === h : path === h || path.startsWith(h + '/'));
 
   const sidebar = (
     <aside className="admin-side flex h-full w-64 flex-col border-r border-black/[0.06]">
       <Link href="/admin" title="Go to dashboard" className="flex h-16 items-center px-5 transition hover:opacity-80 focus-visible:outline-none"><Brand /></Link>
+      {spaces.length > 0 && <div className="mb-2 mt-1"><WorkspaceSwitcher spaces={spaces} ws={ws} unreadByWs={bell.unreadByWs || {}} onSwitch={(id) => switchWs(id)} canCreate={can('workspaces', 'create')} /></div>}
       <nav className="mt-2 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4 [scrollbar-width:thin]">
         {NAV.map((e) => {
           const kids = e.children ? e.children.filter((k) => can(k.module)) : [];
@@ -190,6 +208,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+      <div className="border-t border-black/[0.06] px-3 py-2">
+        <Link href="/admin/settings" className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition ${inSettings ? 'nav-active font-semibold' : 'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900'}`}>
+          <Settings size={18} strokeWidth={1.7} className={inSettings ? 'text-[#b3201a]' : 'text-slate-500 group-hover:text-slate-700'} />Settings
+        </Link>
+      </div>
       <ProfileMenu user={user} onUser={setUser} onLogout={() => { setToken('admin', null); router.replace('/admin/login'); }} />
     </aside>
   );
@@ -200,6 +223,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <Link href="/admin" title="Go to dashboard" className="grid h-16 w-full place-items-center">
         {brand.logo ? <img src={img(brand.logo)} alt={siteName} className="h-12 w-12 object-contain" /> : <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-base font-bold text-brand">{(siteName || 'C')[0]}</span>}
       </Link>
+      {spaces.length > 0 && <div className="mb-1"><WorkspaceSwitcher compact spaces={spaces} ws={ws} unreadByWs={bell.unreadByWs || {}} onSwitch={(id) => switchWs(id)} canCreate={can('workspaces', 'create')} /></div>}
       <nav className="mt-3 flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto px-2 pb-4">
         {NAV.map((e) => {
           const kids = e.children ? e.children.filter((k) => can(k.module)) : [];
@@ -231,7 +255,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <NotificationDrawer open={showBell} onClose={() => setShowBell(false)} items={bell.items} unreadAtOpen={unreadAtOpen}
           spaces={spaces} ws={ws} allWs={allWs} onAllWs={toggleAllWs} unreadByWs={bell.unreadByWs || {}}
           onOpen={(n) => { setShowBell(false); switchWs(n.workspaceId || ws, n.link || '/admin'); }} />
-        <div className={`hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out lg:block ${collapsed ? 'w-20' : 'w-64'}`}>{collapsed ? rail : sidebar}</div>
+        <div className={`relative z-30 hidden shrink-0 transition-[width] duration-300 ease-in-out lg:block ${collapsed ? 'w-20 overflow-visible' : 'w-64 overflow-hidden'}`}>{collapsed ? rail : sidebar}</div>
         {open && <div className="fixed inset-0 z-40 lg:hidden"><div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} /><div className="absolute inset-y-0 left-0">{sidebar}</div></div>}
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-16 items-center justify-between border-b border-slate-900/[0.06] bg-white/85 px-4 backdrop-blur-md lg:px-8">
@@ -240,7 +264,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <button type="button" onClick={toggleMenu} aria-label={collapsed ? 'Open menu' : 'Close menu'} title={collapsed ? 'Open menu' : 'Close menu'}
                 className="hidden h-9 w-9 place-items-center rounded-lg text-neutral-600 transition hover:bg-black/5 hover:text-ink lg:grid">{collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}</button>
               <h1 className="text-[17px] font-semibold tracking-tight text-slate-900">{title}</h1>
-              {spaces.length > 0 && <WorkspaceSwitcher spaces={spaces} ws={ws} unreadByWs={bell.unreadByWs || {}} onSwitch={(id) => switchWs(id)} />}
             </div>
             <div className="relative flex items-center gap-3">
               <Link href="/" target="_blank" className="btn-outline btn-sm hidden sm:inline-flex">View website</Link>
@@ -253,7 +276,33 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
           {/* keyed by workspace: switching website reloads the page's data for that website */}
-          <main key={ws} className="relative flex-1 overflow-y-auto admin-bg p-4 lg:px-8 lg:py-7">{children}</main>
+          {inSettings ? (
+            <div key={ws} className="flex min-h-0 flex-1">
+              {/* settings section list */}
+              <aside className="hidden w-60 shrink-0 overflow-y-auto border-r border-slate-900/[0.06] bg-white px-3 py-6 md:block">
+                <div className="mb-3 flex items-center gap-2 px-3 text-[15px] font-semibold text-slate-900"><Settings size={17} className="text-slate-500" /> Settings</div>
+                {SETTINGS_NAV.map((g, gi) => {
+                  const items = g.items.filter((i) => !i.module || can(i.module));
+                  if (!items.length) return null;
+                  return (
+                    <div key={gi} className={g.section ? 'mt-5' : ''}>
+                      {g.section && <div className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">{g.section}</div>}
+                      {items.map((i) => {
+                        const on = !!i.href && settingsOn(i.href);
+                        const cls = `flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13.5px] transition ${on ? 'nav-active font-semibold' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'}`;
+                        const inner = <><i.icon size={16} strokeWidth={1.7} className={on ? 'text-[#b3201a]' : 'text-slate-400'} />{i.label}</>;
+                        return i.href ? <Link key={i.label} href={i.href} className={cls}>{inner}</Link>
+                          : <button key={i.label} type="button" className={cls} onClick={() => window.dispatchEvent(new Event(i.event!))}>{inner}</button>;
+                      })}
+                    </div>
+                  );
+                })}
+              </aside>
+              <main className="relative min-w-0 flex-1 overflow-y-auto admin-bg p-4 lg:px-8 lg:py-7">{children}</main>
+            </div>
+          ) : (
+            <main key={ws} className="relative flex-1 overflow-y-auto admin-bg p-4 lg:px-8 lg:py-7">{children}</main>
+          )}
         </div>
       </div>
       </PageTitleCtx.Provider>

@@ -24,6 +24,12 @@ export default function ProfileMenu({ user, onUser, onLogout }: { user: any; onU
     const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h);
   }, []);
+  // Settings > Your profile / Login & security open these same forms
+  useEffect(() => {
+    const prof = () => setModal('profile'), pass = () => setModal('password');
+    window.addEventListener('open-profile', prof); window.addEventListener('open-password', pass);
+    return () => { window.removeEventListener('open-profile', prof); window.removeEventListener('open-password', pass); };
+  }, []);
 
   return (
     <div className="relative border-t border-black/[0.06] p-3" ref={ref}>

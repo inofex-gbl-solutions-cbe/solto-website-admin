@@ -1,3 +1,66 @@
-import { redirect } from 'next/navigation';
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { BellRing, Building2, ChevronRight, History, KeyRound, Palette, PanelsTopLeft, ShieldCheck, Users } from 'lucide-react';
+import { adminApi, getWs, img } from '@/lib/api';
+import { useAdmin, useCan } from '@/components/admin/kit';
 
-export default function SettingsIndex() { redirect('/admin/settings/website'); }
+/** Settings overview: who you are, then a card for each settings area with a one-line summary. */
+export default function SettingsOverview() {
+  const { user } = useAdmin();
+  const can = useCan();
+  const [s, setS] = useState<any>({});
+  useEffect(() => {
+    const get = (k: string, p: Promise<any>) => p.then((v) => setS((x: any) => ({ ...x, [k]: v }))).catch(() => {});
+    get('spaces', adminApi('/admin/workspaces/mine'));
+    if (can('settings')) get('settings', adminApi('/admin/settings'));
+    if (can('users')) get('users', adminApi('/admin/users'));
+    if (can('roles')) get('roles', adminApi('/admin/roles'));
+    if (can('notifications')) get('nset', adminApi('/admin/notification-settings'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!user) return null;
+  const ws = (s.spaces?.items || []).find((w: any) => w.id === (getWs() || s.spaces?.current));
+  const site = s.settings?.website || {}, adm = s.settings?.admin || {};
+  const channels = (s.nset || []).reduce((a: Set<string>, n: any) => { ['inApp', 'email', 'whatsapp', 'push'].forEach((k) => n[k] && a.add(k)); return a; }, new Set<string>());
+  const chName: Record<string, string> = { inApp: 'Bell', email: 'Email', whatsapp: 'WhatsApp', push: 'App push' };
+  const initials = String(user.name || '?').split(/\s+/).slice(0, 2).map((w: string) => w[0]?.toUpperCase()).join('');
+
+  const cards = [
+    can('settings') && { href: '/admin/settings/website', icon: Palette, title: 'Website branding', sub: [ws?.name, site.companyName || 'Name not set'].filter(Boolean).join(' · ') },
+    can('notifications') && { href: '/admin/notifications', icon: BellRing, title: 'Notifications', sub: channels.size ? [...channels].map((c) => chName[c]).join(' · ') : 'All channels off' },
+    can('workspaces') && { href: '/admin/workspaces', icon: Building2, title: 'Workspaces', sub: `${s.spaces?.items?.length ?? '-'} websites` },
+    can('settings') && { href: '/admin/settings/admin', icon: PanelsTopLeft, title: 'Admin branding', sub: adm.companyName || 'Uses the website branding' },
+    can('users') && { href: '/admin/users', icon: Users, title: 'Users', sub: s.users ? `${s.users.length} users · ${s.users.filter((u: any) => u.active).length} active` : '-' },
+    can('roles') && { href: '/admin/roles', icon: KeyRound, title: 'Roles & access', sub: s.roles ? `${s.roles.length} roles` : '-' },
+    can('users') && { href: '/admin/activity', icon: History, title: 'Audit log', sub: 'Who changed what, and when' },
+  ].filter(Boolean) as { href: string; icon: any; title: string; sub: string }[];
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <h2 className="text-[26px] font-semibold tracking-tight text-slate-900">Settings</h2>
+      <p className="mt-1 max-w-xl text-[15px] text-slate-500">Everything in one place: your account and your workspace. Pick a section to manage it.</p>
+
+      <div className="card mt-7 flex items-center gap-4 p-5">
+        {user.photo ? <img src={img(user.photo)} alt="" className="h-12 w-12 rounded-full object-cover" />
+          : <span className="grid h-12 w-12 place-items-center rounded-full bg-slate-900 text-[15px] font-semibold text-white">{initials}</span>}
+        <div className="min-w-0 flex-1"><div className="font-semibold text-slate-900">{user.name}</div><div className="truncate text-sm text-slate-500">{user.email}</div></div>
+        <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">{user.role?.name || 'No role'}</span>
+        <div className="hidden gap-2 sm:flex">
+          <button className="btn-outline btn-sm" onClick={() => window.dispatchEvent(new Event('open-profile'))}>Edit profile</button>
+          <button className="btn-outline btn-sm" onClick={() => window.dispatchEvent(new Event('open-password'))}><ShieldCheck size={13} /> Password</button>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {cards.map((c) => (
+          <Link key={c.href} href={c.href} className="card group flex items-start gap-3.5 p-5 transition hover:border-slate-300 hover:shadow-[0_8px_24px_-16px_rgba(15,23,42,.35)]">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><c.icon size={18} strokeWidth={1.8} /></span>
+            <div className="min-w-0 flex-1"><div className="text-[14.5px] font-semibold text-slate-900">{c.title}</div><div className="mt-0.5 line-clamp-2 text-[12.5px] text-slate-500">{c.sub}</div></div>
+            <ChevronRight size={17} className="mt-0.5 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500" />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
