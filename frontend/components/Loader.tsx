@@ -7,6 +7,8 @@ const CSS = `
 @keyframes ld-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ld-dot { 0%, 80%, 100% { opacity: .2; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @keyframes ld-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+@keyframes ld-breathe { 0%, 100% { transform: scale(1); opacity: .55; } 50% { transform: scale(1.12); opacity: .95; } }
+@keyframes ld-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .ld * { animation-duration: 3s !important; } }
 `;
 
@@ -35,7 +37,7 @@ const Dots = () => (
  * Loading indicator. Default: full-screen dimmed overlay with a popping card (used while the admin signs in / loads).
  * inline: a compact spinner row for tables and panels.
  */
-export default function Loader({ label = 'Loading', inline, logo, bare, panel }: { label?: string; inline?: boolean; logo?: string; bare?: boolean; panel?: boolean }) {
+export default function Loader({ label = 'Loading', inline, logo, bare, panel, name, accent = '#d8261b' }: { label?: string; inline?: boolean; logo?: string; bare?: boolean; panel?: boolean; name?: string; accent?: string }) {
   if (panel) {
     // light blur laid over the page area only, so the admin menu stays visible and usable
     return (
@@ -49,12 +51,31 @@ export default function Loader({ label = 'Loading', inline, logo, bare, panel }:
     );
   }
   if (bare) {
+    // Full-screen splash while the admin opens: the workspace's logo on a soft colour mesh in its accent colour.
+    const mix = (p: number) => `color-mix(in oklab, ${accent} ${p}%, transparent)`;
     return (
-      <div className="ld fixed inset-0 z-[90] grid place-items-center bg-white/40 backdrop-blur-md" style={{ animation: 'ld-fade .2s ease-out' }} role="status" aria-live="polite">
+      <div className="ld fixed inset-0 z-[90] grid place-items-center overflow-hidden bg-[#f7f7f8]" style={{ animation: 'ld-fade .2s ease-out' }} role="status" aria-live="polite">
         <style>{CSS}</style>
-        <div className="flex flex-col items-center gap-4" style={{ animation: 'ld-pop .35s cubic-bezier(.2,.9,.3,1.2)' }}>
-          <Mark size={104} logo={logo} />
-          <div className="flex items-center text-sm font-semibold text-ink">{label}<Dots /></div>
+        <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(700px 480px at 100% 0%, ${mix(16)}, transparent 70%), radial-gradient(640px 520px at 0% 10%, rgb(56 189 248 / .12), transparent 70%), radial-gradient(680px 520px at 10% 100%, rgb(167 139 250 / .13), transparent 70%), radial-gradient(600px 480px at 95% 95%, rgb(251 191 36 / .11), transparent 70%)` }} />
+        <div className="relative flex flex-col items-center" style={{ animation: 'ld-pop .45s cubic-bezier(.2,.9,.3,1.15)' }}>
+          <div className="relative grid h-36 w-36 place-items-center" style={{ animation: 'ld-float 3s ease-in-out infinite' }}>
+            {/* soft glow + a thin spinning arc in the accent colour */}
+            <span aria-hidden className="absolute inset-0 rounded-[36px] blur-2xl" style={{ background: mix(28), animation: 'ld-breathe 2.4s ease-in-out infinite' }} />
+            <svg viewBox="0 0 144 144" aria-hidden className="absolute -inset-3 h-[calc(100%+24px)] w-[calc(100%+24px)]" style={{ animation: 'ld-spin 1.6s linear infinite' }}>
+              <rect x="4" y="4" width="136" height="136" rx="40" fill="none" stroke={mix(14)} strokeWidth="2.5" />
+              <rect x="4" y="4" width="136" height="136" rx="40" fill="none" stroke={accent} strokeWidth="2.5" strokeLinecap="round" strokeDasharray="70 470" />
+            </svg>
+            <span className="relative grid h-full w-full place-items-center rounded-[32px] border border-white/80 bg-white/90 shadow-[0_20px_50px_-20px_rgba(15,23,42,.35)] backdrop-blur">
+              {logo
+                ? <img src={logo} alt="" className="max-h-[62%] max-w-[72%] object-contain" />
+                : <span className="text-4xl font-bold" style={{ color: accent }}>{(name || 'A').trim()[0]?.toUpperCase()}</span>}
+            </span>
+          </div>
+          {name && <div className="mt-8 max-w-[80vw] truncate text-center text-[17px] font-semibold tracking-tight text-slate-900">{name}</div>}
+          <div className={`${name ? 'mt-1' : 'mt-8'} flex items-center text-[13px] text-slate-500`}>{label}<Dots /></div>
+          <div className="mt-5 h-1 w-44 overflow-hidden rounded-full" style={{ background: mix(14) }}>
+            <div className="h-full w-1/3 rounded-full" style={{ background: accent, animation: 'ld-bar 1.3s ease-in-out infinite' }} />
+          </div>
         </div>
       </div>
     );

@@ -109,6 +109,19 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     ? { companyName: curWs.adminName || curWs.brandName || curWs.name, logo: curWs.adminLogo || curWs.brandLogo || '' }
     : adminBrand;
   const siteName = brand.companyName || '';
+  // Remember this workspace's name and logo for the loading screen on the next visit.
+  const [splash, setSplash] = useState<{ name: string; logo: string } | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const [splashAccent, setSplashAccent] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    setMounted(true);
+    try { setSplash(JSON.parse(localStorage.getItem(`admin-splash:${getWs()}`) || 'null')); } catch { /* storage unavailable */ }
+    setSplashAccent(accentOf(readAppearance(getWs()).accent).color);
+  }, []);
+  useEffect(() => {
+    if (!curWs) return;
+    try { localStorage.setItem(`admin-splash:${curWs.id}`, JSON.stringify({ name: siteName, logo: brand.logo || '' })); } catch { /* storage unavailable */ }
+  }, [curWs, siteName, brand.logo]);
   const favicon = curWs ? curWs.adminFavicon || curWs.brandFavicon || curWs.adminLogo || curWs.brandLogo || '' : '';
   useEffect(() => {
     const links = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]');
@@ -210,7 +223,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const title = TITLES[path] || Object.entries(TITLES).filter(([h]) => h !== '/admin' && path.startsWith(h)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || 'Admin';
   useEffect(() => { document.title = `${title} | ${siteName || 'Admin'}`; }, [title, siteName]);
 
-  if (!ready || !user) return <Loader bare label="Loading your workspace" logo={brand.logo ? img(brand.logo) : undefined} />;
+  if (!ready || !user) {
+    // Until the workspaces load, show the last-opened workspace's logo (remembered below), not the server's default admin logo.
+    const look = splash || (mounted ? { name: adminBrand.companyName || '', logo: adminBrand.logo || '' } : null);
+    return <Loader bare label="Loading your workspace" name={look?.name} logo={look?.logo ? img(look.logo) : undefined} accent={splashAccent} />;
+  }
 
   const active = (h: string) => (h === '/admin' ? path === '/admin' : path === h || path.startsWith(h + '/'));
   const inSettings = SETTINGS_PATHS.some((h) => (h === '/admin/settings' ? path === h : path === h || path.startsWith(h + '/')));
