@@ -13,7 +13,7 @@ const MODES: { key: Mode; label: string; icon: any }[] = [
 ];
 
 const ActivePill = () => (
-  <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-0.5 text-[12px] font-medium text-brand-dark"><Check size={12} strokeWidth={2.5} /> Active</span>
+  <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[11.5px] font-medium text-brand-dark"><Check size={12} strokeWidth={2.5} /> Active</span>
 );
 
 /** Appearance of this workspace's admin. Each workspace (website) keeps its own mode and accent colour. */
@@ -46,35 +46,35 @@ export default function AppearanceSettings() {
         </div>
       )}
 
-      <h3 className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-slate-900"><Sun size={16} className="text-slate-500" /> Mode</h3>
+      <h3 className="mb-3 flex items-center gap-2 text-[14px] font-semibold text-slate-900"><Sun size={16} className="text-slate-500" /> Mode</h3>
       <div className="grid gap-4 sm:grid-cols-3">
         {MODES.map((m) => {
           const on = a.mode === m.key;
           return (
             <button key={m.key} type="button" aria-pressed={on} onClick={() => set({ mode: m.key })}
               className={`flex items-center gap-3.5 rounded-2xl border bg-white p-4 text-left transition ${ring(on)}`}>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-700"><m.icon size={19} strokeWidth={1.8} /></span>
-              <span className="flex-1 text-[15px] font-medium text-slate-900">{m.label}</span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-700"><m.icon size={19} strokeWidth={1.8} /></span>
+              <span className="flex-1 text-[14px] font-medium text-slate-900">{m.label}</span>
               {on && <ActivePill />}
             </button>
           );
         })}
       </div>
 
-      <h3 className="mb-3 mt-9 flex items-center gap-2 text-[15px] font-semibold text-slate-900"><Palette size={16} className="text-slate-500" /> Accent colour</h3>
+      <h3 className="mb-3 mt-9 flex items-center gap-2 text-[14px] font-semibold text-slate-900"><Palette size={16} className="text-slate-500" /> Accent colour</h3>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ACCENTS.map((c) => {
           const on = a.accent === c.key;
           return (
             <button key={c.key} type="button" aria-pressed={on} onClick={() => set({ accent: c.key })}
-              className={`flex flex-col rounded-2xl border bg-white p-5 text-left transition ${ring(on)}`} style={on ? { borderColor: c.color } : undefined}>
+              className={`flex flex-col rounded-2xl border bg-white p-4 text-left transition ${ring(on)}`} style={on ? { borderColor: c.color } : undefined}>
               <div className="flex items-start justify-between">
-                <span className="h-12 w-12 rounded-full shadow-[inset_0_-2px_0_rgba(0,0,0,.12)]" style={{ background: c.color }} />
+                <span className="h-10 w-10 rounded-full shadow-[inset_0_-2px_0_rgba(0,0,0,.12)]" style={{ background: c.color }} />
                 {on && <ActivePill />}
               </div>
-              <div className="mt-4 text-[16px] font-semibold text-slate-900">{c.name}</div>
-              <p className="mt-1 min-h-[40px] text-[13.5px] leading-snug text-slate-500">{c.desc}</p>
-              <div className="mt-4 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="mt-3 text-[14.5px] font-semibold text-slate-900">{c.name}</div>
+              <p className="mt-1 min-h-[34px] text-[12.5px] leading-snug text-slate-500">{c.desc}</p>
+              <div className="mt-3 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                 <span className="w-[86%]" style={{ background: c.color }} />
                 <span className="w-[5%]" style={{ background: c.dark }} />
               </div>
