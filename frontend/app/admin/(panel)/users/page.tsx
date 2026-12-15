@@ -4,8 +4,42 @@ import { AlertTriangle, Check, Copy, KeyRound, Plus, Users as UsersIcon, Wand2 }
 import PasswordInput from '@/components/PasswordInput';
 import { askConfirm } from '@/lib/confirm';
 import { adminApi, dt } from '@/lib/api';
-import { GoogleLogo } from '@/components/admin/ChannelLogo';
+import { ChannelLogo, GoogleLogo } from '@/components/admin/ChannelLogo';
 import { Empty, ErrorNote, Loading, Modal, PageHeader, Pill, RowAction, RowActions, SearchBox, Table, Toggle, useAdmin, useCan, L } from '@/components/admin/kit';
+
+/** Ready-to-send sign-in details for a user. The password is only known right after it was set in this browser tab. */
+function credText(u: { name?: string; email: string }, password?: string) {
+  const login = typeof window !== 'undefined' ? `${window.location.origin}/admin/login` : '/admin/login';
+  return [
+    `Hello ${u.name || ''},`.replace(' ,', ','),
+    '',
+    'Your admin account is ready.',
+    `Sign in: ${login}`,
+    `Email: ${u.email}`,
+    password ? `Password: ${password}` : 'Password: the one shared with you earlier (or use "Forgot password" on the sign-in page to set a new one)',
+    '',
+    'Please change your password after you sign in.',
+  ].join('\n');
+}
+const mailLink = (u: { name?: string; email: string }, pw?: string) =>
+  `mailto:${encodeURIComponent(u.email)}?subject=${encodeURIComponent('Your admin account')}&body=${encodeURIComponent(credText(u, pw))}`;
+/** WhatsApp chat with the user's mobile (10-digit Indian numbers get +91); without a mobile, WhatsApp asks whom to send to. */
+const waLink = (u: { name?: string; email: string; mobile?: string }, pw?: string) => {
+  let d = (u.mobile || '').replace(/\D/g, '');
+  if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  if (d.length === 10) d = `91${d}`;
+  return `https://wa.me/${d}?text=${encodeURIComponent(credText(u, pw))}`;
+};
+/** Gmail / WhatsApp logo buttons that open a message with the sign-in details. */
+function ShareCreds({ u, pw, big }: { u: { name?: string; email: string; mobile?: string }; pw?: string; big?: boolean }) {
+  const cls = big ? 'btn-outline btn-sm shrink-0' : 'grid h-8 w-8 place-items-center rounded-lg transition hover:bg-gray-100';
+  return (
+    <>
+      <a href={mailLink(u, pw)} className={cls} title={`Email sign-in details to ${u.email}`} aria-label="Share by email"><ChannelLogo k="email" size={big ? 15 : 17} />{big && ' Email'}</a>
+      <a href={waLink(u, pw)} target="_blank" rel="noreferrer" className={cls} title={u.mobile ? `WhatsApp sign-in details to ${u.mobile}` : 'Share sign-in details on WhatsApp'} aria-label="Share on WhatsApp"><ChannelLogo k="whatsapp" size={big ? 16 : 19} />{big && ' WhatsApp'}</a>
+    </>
+  );
+}
 
 export default function Users() {
   const can = useCan();
@@ -17,6 +51,9 @@ export default function Users() {
   const [err, setErr] = useState('');
   const [note, setNote] = useState('');
   const [copied, setCopied] = useState(false);
+  // passwords set in this tab, so the share buttons can include them (never stored anywhere)
+  const [pwOf, setPwOf] = useState<Record<number, string>>({});
+  const [noteUser, setNoteUser] = useState<any>(null);
   const [g, setG] = useState<any>(null);
   useEffect(() => { adminApi('/admin/users/google-settings').then(setG).catch(() => {}); }, []);
   /** Saves straight away. Turning "existing users only" off needs a default role, so one is picked for you. */
@@ -39,11 +76,17 @@ export default function Users() {
     e.preventDefault(); setErr(''); setNote('');
     try {
       if (form.id) await adminApi(`/admin/users/${form.id}`, { method: 'PUT', body: form });
-      else { await adminApi('/admin/users', { body: { name: form.name, email: form.email, mobile: form.mobile, roleId: form.roleId, active: form.active, password: form.password, workspaceIds: form.workspaceIds || [] } }); setNote(`User created. Sign-in: ${form.email}  |  Password: ${form.password}  (share this with them - no email was sent)`); }
+      else {
+        const r = await adminApi('/admin/users', { body: { name: form.name, email: form.email, mobile: form.mobile, roleId: form.roleId, active: form.active, password: form.password, workspaceIds: form.workspaceIds || [] } });
+        const id = r?.user?.id;
+        if (id) setPwOf((m) => ({ ...m, [id]: form.password }));
+        setNoteUser({ id, name: form.name, email: form.email, mobile: form.mobile, pw: form.password });
+        setNote(`User created. Sign-in: ${form.email}  |  Password: ${form.password}  (share this with them - no email was sent)`);
+      }
       setForm(null); load();
     } catch (x: any) { setErr(x.message); }
   }
-  const act = async (fn: () => Promise<any>, ok?: (r: any) => string) => { try { const r = await fn(); if (ok) setNote(ok(r)); load(); } catch (e: any) { setErr(e.message); } };
+  const act = async (fn: () => Promise<any>, ok?: (r: any) => string) => { try { const r = await fn(); if (ok) { setNoteUser(null); setNote(ok(r)); } load(); } catch (e: any) { setErr(e.message); } };
 
   return (
     <div>
@@ -83,8 +126,9 @@ export default function Users() {
         <div className="mb-4 flex items-start gap-3 rounded-2xl border border-line bg-gray-50 p-3.5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-black text-white"><KeyRound size={16} /></span>
           <div className="min-w-0 flex-1"><div className="text-xs font-semibold uppercase tracking-wide text-neutral-600">Share this with the user</div><div className="mt-0.5 break-all text-sm">{note}</div></div>
-          <button type="button" className="btn-outline btn-sm shrink-0" onClick={() => { navigator.clipboard?.writeText(note.replace(/^[^:]*:\s*/, '')); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? <><Check size={13} /> Copied</> : <><Copy size={13} /> Copy</>}</button>
-          <button type="button" aria-label="Dismiss" className="shrink-0 text-neutral-400 hover:text-black" onClick={() => setNote('')}>&times;</button>
+          {noteUser && <ShareCreds u={noteUser} pw={noteUser.pw} big />}
+          <button type="button" className="btn-outline btn-sm shrink-0" onClick={() => { navigator.clipboard?.writeText(noteUser ? credText(noteUser, noteUser.pw) : note.replace(/^[^:]*:\s*/, '')); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? <><Check size={13} /> Copied</> : <><Copy size={13} /> Copy</>}</button>
+          <button type="button" aria-label="Dismiss" className="shrink-0 text-neutral-400 hover:text-black" onClick={() => { setNote(''); setNoteUser(null); }}>&times;</button>
         </div>
       )}
       <ErrorNote msg={form ? '' : err} />
@@ -99,6 +143,7 @@ export default function Users() {
                 <td className="td"><Toggle checked={u.active} disabled={!can('users', 'edit') || u.id === me.id} onChange={(v) => act(() => adminApi(`/admin/users/${u.id}`, { method: 'PUT', body: { active: v } }))} /></td>
                 <td className="td text-sm text-muted">{u.lastLoginAt ? dt(u.lastLoginAt) : 'Never'}</td>
                 <td className="td"><RowActions>
+                  <ShareCreds u={u} pw={pwOf[u.id]} />
                   {can('users', 'edit') && <RowAction kind="edit" label="Edit user" onClick={() => { setErr(''); setForm({ id: u.id, name: u.name, email: u.email, mobile: u.mobile || '', roleId: u.role?.id, active: u.active, workspaceIds: u.workspaceIds || [] }); }} />}
                   {can('users', 'edit') && <RowAction kind="key" label="Email a password reset link" onClick={() => act(() => adminApi(`/admin/users/${u.id}/reset-password`, { method: 'POST' }), (r) => (r.link ? `Email is not set up on the server, so no email was sent. Password reset link: ${r.link}` : 'Reset link emailed'))} />}
                   {can('users', 'edit') && u.id !== me.id && <RowAction kind="logout" label="Log out of all devices" onClick={() => act(() => adminApi(`/admin/users/${u.id}/logout`, { method: 'POST' }), () => 'User logged out of all devices')} />}
