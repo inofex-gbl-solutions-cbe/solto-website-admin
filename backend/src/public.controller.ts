@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseIntPipe, Post, UploadedFiles, UseInterceptors,
+  BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseIntPipe, Post, Req, UploadedFiles, UseInterceptors,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -9,9 +9,10 @@ import { diskStorage } from 'multer';
 import * as crypto from 'crypto';
 import * as path from 'path';
 import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
-import { Enquiry, JobApplication, JobOpening, SiteBanner } from './entities';
+import { Workspace, Capability, Certification, Enquiry, Facility, Industry, JobApplication, JobOpening, Leader, Milestone, Offering, Project, SiteBanner } from './entities';
 import { PRIVATE_BUCKET, sbEnabled, sbPublicUrl, sbUpload } from './supabase';
 import { NotifyService, SettingsService, STORAGE } from './services';
+import { activeWorkspaces } from './common';
 
 class EnquiryDto {
   @IsString() @MinLength(2) @MaxLength(120) name: string;
@@ -29,8 +30,23 @@ export class PublicController {
     @InjectRepository(SiteBanner) private siteBanners: Repository<SiteBanner>,
     @InjectRepository(JobOpening) private jobs: Repository<JobOpening>, @InjectRepository(JobApplication) private apps: Repository<JobApplication>,
     @InjectRepository(Enquiry) private enq: Repository<Enquiry>,
+    @InjectRepository(Capability) private caps: Repository<Capability>, @InjectRepository(Offering) private offers: Repository<Offering>,
+    @InjectRepository(Industry) private inds: Repository<Industry>, @InjectRepository(Project) private projects: Repository<Project>,
+    @InjectRepository(Leader) private leaders: Repository<Leader>, @InjectRepository(Certification) private certs: Repository<Certification>,
+    @InjectRepository(Facility) private facs: Repository<Facility>, @InjectRepository(Milestone) private miles: Repository<Milestone>,
+    @InjectRepository(Workspace) private workspaces: Repository<Workspace>,
     private settings: SettingsService, private notify: NotifyService,
   ) {}
+
+  /** Which website is calling: its workspace key in the X-Site header (or ?site=). No key = workspace 1, so the
+   *  original website keeps working unchanged. An unknown or inactive key is refused. */
+  private async ws(req: any): Promise<number> {
+    const key = String(req.headers?.['x-site'] || req.query?.site || '').trim().toLowerCase();
+    if (!key) return 1;
+    const w = (await activeWorkspaces(this.workspaces)).find((x) => x.key === key);
+    if (!w) throw new NotFoundException('Unknown website');
+    return w.id;
+  }
 
   /** Branding for the admin panel (login page, menu, tab). Admin values fall back to the company website's. */
   @Get('settings') async site() {
@@ -40,9 +56,33 @@ export class PublicController {
     return { site, admin };
   }
 
+  /** Everything the corporate website shows, in one call: company profile, contact details and every published content list.
+   *  Unpublished projects and certifications (not approved for publication) are never sent. */
+  @Get('content') async content(@Req() req: any) {
+    const ws = await this.ws(req);
+    const order = { sortOrder: 'ASC', id: 'ASC' } as any;
+    const w: any = await this.settings.get('website', ws);
+    const [profile, capabilities, offerings, industries, projects, leaders, certifications, facilities, milestones] = await Promise.all([
+      this.settings.get('website_profile', ws),
+      this.caps.find({ where: { workspaceId: ws, active: true }, order }), this.offers.find({ where: { workspaceId: ws, active: true }, order }),
+      this.inds.find({ where: { workspaceId: ws, active: true }, order }), this.projects.find({ where: { workspaceId: ws, published: true }, order: { sortOrder: 'ASC', id: 'DESC' } }),
+      this.leaders.find({ where: { workspaceId: ws, active: true }, order }), this.certs.find({ where: { workspaceId: ws, published: true }, order }),
+      this.facs.find({ where: { workspaceId: ws, active: true }, order }), this.miles.find({ where: { workspaceId: ws, active: true }, order }),
+    ]);
+    const fix = (u?: string) => this.absFile(u) || '';
+    const pics = <T extends Record<string, any>>(rows: T[], ...keys: string[]) => rows.map((r) => { const o: any = { ...r }; for (const k of keys) o[k] = Array.isArray(o[k]) ? o[k].map(fix) : fix(o[k]); return o; });
+    return {
+      profile: { ...(profile as any), heroImage: fix((profile as any).heroImage) },
+      contact: { email: w.email || '', phone: w.phone || '', address: w.address || '' },
+      capabilities: pics(capabilities, 'image'), offerings: pics(offerings, 'image'), industries: pics(industries, 'image'),
+      projects: pics(projects, 'image', 'gallery'), leaders: pics(leaders, 'photo'), certifications: pics(certifications, 'image'),
+      facilities: pics(facilities, 'image'), milestones,
+    };
+  }
+
   /** Branding for the engineering website (eng-website). Empty values mean "keep the website's built-in default". Links are absolute. */
-  @Get('website-settings') async websiteSettings() {
-    const w = await this.settings.get<any>('website');
+  @Get('website-settings') async websiteSettings(@Req() req: any) {
+    const w = await this.settings.get<any>('website', await this.ws(req));
     const abs = (u?: string) => {
       if (!u || /^https?:\/\//.test(u)) return u || '';
       const rel = u.replace(/^\/files\/uploads\//, '');
@@ -50,7 +90,7 @@ export class PublicController {
       const base = (process.env.PUBLIC_API_URL || '').replace(/\/+$/, '');
       return base ? `${base}${u}` : u;
     };
-    return { companyName: w.companyName || '', legalName: w.legalName || '', logo: abs(w.logo), favicon: abs(w.favicon) };
+    return { companyName: w.companyName || '', legalName: w.legalName || '', logo: abs(w.logo), favicon: abs(w.favicon), email: w.email || '', phone: w.phone || '', address: w.address || '' };
   }
 
   /** Absolute link for an uploaded file, so any site can load it. */
@@ -63,17 +103,18 @@ export class PublicController {
   }
 
   /** The engineering website's default video hero (null links = use the website's built-in video). */
-  @Get('site-hero') async siteHero() {
-    const h: any = await this.settings.get('website_hero');
+  @Get('site-hero') async siteHero(@Req() req: any) {
+    const h: any = await this.settings.get('website_hero', await this.ws(req));
     return { useDefaultVideo: !!h?.useDefaultVideo, video: this.absFile(h?.video), mobileVideo: this.absFile(h?.mobileVideo), poster: this.absFile(h?.poster) };
   }
 
   /** Hero slides for the engineering website, in the order set in the admin. File links are absolute so any site can load them. */
-  @Get('site-banners') async siteBannerList() {
+  @Get('site-banners') async siteBannerList(@Req() req: any) {
+    const ws = await this.ws(req);
     const abs = (u?: string | null) => this.absFile(u);
     // Switched to the built-in video in the admin: send no slides, so the website plays its default video hero.
-    if ((await this.settings.get<any>('website_hero'))?.useDefaultVideo) return [];
-    const rows = await this.siteBanners.find({ where: { active: true }, order: { sortOrder: 'ASC', id: 'ASC' } });
+    if ((await this.settings.get<any>('website_hero', ws))?.useDefaultVideo) return [];
+    const rows = await this.siteBanners.find({ where: { workspaceId: ws, active: true }, order: { sortOrder: 'ASC', id: 'ASC' } });
     return rows.map((r) => ({
       id: r.id, mediaType: r.mediaType === 'video' ? 'video' : 'image', media: abs(r.media), mobileMedia: abs(r.mobileMedia), poster: abs(r.poster),
       heading: r.heading, subHeading: r.subHeading, buttonText: r.buttonText, buttonLink: r.buttonLink,
@@ -83,22 +124,24 @@ export class PublicController {
   // --- forms
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('enquiries')
-  async enquire(@Body() d: EnquiryDto) {
+  async enquire(@Body() d: EnquiryDto, @Req() req: any) {
     if (d.website) return { ok: true }; // honeypot: bots fill hidden field
-    const e = await this.enq.save(this.enq.create({ name: d.name, email: d.email, phone: d.phone, subject: d.subject, message: d.message }));
-    this.notify.event('enquiry_new', `New enquiry from ${d.name}`, `${d.subject || 'Enquiry'}: ${d.message.slice(0, 300)} (${d.email})`, '/admin/enquiries');
+    const ws = await this.ws(req);
+    const e = await this.enq.save(this.enq.create({ name: d.name, email: d.email, phone: d.phone, subject: d.subject, message: d.message, workspaceId: ws }));
+    this.notify.event('enquiry_new', `New enquiry from ${d.name}`, `${d.subject || 'Enquiry'}: ${d.message.slice(0, 300)} (${d.email})`, '/admin/enquiries', ws);
     this.notify.email(d.email, 'We received your enquiry', `<p>Hi ${d.name}, thanks for contacting us. Our team will reply shortly.</p>`);
     return { ok: true, id: e.id };
   }
 
   @Get('jobs')
-  jobsList() {
-    return this.jobs.find({ where: [{ status: 'PUBLISHED', lastDate: IsNull() }, { status: 'PUBLISHED', lastDate: MoreThanOrEqual(new Date().toISOString().slice(0, 10)) }], order: { id: 'DESC' } })
+  async jobsList(@Req() req: any) {
+    const ws = await this.ws(req);
+    return this.jobs.find({ where: [{ workspaceId: ws, status: 'PUBLISHED', lastDate: IsNull() }, { workspaceId: ws, status: 'PUBLISHED', lastDate: MoreThanOrEqual(new Date().toISOString().slice(0, 10)) }], order: { id: 'DESC' } })
       .then((rows) => rows.map(({ hrEmail, ...j }) => j));
   }
   @Get('jobs/:id')
-  async job(@Param('id', ParseIntPipe) id: number) {
-    const j = await this.jobs.findOne({ where: { id, status: 'PUBLISHED' } });
+  async job(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+    const j = await this.jobs.findOne({ where: { id, status: 'PUBLISHED', workspaceId: await this.ws(req) } });
     if (!j) throw new NotFoundException();
     const { hrEmail, ...rest } = j;
     return rest;
@@ -114,8 +157,8 @@ export class PublicController {
     }),
     fileFilter: (_r, f, cb) => cb(null, /\.(pdf|docx?)$/i.test(f.originalname) && /(pdf|msword|officedocument\.wordprocessingml)/.test(f.mimetype)),
   }))
-  async apply(@Param('id', ParseIntPipe) id: number, @Body() b: any, @UploadedFiles() files: { resume?: Express.Multer.File[]; portfolio?: Express.Multer.File[] }) {
-    const job = await this.jobs.findOne({ where: { id, status: 'PUBLISHED' } });
+  async apply(@Param('id', ParseIntPipe) id: number, @Body() b: any, @Req() req: any, @UploadedFiles() files: { resume?: Express.Multer.File[]; portfolio?: Express.Multer.File[] }) {
+    const job = await this.jobs.findOne({ where: { id, status: 'PUBLISHED', workspaceId: await this.ws(req) } });
     if (!job) throw new NotFoundException('Job is closed');
     const f = files?.resume?.[0];
     const pf = files?.portfolio?.[0];
@@ -131,11 +174,11 @@ export class PublicController {
       if (pf) await sbUpload(PRIVATE_BUCKET(), `resumes/${pf.filename}`, pf.path, pf.mimetype).catch(() => { throw new BadRequestException('Could not store the portfolio, please try again'); });
     }
     const app = await this.apps.save(this.apps.create({
-      job, fullName: String(b.fullName).slice(0, 120), email: b.email, phone, coverNote: b.coverNote?.slice(0, 3000), resumePath: path.join('resumes', f.filename),
+      job, workspaceId: job.workspaceId, fullName: String(b.fullName).slice(0, 120), email: b.email, phone, coverNote: b.coverNote?.slice(0, 3000), resumePath: path.join('resumes', f.filename),
       totalExperience: clip(b.totalExperience, 60), currentCtc: clip(b.currentCtc, 60), expectedCtc: clip(b.expectedCtc, 60), noticePeriod: clip(b.noticePeriod, 60),
       portfolioLink: clip(b.portfolioLink, 500), portfolioPath: pf ? path.join('resumes', pf.filename) : undefined,
     }));
-    this.notify.event('application_new', `New application: ${job.title}`, `${app.fullName} (${app.email}) applied for ${job.title}.`, '/admin/applications');
+    this.notify.event('application_new', `New application: ${job.title}`, `${app.fullName} (${app.email}) applied for ${job.title}.`, '/admin/applications', job.workspaceId);
     const esc = (s: any) => String(s ?? '-').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
     if (job.hrEmail) {
       const rows: [string, any][] = [['Experience', app.totalExperience], ['Current CTC', app.currentCtc], ['Expected CTC', app.expectedCtc], ['Notice period', app.noticePeriod], ['Portfolio link', app.portfolioLink]];

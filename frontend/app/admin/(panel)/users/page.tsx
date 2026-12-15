@@ -29,12 +29,16 @@ export default function Users() {
   const load = () => adminApi(`/admin/users?q=${encodeURIComponent(q)}`).then(setUsers).catch((e) => setErr(e.message));
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [q]);
   useEffect(() => { adminApi('/admin/roles').then(setRoles).catch(() => {}); }, []);
+  // websites (workspaces) the editor can give access to
+  const [spaces, setSpaces] = useState<{ id: number; name: string; websiteUrl?: string }[]>([]);
+  useEffect(() => { adminApi('/admin/workspaces/mine').then((m) => setSpaces(m.items || [])).catch(() => {}); }, []);
+  const wsNames = (ids?: number[]) => (!ids?.length ? 'All workspaces' : spaces.filter((w) => ids.includes(w.id)).map((w) => w.name).join(', ') || '-');
 
   async function save(e: React.FormEvent) {
     e.preventDefault(); setErr(''); setNote('');
     try {
       if (form.id) await adminApi(`/admin/users/${form.id}`, { method: 'PUT', body: form });
-      else { await adminApi('/admin/users', { body: { name: form.name, email: form.email, mobile: form.mobile, roleId: form.roleId, active: form.active, password: form.password } }); setNote(`User created. Sign-in: ${form.email}  |  Password: ${form.password}  (share this with them - no email was sent)`); }
+      else { await adminApi('/admin/users', { body: { name: form.name, email: form.email, mobile: form.mobile, roleId: form.roleId, active: form.active, password: form.password, workspaceIds: form.workspaceIds || [] } }); setNote(`User created. Sign-in: ${form.email}  |  Password: ${form.password}  (share this with them - no email was sent)`); }
       setForm(null); load();
     } catch (x: any) { setErr(x.message); }
   }
@@ -44,7 +48,7 @@ export default function Users() {
     <div>
       <PageHeader title="Users" sub="Staff who can sign in. Each user has a role that decides which modules they can use.">
         <SearchBox value={q} onChange={setQ} placeholder="Search users" />
-        {can('users', 'create') && <button className="btn-primary" onClick={() => { setErr(''); setForm({ name: '', email: '', mobile: '', roleId: roles[0]?.id, active: true, password: '' }); }}><Plus size={16} /> Add User</button>}
+        {can('users', 'create') && <button className="btn-primary" onClick={() => { setErr(''); setForm({ name: '', email: '', mobile: '', roleId: roles[0]?.id, active: true, password: '', workspaceIds: [] }); }}><Plus size={16} /> Add User</button>}
       </PageHeader>
       {g && (
         <div className="mb-4 overflow-hidden rounded-2xl border border-line bg-white">
@@ -85,15 +89,16 @@ export default function Users() {
       <ErrorNote msg={form ? '' : err} />
       <div className="card">
         {!users ? <Loading /> : users.length === 0 ? <Empty /> : (
-          <Table head={['User', 'Role', 'Active', 'Last login', 'Actions']}>
+          <Table head={['User', 'Role', 'Workspaces', 'Active', 'Last login', 'Actions']}>
             {users.map((u) => (
               <tr key={u.id}>
                 <td className="td"><div className="flex items-center gap-3"><div className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft font-semibold text-brand">{u.name[0]}</div><div><div className="font-medium">{u.name}</div><div className="text-xs text-muted">{u.email}</div></div></div></td>
                 <td className="td"><Pill tone="brand">{u.role?.name || 'No role'}</Pill></td>
+                <td className="td text-xs text-slate-500">{u.role?.isSuper ? 'All workspaces' : wsNames(u.workspaceIds)}</td>
                 <td className="td"><Toggle checked={u.active} disabled={!can('users', 'edit') || u.id === me.id} onChange={(v) => act(() => adminApi(`/admin/users/${u.id}`, { method: 'PUT', body: { active: v } }))} /></td>
                 <td className="td text-sm text-muted">{u.lastLoginAt ? dt(u.lastLoginAt) : 'Never'}</td>
                 <td className="td"><RowActions>
-                  {can('users', 'edit') && <RowAction kind="edit" label="Edit user" onClick={() => { setErr(''); setForm({ id: u.id, name: u.name, email: u.email, mobile: u.mobile || '', roleId: u.role?.id, active: u.active }); }} />}
+                  {can('users', 'edit') && <RowAction kind="edit" label="Edit user" onClick={() => { setErr(''); setForm({ id: u.id, name: u.name, email: u.email, mobile: u.mobile || '', roleId: u.role?.id, active: u.active, workspaceIds: u.workspaceIds || [] }); }} />}
                   {can('users', 'edit') && <RowAction kind="key" label="Email a password reset link" onClick={() => act(() => adminApi(`/admin/users/${u.id}/reset-password`, { method: 'POST' }), (r) => (r.link ? `Email is not set up on the server, so no email was sent. Password reset link: ${r.link}` : 'Reset link emailed'))} />}
                   {can('users', 'edit') && u.id !== me.id && <RowAction kind="logout" label="Log out of all devices" onClick={() => act(() => adminApi(`/admin/users/${u.id}/logout`, { method: 'POST' }), () => 'User logged out of all devices')} />}
                   {can('users', 'delete') && u.id !== me.id && <RowAction kind="delete" label="Delete user" onClick={async () => { if (await askConfirm({ title: 'Delete this user?', message: `${u.name} will be removed. Consider switching them off instead if you may need the account again.` })) act(() => adminApi(`/admin/users/${u.id}`, { method: 'DELETE' })); }} />}
@@ -110,6 +115,25 @@ export default function Users() {
             <div><L>Work email *</L><input required type="email" disabled={!!form.id} className="input disabled:bg-gray-50" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
             <div><L>Mobile (for WhatsApp alerts)</L><input className="input" value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} /></div>
             <div><L>Role *</L><select required className="input" value={form.roleId || ''} onChange={(e) => setForm({ ...form, roleId: +e.target.value })}>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
+            {spaces.length > 1 && (
+              <div>
+                <L>Workspace access</L>
+                <div className="space-y-1.5 rounded-xl border border-slate-200 p-2">
+                  {[{ id: 0, name: 'All workspaces', websiteUrl: 'Every website, including ones added later' }, ...spaces].map((w) => {
+                    const ids: number[] = form.workspaceIds || [];
+                    const on = w.id === 0 ? !ids.length : ids.includes(w.id);
+                    const flip = () => setForm({ ...form, workspaceIds: w.id === 0 ? [] : on ? ids.filter((x) => x !== w.id) : [...ids, w.id] });
+                    return (
+                      <label key={w.id} className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition ${on ? 'bg-slate-50' : 'hover:bg-slate-50'}`}>
+                        <input type="checkbox" className="h-4 w-4 accent-slate-900" checked={on} onChange={flip} />
+                        <span className="min-w-0"><span className="block text-sm font-medium text-slate-900">{w.name}</span><span className="block truncate text-xs text-slate-400">{w.websiteUrl || ''}</span></span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className="mt-1 text-xs text-slate-400">Which websites this person can switch to. Super Admins always see every workspace.</p>
+              </div>
+            )}
             <label className="flex items-center gap-3 text-sm"><Toggle checked={form.active} onChange={(v) => setForm({ ...form, active: v })} /> Active</label>
             {!form.id && (
               <div>

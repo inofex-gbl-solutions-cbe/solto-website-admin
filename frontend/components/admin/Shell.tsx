@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  Bell, BriefcaseBusiness, Database, Globe, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
+  Bell, BriefcaseBusiness, Database, Globe, LayoutTemplate, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
-import { adminApi, getToken, img, setToken } from '@/lib/api';
+import { adminApi, getToken, getWs, img, setToken, setWs } from '@/lib/api';
+import WorkspaceSwitcher, { type WorkspaceRow } from './WorkspaceSwitcher';
 import { AdminCtx, PageTitleCtx } from './kit';
 import ProfileMenu, { Avatar } from './ProfileMenu';
 import Loader from '../Loader';
@@ -22,6 +23,17 @@ const NAV: NavEntry[] = [
   { label: 'Company website', icon: Globe, section: 'Website', children: [
     { href: '/admin/settings/website', label: 'Website branding', module: 'settings' },
     { href: '/admin/site-banners', label: 'Website banners', module: 'banners' },
+  ] },
+  { label: 'Website content', icon: LayoutTemplate, children: [
+    { href: '/admin/company-profile', label: 'Company profile', module: 'content' },
+    { href: '/admin/capabilities', label: 'Capabilities', module: 'content' },
+    { href: '/admin/offerings', label: 'Products & services', module: 'content' },
+    { href: '/admin/industries', label: 'Industries', module: 'content' },
+    { href: '/admin/projects', label: 'Projects & case studies', module: 'content' },
+    { href: '/admin/leaders', label: 'Leadership & team', module: 'content' },
+    { href: '/admin/facilities', label: 'Facilities', module: 'content' },
+    { href: '/admin/certifications', label: 'Certifications', module: 'content' },
+    { href: '/admin/milestones', label: 'History milestones', module: 'content' },
   ] },
   { label: 'Careers', icon: BriefcaseBusiness, children: [
     { href: '/admin/careers', label: 'Jobs', module: 'careers' },
@@ -42,6 +54,7 @@ const NAV: NavEntry[] = [
     { href: '/admin/settings/admin', label: 'Admin branding', module: 'settings' },
     { href: '/admin/users', label: 'Users', module: 'users' },
     { href: '/admin/roles', label: 'Roles & access', module: 'roles' },
+    { href: '/admin/workspaces', label: 'Workspaces', module: 'workspaces' },
     { href: '/admin/activity', label: 'Activity log', module: 'users' },
   ] },
 ];
@@ -63,20 +76,39 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   /** From the icon rail: open the full menu with the clicked group already expanded. */
   const openMenuAt = (label: string) => { setCollapsed(false); saveMenu(false); setExpanded(label); };
-  const [bell, setBell] = useState<{ items: any[]; unread: number }>({ items: [], unread: 0 });
+  const [bell, setBell] = useState<{ items: any[]; unread: number; unreadByWs?: Record<string, number> }>({ items: [], unread: 0 });
+  // Workspaces = websites run from this admin. ws is the one being worked on; data on every page belongs to it.
+  const [spaces, setSpaces] = useState<WorkspaceRow[]>([]);
+  const [ws, setWsState] = useState(0);
+  // Bell switch: also show notifications from the other workspaces (without leaving this one).
+  const [allWs, setAllWs] = useState(false);
+  useEffect(() => { try { setAllWs(localStorage.getItem('notif_all_ws') === '1'); } catch { /* storage unavailable */ } }, []);
+  const toggleAllWs = (on: boolean) => { setAllWs(on); try { localStorage.setItem('notif_all_ws', on ? '1' : '0'); } catch { /* storage unavailable */ } };
+  const switchWs = (id: number, go?: string) => {
+    if (id === ws) { if (go) router.push(go); return; }
+    setWs(id); setWsState(id);
+    if (go) router.push(go);
+  };
   const [showBell, setShowBell] = useState(false);
   const [unreadAtOpen, setUnreadAtOpen] = useState(0);
   /** Opens the notification panel and marks everything read on the server (the panel keeps showing what was new). */
   const openBell = () => {
     setUnreadAtOpen(bell.unread); setShowBell(true);
-    if (bell.unread) adminApi('/admin/notifications/read', { method: 'POST' }).then(() => setTimeout(() => setBell((b) => ({ ...b, unread: 0 })), 400)).catch(() => {});
+    if (bell.unread) adminApi('/admin/notifications/read', { method: 'POST', body: { scope: allWs ? 'all' : 'current' } }).then(() => setTimeout(() => setBell((b) => ({ ...b, unread: 0 })), 400)).catch(() => {});
   };
   const path = usePathname();
   const router = useRouter();
 
   useEffect(() => {
     if (!getToken('admin')) { router.replace('/admin/login'); return; }
-    adminApi('/admin/auth/me').then(setUser).catch(() => router.replace('/admin/login')).finally(() => setReady(true));
+    adminApi('/admin/auth/me')
+      .then(async (u) => {
+        const m: { current: number; items: WorkspaceRow[] } = await adminApi('/admin/workspaces/mine').catch(() => ({ current: 0, items: [] }));
+        const keep = m.items.some((w) => w.id === getWs()) ? getWs() : m.current || m.items[0]?.id || 0;
+        if (keep) setWs(keep);
+        setSpaces(m.items); setWsState(keep); setUser(u);
+      })
+      .catch(() => router.replace('/admin/login')).finally(() => setReady(true));
     const out = () => router.replace('/admin/login');
     window.addEventListener('admin-logout', out);
     return () => window.removeEventListener('admin-logout', out);
@@ -88,7 +120,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     if (!user || !can('notifications')) return;
     // Chime when a notification arrives that we had not seen before (never on the first load of the page).
     let lastId: number | null = null;
-    const load = () => adminApi('/admin/notifications').then((b: { items: any[]; unread: number }) => {
+    const load = () => adminApi(`/admin/notifications${allWs ? '?scope=all' : ''}`).then((b: { items: any[]; unread: number }) => {
       const newest = Math.max(0, ...(b.items || []).map((n) => Number(n.id) || 0));
       if (lastId !== null && newest > lastId && (b.items || []).some((n) => !n.read && Number(n.id) > lastId!)) playChime();
       lastId = newest;
@@ -99,7 +131,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     const unlock = unlockChime();
     return () => { clearInterval(t); unlock(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user, allWs, ws]);
 
   useEffect(() => { setOpen(false); setExpanded(null); }, [path]);
 
@@ -196,7 +228,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <div className="admin-theme flex h-screen bg-[#f7f7f8]">
         <Toaster />
         <ConfirmHost />
-        <NotificationDrawer open={showBell} onClose={() => setShowBell(false)} items={bell.items} unreadAtOpen={unreadAtOpen} />
+        <NotificationDrawer open={showBell} onClose={() => setShowBell(false)} items={bell.items} unreadAtOpen={unreadAtOpen}
+          spaces={spaces} ws={ws} allWs={allWs} onAllWs={toggleAllWs} unreadByWs={bell.unreadByWs || {}}
+          onOpen={(n) => { setShowBell(false); switchWs(n.workspaceId || ws, n.link || '/admin'); }} />
         <div className={`hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out lg:block ${collapsed ? 'w-20' : 'w-64'}`}>{collapsed ? rail : sidebar}</div>
         {open && <div className="fixed inset-0 z-40 lg:hidden"><div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} /><div className="absolute inset-y-0 left-0">{sidebar}</div></div>}
         <div className="flex min-w-0 flex-1 flex-col">
@@ -206,6 +240,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <button type="button" onClick={toggleMenu} aria-label={collapsed ? 'Open menu' : 'Close menu'} title={collapsed ? 'Open menu' : 'Close menu'}
                 className="hidden h-9 w-9 place-items-center rounded-lg text-neutral-600 transition hover:bg-black/5 hover:text-ink lg:grid">{collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}</button>
               <h1 className="text-[17px] font-semibold tracking-tight text-slate-900">{title}</h1>
+              {spaces.length > 0 && <WorkspaceSwitcher spaces={spaces} ws={ws} unreadByWs={bell.unreadByWs || {}} onSwitch={(id) => switchWs(id)} />}
             </div>
             <div className="relative flex items-center gap-3">
               <Link href="/" target="_blank" className="btn-outline btn-sm hidden sm:inline-flex">View website</Link>
@@ -217,7 +252,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <Avatar user={user} size={32} />
             </div>
           </header>
-          <main className="relative flex-1 overflow-y-auto admin-bg p-4 lg:px-8 lg:py-7">{children}</main>
+          {/* keyed by workspace: switching website reloads the page's data for that website */}
+          <main key={ws} className="relative flex-1 overflow-y-auto admin-bg p-4 lg:px-8 lg:py-7">{children}</main>
         </div>
       </div>
       </PageTitleCtx.Provider>

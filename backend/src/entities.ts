@@ -9,6 +9,17 @@ abstract class Base {
   @UpdateDateColumn() updatedAt: Date;
 }
 
+// ---------- Workspaces: each one is a separate company website with its own data ----------
+/** A website run from this admin (key is what the website sends as VITE_SITE_KEY). */
+@Entity('workspaces')
+export class Workspace extends Base {
+  @Column({ unique: true }) key: string;
+  @Column() name: string;
+  @Column({ nullable: true }) websiteUrl: string;
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
 // ---------- Access control ----------
 @Entity('roles')
 export class Role extends Base {
@@ -28,6 +39,8 @@ export class User extends Base {
   @Column({ nullable: true, type: 'varchar' }) photo: string;
   @Column({ nullable: true, select: false }) passwordHash: string;
   @ManyToOne(() => Role, { eager: true, nullable: true }) role: Role;
+  /** Workspaces this user may open; empty = all of them. */
+  @Column({ type: 'jsonb', default: [] }) workspaceIds: number[];
   @Column({ default: true }) active: boolean;
   @Column({ nullable: true, type: 'timestamptz' }) lastLoginAt: Date;
   @Column({ default: 0 }) failedAttempts: number;
@@ -52,6 +65,8 @@ export class ActivityLog extends Base {
 /** Hero slides for the engineering website (eng-website): an uploaded image or video, shown in sortOrder. */
 @Entity('site_banners')
 export class SiteBanner extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
   /** image | video */
   @Column({ default: 'image' }) mediaType: string;
   /** Uploaded file (/files/uploads/...) shown on laptops and desktops, and on phones when mobileMedia is empty. */
@@ -113,8 +128,135 @@ export class SalaryRange extends Base {
   @Column({ default: true }) active: boolean;
 }
 
+// ---------- Company website content (module "content"), shown on the corporate website ----------
+/** Capability: defence & aerospace, engineering services, manufacturing, automation, jigs & fixtures, SPMs ... */
+@Entity('capabilities')
+export class Capability extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
+  @Column() title: string;
+  @Column() slug: string;
+  @Column({ default: 'Engineering' }) category: string;
+  @Column({ type: 'text', nullable: true }) summary: string;
+  @Column({ type: 'text', nullable: true }) body: string;
+  @Column({ nullable: true }) icon: string;
+  @Column({ nullable: true }) image: string;
+  @Column({ type: 'jsonb', default: [] }) highlights: string[];
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
+/** Products and services offered (kind PRODUCT or SERVICE). */
+@Entity('offerings')
+export class Offering extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
+  @Column({ default: 'SERVICE' }) kind: string;
+  @Column() title: string;
+  @Column({ type: 'text', nullable: true }) summary: string;
+  @Column({ type: 'text', nullable: true }) body: string;
+  @Column({ nullable: true }) icon: string;
+  @Column({ nullable: true }) image: string;
+  @Column({ type: 'jsonb', default: [] }) highlights: string[];
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
+@Entity('industries')
+export class Industry extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
+  @Column() name: string;
+  @Column({ type: 'text', nullable: true }) summary: string;
+  @Column({ nullable: true }) icon: string;
+  @Column({ nullable: true }) image: string;
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
+/** Project portfolio entry; caseStudy = also tells the challenge / solution / outcome story. Only published ones are public. */
+@Entity('projects')
+export class Project extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
+  @Column() title: string;
+  @Column() slug: string;
+  @Column({ nullable: true }) client: string;
+  @Column({ nullable: true }) industry: string;
+  @Column({ nullable: true }) year: string;
+  @Column({ type: 'text', nullable: true }) summary: string;
+  @Column({ type: 'text', nullable: true }) challenge: string;
+  @Column({ type: 'text', nullable: true }) solution: string;
+  @Column({ type: 'text', nullable: true }) outcome: string;
+  @Column({ nullable: true }) image: string;
+  @Column({ type: 'jsonb', default: [] }) gallery: string[];
+  @Column({ type: 'jsonb', default: [] }) tags: string[];
+  @Column({ default: true }) caseStudy: boolean;
+  @Column({ default: false }) featured: boolean;
+  @Column({ default: false }) published: boolean;
+  @Column({ default: 1 }) sortOrder: number;
+}
+
+/** Leadership / team member. */
+@Entity('leaders')
+export class Leader extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
+  @Column() name: string;
+  @Column() designation: string;
+  @Column({ type: 'text', nullable: true }) bio: string;
+  @Column({ nullable: true }) photo: string;
+  @Column({ nullable: true }) linkedin: string;
+  @Column({ default: 'LEADERSHIP' }) group: string;
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
+/** Certifications, approvals and compliance information. Shown on the website only when published (approved for publication). */
+@Entity('certifications')
+export class Certification extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
+  @Column() name: string;
+  @Column({ default: 'CERTIFICATION' }) kind: string;
+  @Column({ nullable: true }) issuer: string;
+  @Column({ nullable: true }) certNo: string;
+  @Column({ type: 'date', nullable: true }) validTill: string;
+  @Column({ type: 'text', nullable: true }) scope: string;
+  @Column({ nullable: true }) image: string;
+  @Column({ default: false }) published: boolean;
+  @Column({ default: 1 }) sortOrder: number;
+}
+
+/** Facilities and infrastructure. */
+@Entity('facilities')
+export class Facility extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
+  @Column() name: string;
+  @Column({ type: 'text', nullable: true }) summary: string;
+  @Column({ nullable: true }) image: string;
+  @Column({ type: 'jsonb', default: [] }) specs: string[];
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
+/** Company history timeline. */
+@Entity('milestones')
+export class Milestone extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
+  @Column() year: string;
+  @Column() title: string;
+  @Column({ type: 'text', nullable: true }) description: string;
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
 @Entity('job_openings')
 export class JobOpening extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
   @Column() title: string;
   @Column({ nullable: true }) department: string;
   @Column({ nullable: true }) location: string;
@@ -134,6 +276,8 @@ export class JobOpening extends Base {
 
 @Entity('job_applications')
 export class JobApplication extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
   @ManyToOne(() => JobOpening, { eager: true, onDelete: 'CASCADE' }) job: JobOpening;
   @Column() fullName: string;
   @Column() email: string;
@@ -151,6 +295,8 @@ export class JobApplication extends Base {
 
 @Entity('enquiries')
 export class Enquiry extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
   @Column() name: string;
   @Column() email: string;
   @Column({ nullable: true }) phone: string;
@@ -162,6 +308,8 @@ export class Enquiry extends Base {
 // ---------- Notifications ----------
 @Entity('notifications')
 export class Notification extends Base {
+  /** Which website (workspace) this row belongs to. */
+  @Column({ default: 1 }) workspaceId: number;
   /** order | enquiry | application | stock | system */
   @Column() type: string;
   @Column() title: string;
@@ -208,6 +356,7 @@ export class SiteSetting {
 }
 
 export const ALL_ENTITIES = [
-  Role, User, ActivityLog, SiteBanner, Department, Location, JobType, ExperienceLevel, SalaryRange, JobOpening, JobApplication, Enquiry,
+  Workspace, Role, User, ActivityLog, SiteBanner, Department, Location, JobType, ExperienceLevel, SalaryRange, JobOpening,
+  Capability, Offering, Industry, Project, Leader, Certification, Facility, Milestone, JobApplication, Enquiry,
   Notification, MessageLog, NotificationSetting, DeviceToken, SiteSetting,
 ];

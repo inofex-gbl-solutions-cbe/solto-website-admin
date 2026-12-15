@@ -19,10 +19,16 @@ export const setToken = (s: Scope, t: string | null, remember = true) => {
 
 import { announce } from './toast';
 
+/** The workspace (website) the admin is working on; every admin request carries it as X-Workspace. */
+const WS_KEY = 'admin_ws';
+export const getWs = () => { if (typeof window === 'undefined') return 0; try { return Number(localStorage.getItem(WS_KEY)) || 0; } catch { return 0; } };
+export const setWs = (id: number) => { try { localStorage.setItem(WS_KEY, String(id)); } catch { /* storage unavailable */ } };
+const wsHeader = (scope: Scope): Record<string, string> => (scope === 'admin' && getWs() ? { 'X-Workspace': String(getWs()) } : {});
+
 export class ApiError extends Error { status: number; constructor(m: string, s: number) { super(m); this.status = s; } }
 
 export async function api<T = any>(scope: Scope, path: string, opts: { method?: string; body?: any; form?: FormData } = {}): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...wsHeader(scope) };
   const t = getToken(scope);
   if (t) headers.Authorization = `Bearer ${t}`;
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -49,14 +55,14 @@ export const adminApi = <T = any>(p: string, o?: any) => api<T>('admin', p, o);
 /** Download a protected file (invoice / csv / resume) with the auth header, then save it. */
 /** Authenticated GET returning the raw file as a Blob (for in-page previews of private files). */
 export async function fetchBlob(scope: Scope, path: string): Promise<Blob> {
-  const res = await fetch(API + path, { headers: { Authorization: `Bearer ${getToken(scope)}` } });
+  const res = await fetch(API + path, { headers: { ...wsHeader(scope), Authorization: `Bearer ${getToken(scope)}` } });
   if (!res.ok) throw new Error(res.status === 404 ? 'File not found' : 'Could not load the file');
   return res.blob();
 }
 
 /** Authenticated POST that returns a file (used to export a chosen set of rows), then saves it. */
 export async function downloadPost(scope: Scope, path: string, body: any, filename: string) {
-  const res = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken(scope)}` }, body: JSON.stringify(body) });
+  const res = await fetch(API + path, { method: 'POST', headers: { ...wsHeader(scope), 'Content-Type': 'application/json', Authorization: `Bearer ${getToken(scope)}` }, body: JSON.stringify(body) });
   if (!res.ok) { let m = 'Export failed'; try { m = (await res.json()).message || m; } catch {} throw new Error(Array.isArray(m) ? m.join(', ') : m); }
   const blob = await res.blob();
   const a = document.createElement('a');
@@ -65,7 +71,7 @@ export async function downloadPost(scope: Scope, path: string, body: any, filena
 }
 
 export async function download(scope: Scope, path: string, filename: string) {
-  const res = await fetch(API + path, { headers: { Authorization: `Bearer ${getToken(scope)}` } });
+  const res = await fetch(API + path, { headers: { ...wsHeader(scope), Authorization: `Bearer ${getToken(scope)}` } });
   if (!res.ok) throw new Error('Download failed');
   const blob = await res.blob();
   const a = document.createElement('a');

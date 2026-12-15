@@ -11,9 +11,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { diskStorage } from 'multer';
 import {
-  ActivityLog, DeviceToken, Enquiry, JobApplication, JobOpening, MessageLog, Notification, NotificationSetting, Role, SiteBanner, User,
+  ActivityLog, DeviceToken, Enquiry, Workspace, JobApplication, JobOpening, MessageLog, Notification, NotificationSetting, Role, SiteBanner, User,
 } from './entities';
-import { ACTIONS, AdminGuard, CurrentUser, MODULES, Perm, pageArgs } from './common';
+import { ACTIONS, AdminGuard, CurrentUser, MODULES, Perm, Ws, WsAllowed, activeWorkspaces, clearWorkspaceCache, pageArgs } from './common';
 import { toCsv } from './admin.crud';
 import { PRIVATE_BUCKET, PUBLIC_BUCKET, sbDownload, sbEnabled, sbUpload } from './supabase';
 import { ActivityService, NotifyService, SettingsService, STORAGE } from './services';
@@ -39,53 +39,99 @@ export class DashboardController {
 
   /** Company-website overview for ?from=YYYY-MM-DD&to=YYYY-MM-DD (default: this year). */
   @Get() @Perm('dashboard', 'view')
-  async get(@Query('from') from?: string, @Query('to') to?: string) {
+  async get(@Ws() ws: number, @Query('from') from?: string, @Query('to') to?: string) {
     const year = new Date().getFullYear();
     const f = from ? new Date(from + 'T00:00:00') : new Date(`${year}-01-01T00:00:00`);
     const t = to ? new Date(to + 'T23:59:59') : new Date();
     const span = t.getTime() - f.getTime();
     const pf = new Date(f.getTime() - span), pt = new Date(f.getTime() - 1);
     const delta = (c: number, p: number) => (p ? Math.round(((c - p) / p) * 1000) / 10 : null);
-    const inRange = (a: Date, b: Date) => ({ createdAt: Between(a, b) });
+    const inRange = (a: Date, b: Date) => ({ workspaceId: ws, createdAt: Between(a, b) });
+    const W = { workspaceId: ws };
 
     const enq = await this.enquiries.count({ where: inRange(f, t) }), enqPrev = await this.enquiries.count({ where: inRange(pf, pt) });
     const app = await this.apps.count({ where: inRange(f, t) }), appPrev = await this.apps.count({ where: inRange(pf, pt) });
     const schema = process.env.DB_SCHEMA || 'solto';
     const monthly = (table: string) => this.ds.query(
-      `SELECT to_char(date_trunc('month', "createdAt"),'YYYY-MM') AS m, COUNT(*)::int AS n FROM "${schema}".${table} WHERE "createdAt" BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 1`, [f, t]);
+      `SELECT to_char(date_trunc('month', "createdAt"),'YYYY-MM') AS m, COUNT(*)::int AS n FROM "${schema}".${table} WHERE "workspaceId" = $3 AND "createdAt" BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 1`, [f, t, ws]);
     const [enqSeries, appSeries] = await Promise.all([monthly('enquiries'), monthly('job_applications')]);
     const series: Record<string, { m: string; enquiries: number; applications: number }> = {};
     for (const r of enqSeries) (series[r.m] ||= { m: r.m, enquiries: 0, applications: 0 }).enquiries = r.n;
     for (const r of appSeries) (series[r.m] ||= { m: r.m, enquiries: 0, applications: 0 }).applications = r.n;
 
-    const openJobs = await this.jobs.count({ where: { status: 'PUBLISHED' } });
+    const openJobs = await this.jobs.count({ where: { ...W, status: 'PUBLISHED' } });
     const byJob = await this.ds.query(
       `SELECT j.id, j.title, COUNT(a.id)::int AS n FROM "${schema}".job_openings j LEFT JOIN "${schema}".job_applications a ON a."jobId" = j.id AND a."createdAt" BETWEEN $1 AND $2
-       GROUP BY j.id ORDER BY n DESC, j.id DESC LIMIT 5`, [f, t]);
+       WHERE j."workspaceId" = $3 GROUP BY j.id ORDER BY n DESC, j.id DESC LIMIT 5`, [f, t, ws]);
     return {
       range: { from: f, to: t },
       cards: {
         enquiries: { value: enq, delta: delta(enq, enqPrev) },
         applications: { value: app, delta: delta(app, appPrev) },
         openJobs: { value: openJobs },
-        banners: { value: await this.banners.count({ where: { active: true } }) },
+        banners: { value: await this.banners.count({ where: { ...W, active: true } }) },
       },
       series: Object.values(series).sort((a, b) => a.m.localeCompare(b.m)),
       leads: {
-        newEnquiries: await this.enquiries.count({ where: { status: 'NEW' } }),
-        newApplications: await this.apps.count({ where: { status: 'NEW' } }),
+        newEnquiries: await this.enquiries.count({ where: { ...W, status: 'NEW' } }),
+        newApplications: await this.apps.count({ where: { ...W, status: 'NEW' } }),
       },
-      recentEnquiries: await this.enquiries.find({ order: { id: 'DESC' }, take: 6 }),
-      recentApplications: await this.apps.find({ order: { id: 'DESC' }, take: 6 }),
+      recentEnquiries: await this.enquiries.find({ where: W, order: { id: 'DESC' }, take: 6 }),
+      recentApplications: await this.apps.find({ where: W, order: { id: 'DESC' }, take: 6 }),
       topJobs: byJob,
       // status breakdowns for the period (pipeline charts)
-      enquiryStatus: await this.ds.query(`SELECT status, COUNT(*)::int AS n FROM "${schema}".enquiries WHERE "createdAt" BETWEEN $1 AND $2 GROUP BY 1`, [f, t]),
-      applicationStatus: await this.ds.query(`SELECT status, COUNT(*)::int AS n FROM "${schema}".job_applications WHERE "createdAt" BETWEEN $1 AND $2 GROUP BY 1`, [f, t]),
+      enquiryStatus: await this.ds.query(`SELECT status, COUNT(*)::int AS n FROM "${schema}".enquiries WHERE "workspaceId" = $3 AND "createdAt" BETWEEN $1 AND $2 GROUP BY 1`, [f, t, ws]),
+      applicationStatus: await this.ds.query(`SELECT status, COUNT(*)::int AS n FROM "${schema}".job_applications WHERE "workspaceId" = $3 AND "createdAt" BETWEEN $1 AND $2 GROUP BY 1`, [f, t, ws]),
     };
   }
 }
 
 // ============ Users & roles ============
+/** Workspace access from a form: a list of ids (empty = all workspaces). */
+const wsList = (v: any): number[] => (Array.isArray(v) ? [...new Set(v.map(Number).filter((n: number) => Number.isInteger(n) && n > 0))] as number[] : []);
+
+// ============ Workspaces (one per website) ============
+@Controller('admin/workspaces')
+@UseGuards(AdminGuard)
+export class WorkspacesController {
+  constructor(@InjectRepository(Workspace) private repo: Repository<Workspace>, private activity: ActivityService) {}
+
+  /** The workspaces the signed-in user can switch between (any admin may ask). */
+  @Get('mine')
+  async mine(@WsAllowed() allowed: number[], @Ws() ws: number) {
+    const rows = await activeWorkspaces(this.repo);
+    return { current: ws, items: rows.filter((w) => allowed.includes(w.id)) };
+  }
+
+  @Get() @Perm('workspaces', 'view')
+  list() { return this.repo.find({ order: { sortOrder: 'ASC', id: 'ASC' } }); }
+
+  @Post() @Perm('workspaces', 'create')
+  async create(@Body() b: any, @CurrentUser() u: User) {
+    const key = String(b.key || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+    if (!key || !b.name) throw new BadRequestException('Name and key are required');
+    if (await this.repo.findOne({ where: { key } })) throw new BadRequestException('That key is already used');
+    const w = await this.repo.save(this.repo.create({ key, name: String(b.name).trim(), websiteUrl: b.websiteUrl || null, sortOrder: +b.sortOrder || 1, active: b.active !== false }));
+    clearWorkspaceCache(); this.activity.log(u, 'create', 'workspaces', w.id);
+    return w;
+  }
+
+  @Put(':id') @Perm('workspaces', 'edit')
+  async update(@Param('id', ParseIntPipe) id: number, @Body() b: any, @CurrentUser() u: User) {
+    const w = await this.repo.findOne({ where: { id } });
+    if (!w) throw new NotFoundException();
+    if (b.name) w.name = String(b.name).trim();
+    if (b.websiteUrl !== undefined) w.websiteUrl = b.websiteUrl || null;
+    if (b.sortOrder !== undefined) w.sortOrder = +b.sortOrder || 1;
+    if (b.active !== undefined) {
+      if (!b.active && (await this.repo.count({ where: { active: true } })) <= 1) throw new BadRequestException('Keep at least one workspace active');
+      w.active = !!b.active;
+    }
+    await this.repo.save(w);
+    clearWorkspaceCache(); this.activity.log(u, 'update', 'workspaces', id);
+    return w;
+  }
+}
 @Controller('admin/users')
 @UseGuards(AdminGuard)
 export class UsersController {
@@ -128,6 +174,7 @@ export class UsersController {
     // The admin creates the account directly and shares the password themselves; no invitation email is sent.
     const u = await this.users.save(this.users.create({
       name: b.name, email, mobile: b.mobile, role, active: b.active !== false, passwordHash: await bcrypt.hash(password, 10),
+      workspaceIds: wsList(b.workspaceIds),
     }));
     this.activity.log(me, 'create', 'users', u.id);
     return { user: u };
@@ -140,6 +187,7 @@ export class UsersController {
     if (b.roleId) { const r = await this.roles.findOne({ where: { id: +b.roleId } }); if (!r) throw new BadRequestException('Invalid role'); u.role = r; }
     if (b.name != null) u.name = b.name;
     if (b.mobile !== undefined) u.mobile = b.mobile;
+    if (b.workspaceIds !== undefined) u.workspaceIds = wsList(b.workspaceIds);
     if (b.active !== undefined) {
       if (id === me.id && !b.active) throw new BadRequestException('You cannot deactivate yourself');
       u.active = !!b.active;
@@ -217,27 +265,27 @@ export class LeadsController {
     @InjectRepository(JobApplication) private apps: Repository<JobApplication>, @InjectRepository(Enquiry) private enq: Repository<Enquiry>,
   ) {}
   @Get('applications') @Perm('careers', 'view')
-  async listApps(@Query() q: any) {
+  async listApps(@Query() q: any, @Ws() ws: number) {
     const { page, size, skip, take } = pageArgs(q);
-    const [items, total] = await this.apps.findAndCount({ where: { ...(q.status ? { status: q.status } : {}), ...(q.jobId ? { job: { id: +q.jobId } } : {}), ...dateRange(q) }, order: { id: 'DESC' }, skip, take });
+    const [items, total] = await this.apps.findAndCount({ where: { workspaceId: ws, ...(q.status ? { status: q.status } : {}), ...(q.jobId ? { job: { id: +q.jobId } } : {}), ...dateRange(q) }, order: { id: 'DESC' }, skip, take });
     return { items, total, page, size };
   }
   @Put('applications/:id') @Perm('careers', 'edit')
-  async setApp(@Param('id', ParseIntPipe) id: number, @Body() b: { status: string }) { await this.apps.update(id, { status: b.status }); return { ok: true }; }
+  async setApp(@Param('id', ParseIntPipe) id: number, @Body() b: { status: string }, @Ws() ws: number) { await this.apps.update({ id, workspaceId: ws }, { status: b.status }); return { ok: true }; }
   @Get('applications/export') @Perm('careers', 'export')
-  async exportApps(@Res() res: any) {
-    const rows = (await this.apps.find({ order: { id: 'DESC' } })).map((a) => ({ job: a.job?.title, name: a.fullName, email: a.email, phone: a.phone, experience: a.totalExperience, currentCtc: a.currentCtc, expectedCtc: a.expectedCtc, noticePeriod: a.noticePeriod, portfolioLink: a.portfolioLink, status: a.status, applied: a.createdAt.toISOString() }));
+  async exportApps(@Res() res: any, @Ws() ws: number) {
+    const rows = (await this.apps.find({ where: { workspaceId: ws }, order: { id: 'DESC' } })).map((a) => ({ job: a.job?.title, name: a.fullName, email: a.email, phone: a.phone, experience: a.totalExperience, currentCtc: a.currentCtc, expectedCtc: a.expectedCtc, noticePeriod: a.noticePeriod, portfolioLink: a.portfolioLink, status: a.status, applied: a.createdAt.toISOString() }));
     res.setHeader('Content-Type', 'text/csv'); res.setHeader('Content-Disposition', 'attachment; filename=applications.csv'); res.send(toCsv(rows));
   }
   @Get('applications/:id/resume') @Perm('careers', 'view')
-  async resume(@Param('id', ParseIntPipe) id: number, @Res() res: any) {
-    const a = await this.apps.findOne({ where: { id } });
+  async resume(@Param('id', ParseIntPipe) id: number, @Res() res: any, @Ws() ws: number) {
+    const a = await this.apps.findOne({ where: { id, workspaceId: ws } });
     if (!a) throw new NotFoundException();
     return this.sendPrivateFile(a.resumePath, res, 'Resume file not found');
   }
   @Get('applications/:id/portfolio') @Perm('careers', 'view')
-  async portfolio(@Param('id', ParseIntPipe) id: number, @Res() res: any) {
-    const a = await this.apps.findOne({ where: { id } });
+  async portfolio(@Param('id', ParseIntPipe) id: number, @Res() res: any, @Ws() ws: number) {
+    const a = await this.apps.findOne({ where: { id, workspaceId: ws } });
     if (!a?.portfolioPath) throw new NotFoundException('No portfolio uploaded');
     return this.sendPrivateFile(a.portfolioPath, res, 'Portfolio file not found');
   }
@@ -250,18 +298,18 @@ export class LeadsController {
   }
 
   @Get('enquiries') @Perm('enquiries', 'view')
-  async listEnq(@Query() q: any) {
+  async listEnq(@Query() q: any, @Ws() ws: number) {
     const { page, size, skip, take } = pageArgs(q);
-    const [items, total] = await this.enq.findAndCount({ where: { ...(q.status ? { status: q.status } : {}), ...dateRange(q) }, order: { id: 'DESC' }, skip, take });
+    const [items, total] = await this.enq.findAndCount({ where: { workspaceId: ws, ...(q.status ? { status: q.status } : {}), ...dateRange(q) }, order: { id: 'DESC' }, skip, take });
     return { items, total, page, size };
   }
   @Put('enquiries/:id') @Perm('enquiries', 'edit')
-  async setEnq(@Param('id', ParseIntPipe) id: number, @Body() b: { status: string }) { await this.enq.update(id, { status: b.status }); return { ok: true }; }
+  async setEnq(@Param('id', ParseIntPipe) id: number, @Body() b: { status: string }, @Ws() ws: number) { await this.enq.update({ id, workspaceId: ws }, { status: b.status }); return { ok: true }; }
   @Delete('enquiries/:id') @Perm('enquiries', 'delete')
-  async delEnq(@Param('id', ParseIntPipe) id: number) { await this.enq.delete(id); return { ok: true }; }
+  async delEnq(@Param('id', ParseIntPipe) id: number, @Ws() ws: number) { await this.enq.delete({ id, workspaceId: ws }); return { ok: true }; }
   @Get('enquiries/export') @Perm('enquiries', 'export')
-  async exportEnq(@Res() res: any) {
-    const rows = (await this.enq.find({ order: { id: 'DESC' } })).map((e) => ({ name: e.name, email: e.email, phone: e.phone, subject: e.subject, message: e.message, status: e.status, date: e.createdAt.toISOString() }));
+  async exportEnq(@Res() res: any, @Ws() ws: number) {
+    const rows = (await this.enq.find({ where: { workspaceId: ws }, order: { id: 'DESC' } })).map((e) => ({ name: e.name, email: e.email, phone: e.phone, subject: e.subject, message: e.message, status: e.status, date: e.createdAt.toISOString() }));
     res.setHeader('Content-Type', 'text/csv'); res.setHeader('Content-Disposition', 'attachment; filename=enquiries.csv'); res.send(toCsv(rows));
   }
 }
@@ -304,31 +352,45 @@ export class SystemController {
     return { ok: true, sent };
   }
 
-  @Get('settings') @Perm('settings', 'view') getSettings() { return this.settings.all(); }
+  @Get('settings') @Perm('settings', 'view') getSettings(@Ws() ws: number) { return this.settings.all(ws); }
+  /** Corporate website company profile (hero, about, vision, mission, values, quality, map): edited by website content managers. */
+  @Get('company-profile') @Perm('content', 'view') getProfile(@Ws() ws: number) { return this.settings.get('website_profile', ws); }
+  @Put('company-profile') @Perm('content', 'edit') putProfile(@Body() b: any, @Ws() ws: number) { return this.settings.set('website_profile', b, ws); }
   @Put('settings/:key') @Perm('settings', 'edit')
-  putSettings(@Param('key') key: string, @Body() b: any) {
-    if (!['admin', 'website'].includes(key)) throw new BadRequestException('Unknown settings group');
-    return this.settings.set(key, b);
+  putSettings(@Param('key') key: string, @Body() b: any, @Ws() ws: number) {
+    if (!['admin', 'website', 'website_profile'].includes(key)) throw new BadRequestException('Unknown settings group');
+    return this.settings.set(key, b, ws);
   }
 
+  /** The bell. ?scope=all lists every workspace the user can open (each item carries its workspaceId), otherwise just the
+   *  current one. unreadByWs gives the unread count per workspace so the switcher can show which website has news. */
   @Get('notifications') @Perm('notifications', 'view')
-  async listNotes() {
-    return { items: await this.notes.find({ order: { id: 'DESC' }, take: 50 }), unread: await this.notes.count({ where: { read: false } }) };
+  async listNotes(@Query('scope') scope: string, @Ws() ws: number, @WsAllowed() allowed: number[]) {
+    const ids = scope === 'all' ? allowed : [ws];
+    const rows: { workspaceId: number; n: number }[] = await this.notes.createQueryBuilder('n')
+      .select('n.workspaceId', 'workspaceId').addSelect('COUNT(*)::int', 'n')
+      .where('n.read = false AND n.workspaceId IN (:...ids)', { ids: allowed }).groupBy('n.workspaceId').getRawMany();
+    const unreadByWs = Object.fromEntries(rows.map((r) => [r.workspaceId, r.n]));
+    return {
+      items: await this.notes.find({ where: { workspaceId: In(ids) }, order: { id: 'DESC' }, take: 50 }),
+      unread: ids.reduce((a, id) => a + (unreadByWs[id] || 0), 0),
+      unreadByWs,
+    };
   }
   @Post('notifications/read') @Perm('notifications', 'view')
-  async readAll(@Body() b: any) {
-    // { ids: [..] } marks just those (e.g. the one tapped); no ids marks everything read.
+  async readAll(@Body() b: any, @Ws() ws: number, @WsAllowed() allowed: number[]) {
+    // { ids: [..] } marks just those (e.g. the one tapped); no ids marks everything read (in this workspace, or all with scope 'all').
     const ids = Array.isArray(b?.ids) ? b.ids.map(Number).filter(Boolean) : null;
-    if (ids?.length) await this.notes.update({ id: In(ids) }, { read: true });
-    else await this.notes.update({ read: false }, { read: true });
+    if (ids?.length) await this.notes.update({ id: In(ids), workspaceId: In(allowed) }, { read: true });
+    else await this.notes.update({ read: false, workspaceId: In(b?.scope === 'all' ? allowed : [ws]) }, { read: true });
     return { ok: true };
   }
-  /** Deletes the selected notifications ({ ids: [..] }) or, with { all: true }, every notification. */
+  /** Deletes the selected notifications ({ ids: [..] }) or, with { all: true }, every notification shown (current workspace, or all with scope 'all'). */
   @Post('notifications/delete') @Perm('notifications', 'view')
-  async deleteNotes(@Body() b: any) {
+  async deleteNotes(@Body() b: any, @Ws() ws: number, @WsAllowed() allowed: number[]) {
     const ids = Array.isArray(b?.ids) ? b.ids.map(Number).filter(Boolean) : [];
-    if (b?.all === true) await this.notes.clear();
-    else if (ids.length) await this.notes.delete({ id: In(ids) });
+    if (b?.all === true) await this.notes.delete({ workspaceId: In(b?.scope === 'all' ? allowed : [ws]) });
+    else if (ids.length) await this.notes.delete({ id: In(ids), workspaceId: In(allowed) });
     else throw new BadRequestException('Choose notifications to delete');
     return { ok: true };
   }
@@ -402,28 +464,28 @@ export class SiteBannerOrderController {
   /** Hero mode: { useDefaultVideo, video, mobileVideo, poster }. useDefaultVideo plays the default video instead of the uploaded banners;
    *  any field left out of the body keeps its saved value. */
   @Get('hero-mode') @Perm('banners', 'view')
-  heroMode() { return this.settings.get('website_hero'); }
+  heroMode(@Ws() ws: number) { return this.settings.get('website_hero', ws); }
   @Put('hero-mode') @Perm('banners', 'publish')
-  async setHeroMode(@Body() b: any, @CurrentUser() u: User) {
-    const cur: any = await this.settings.get('website_hero');
+  async setHeroMode(@Body() b: any, @CurrentUser() u: User, @Ws() ws: number) {
+    const cur: any = await this.settings.get('website_hero', ws);
     const str = (k: string) => (b && typeof b[k] === 'string' ? b[k].trim().slice(0, 1000) : cur?.[k] || '');
     const saved = await this.settings.set('website_hero', {
       useDefaultVideo: b && 'useDefaultVideo' in b ? !!b.useDefaultVideo : !!cur?.useDefaultVideo,
       video: str('video'), mobileVideo: str('mobileVideo'), poster: str('poster'),
-    });
+    }, ws);
     this.activity.log(u, 'update', 'site-banners', 0, saved);
     return saved;
   }
 
   /** Body { ids: [3, 1, 2] }: the banners in their new order (first shows first). */
   @Post('reorder') @Perm('banners', 'edit')
-  async reorder(@Body() b: { ids: number[] }, @CurrentUser() u: User) {
+  async reorder(@Body() b: { ids: number[] }, @CurrentUser() u: User, @Ws() ws: number) {
     const ids = Array.isArray(b?.ids) ? b.ids.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
     if (!ids.length) throw new BadRequestException('Send the banner ids in their new order');
     await this.repo.manager.transaction(async (m) => {
-      for (let i = 0; i < ids.length; i++) await m.update(SiteBanner, ids[i], { sortOrder: i + 1 });
+      for (let i = 0; i < ids.length; i++) await m.update(SiteBanner, { id: ids[i], workspaceId: ws }, { sortOrder: i + 1 });
     });
     this.activity.log(u, 'reorder', 'site-banners', 0);
-    return this.repo.find({ order: { sortOrder: 'ASC', id: 'ASC' } });
+    return this.repo.find({ where: { workspaceId: ws }, order: { sortOrder: 'ASC', id: 'ASC' } });
   }
 }

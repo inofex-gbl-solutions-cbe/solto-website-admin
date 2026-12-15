@@ -4,27 +4,36 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
-import { ALL_ENTITIES, Department, ExperienceLevel, JobOpening, JobType, Location, SalaryRange, SiteBanner } from './entities';
+import { ALL_ENTITIES, Capability, Certification, Facility, Industry, Leader, Milestone, Offering, Project, Department, ExperienceLevel, JobOpening, JobType, Location, SalaryRange, SiteBanner } from './entities';
 import { AdminGuard } from './common';
 import { crud } from './admin.crud';
 import { ActivityService, NotifyService, SettingsService } from './services';
 import { AdminAuthController, AuthCore } from './auth.controller';
 import {
-  DashboardController, LeadsController, RolesController, SiteBannerOrderController, SystemController, UsersController,
+  DashboardController, LeadsController, RolesController, SiteBannerOrderController, SystemController, UsersController, WorkspacesController,
 } from './admin.controller';
 import { PublicController } from './public.controller';
 import { HealthController } from './health.controller';
 
 // Company-website modules managed with the generic list/add/edit/toggle/delete controller.
 const cruds = [
-  crud('site-banners', SiteBanner, 'banners', { order: { sortOrder: 'ASC', id: 'ASC' }, search: ['heading'] }),
+  crud('site-banners', SiteBanner, 'banners', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['heading'] }),
   // Masters (own permission module; careers users may read them to fill the job form)
   crud('departments', Department, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
   crud('locations', Location, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
   crud('job-types', JobType, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
   crud('experience-levels', ExperienceLevel, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
   crud('salary-ranges', SalaryRange, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
-  crud('careers', JobOpening, 'careers', { search: ['title'], filters: ['status'] }),
+  // Corporate website content
+  crud('capabilities', Capability, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['title'], slugFrom: 'title', filters: ['category'] }),
+  crud('offerings', Offering, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['title'], filters: ['kind'] }),
+  crud('industries', Industry, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['name'] }),
+  crud('projects', Project, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'DESC' }, search: ['title', 'client'], slugFrom: 'title' }),
+  crud('leaders', Leader, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['name'] }),
+  crud('certifications', Certification, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['name'], filters: ['kind'] }),
+  crud('facilities', Facility, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['name'] }),
+  crud('milestones', Milestone, 'content', { scoped: true, order: { sortOrder: 'ASC', id: 'ASC' }, search: ['title'] }),
+  crud('careers', JobOpening, 'careers', { scoped: true, search: ['title'], filters: ['status'] }),
 ];
 
 @Module({
@@ -43,7 +52,7 @@ const cruds = [
     TypeOrmModule.forFeature(ALL_ENTITIES),
   ],
   controllers: [
-    AdminAuthController, DashboardController, UsersController, RolesController, LeadsController, SystemController,
+    AdminAuthController, DashboardController, UsersController, WorkspacesController, RolesController, LeadsController, SystemController,
     SiteBannerOrderController, PublicController, HealthController, ...cruds,
   ],
   providers: [

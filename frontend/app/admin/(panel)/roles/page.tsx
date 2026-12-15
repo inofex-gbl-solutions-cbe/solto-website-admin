@@ -11,6 +11,7 @@ type Mode = 'view' | 'edit';
 const MODULE_LABEL: Record<string, [string, string]> = {
   dashboard: ['Dashboard', 'Overview page and file uploads'],
   banners: ['Website banners', 'Home page slides and default hero video'],
+  content: ['Website content', 'Company profile, capabilities, products, industries, projects, leadership, certifications'],
   careers: ['Careers', 'Job openings and applications'],
   enquiries: ['Enquiries', 'Contact and partner form messages'],
   masters: ['Masters', 'Departments, locations, job types'],
@@ -18,6 +19,7 @@ const MODULE_LABEL: Record<string, [string, string]> = {
   users: ['Users', 'Admin users and activity log'],
   roles: ['Roles & access', 'Roles and this permission matrix'],
   settings: ['Branding settings', 'Website and admin name, logo, icon'],
+  workspaces: ['Workspaces', 'Websites run from this admin (add, rename, switch off)'],
 };
 
 export default function Roles() {

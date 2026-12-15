@@ -6,11 +6,11 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import slugify from 'slugify';
-import { User } from './entities';
+import { User, Workspace } from './entities';
 
 /** Company-website admin modules. masters = departments, locations, job types. Each role gets view/create/edit/delete/publish/export per module. */
 export const MODULES = [
-  'dashboard', 'banners', 'careers', 'enquiries', 'masters', 'notifications', 'users', 'roles', 'settings',
+  'dashboard', 'banners', 'content', 'careers', 'enquiries', 'masters', 'notifications', 'users', 'roles', 'settings', 'workspaces',
 ] as const;
 export const ACTIONS = ['view', 'create', 'edit', 'delete', 'publish', 'export'] as const;
 
@@ -22,6 +22,24 @@ export const Perm = (module: string, action: string = 'view', also: string[] = [
 export const IS_PUBLIC = 'public';
 
 export const CurrentUser = createParamDecorator((_d, ctx: ExecutionContext) => ctx.switchToHttp().getRequest().user);
+/** The workspace (website) this admin request works on, from the X-Workspace header; checked against the user's access. */
+export const Ws = createParamDecorator((_d, ctx: ExecutionContext) => ctx.switchToHttp().getRequest().ws as number);
+/** Every workspace id the signed-in user may open. */
+export const WsAllowed = createParamDecorator((_d, ctx: ExecutionContext) => ctx.switchToHttp().getRequest().wsAllowed as number[]);
+
+/** Active workspaces, cached briefly (they change rarely). */
+let wsCache: { at: number; rows: Workspace[] } | null = null;
+export const clearWorkspaceCache = () => { wsCache = null; };
+export async function activeWorkspaces(repo: Repository<Workspace>) {
+  if (!wsCache || Date.now() - wsCache.at > 30000) wsCache = { at: Date.now(), rows: await repo.find({ where: { active: true }, order: { sortOrder: 'ASC', id: 'ASC' } }) };
+  return wsCache.rows;
+}
+/** Workspaces a user may open: super admins and users with no list get all of them. */
+export function allowedWorkspaces(user: User, all: Workspace[]) {
+  const ids = all.map((w) => w.id);
+  if (user.role?.isSuper || !user.workspaceIds?.length) return ids;
+  return ids.filter((id) => user.workspaceIds.includes(id));
+}
 
 function bearer(req: any): string | null {
   const h: string = req.headers?.authorization || '';
@@ -31,7 +49,7 @@ function bearer(req: any): string | null {
 /** Admin JWT + dynamic RBAC. Enforced on the API, not just hidden in the menu. */
 @Injectable()
 export class AdminGuard implements CanActivate {
-  constructor(private jwt: JwtService, private reflector: Reflector, @InjectRepository(User) private users: Repository<User>) {}
+  constructor(private jwt: JwtService, private reflector: Reflector, @InjectRepository(User) private users: Repository<User>, @InjectRepository(Workspace) private workspaces: Repository<Workspace>) {}
   async canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest();
     const token = bearer(req) || req.query?.token;
@@ -42,6 +60,12 @@ export class AdminGuard implements CanActivate {
     const user = await this.users.findOne({ where: { id: payload.sub } });
     if (!user || !user.active || user.tokenVersion !== payload.tv) throw new UnauthorizedException('Session expired');
     req.user = user;
+    const allowed = allowedWorkspaces(user, await activeWorkspaces(this.workspaces));
+    if (!allowed.length) throw new ForbiddenException('You have no workspace access. Ask an administrator.');
+    const asked = parseInt(req.headers?.['x-workspace'] || req.query?.ws, 10);
+    if (asked && !allowed.includes(asked)) throw new ForbiddenException('No access to this workspace');
+    req.ws = asked || allowed[0];
+    req.wsAllowed = allowed;
     type Need = { module: string; action: string; also?: string[] };
     const need = this.reflector.get<Need>(PERM_KEY, ctx.getHandler()) || this.reflector.get<Need>(PERM_KEY, ctx.getClass());
     // `also`: other modules whose VIEW right is enough for this read (e.g. careers users can read the masters to fill a job form)

@@ -23,26 +23,50 @@ export const DEFAULT_SETTINGS: Record<string, any> = {
   // Home page hero on the engineering website: true = always play the built-in video (transparent header), ignoring uploaded banners.
   // video / mobileVideo / poster: uploaded files for that default video; empty = the website's own built-in video.
   website_hero: { useDefaultVideo: false, video: '', mobileVideo: '', poster: '' },
+  // Corporate website company profile: hero, overview, history, vision, mission, values, key figures, quality and map.
+  // values / stats / qualityPoints are lists of lines ("Title | text", "Value | label", "point").
+  website_profile: {
+    tagline: 'Engineering precision for defence, aerospace and industry',
+    heroEyebrow: 'Defence  ·  Aerospace  ·  Industrial',
+    heroTitle: 'Precision engineering for missions that cannot fail',
+    heroText: 'Solto Innovations and Aviation designs and builds mission-critical components, special purpose machines, jigs & fixtures and automation systems for defence, aerospace and industrial customers.',
+    heroImage: '',
+    overview: 'Solto Innovations and Aviation Pvt. Ltd. is an engineering and manufacturing company serving defence, aerospace and industrial customers. We bring design, precision manufacturing, automation and quality assurance together under one roof, so programmes move from concept to qualified hardware with a single accountable partner.',
+    history: 'Solto was founded by engineers with a shared goal: to give Indian defence and aerospace programmes a dependable, design-led manufacturing partner. From a focused tooling and fixtures practice, the company has grown into a multi-disciplinary engineering house covering design, precision manufacturing, automation and special purpose machines.',
+    vision: 'To be a trusted Indian partner for defence and aerospace engineering, recognised for precision, reliability and integrity.',
+    mission: 'To deliver engineered solutions and precision hardware that meet the most demanding quality and security standards, on time, through skilled people, disciplined processes and continuous innovation.',
+    values: ['Integrity | We keep our word and protect our customers\' information.', 'Precision | Every part, every drawing, every time.', 'Reliability | Hardware and partnerships that hold up in the field.', 'Innovation | Practical engineering that makes programmes better.'],
+    stats: ['End-to-end | Design to delivery', 'In-house | Engineering & manufacturing', 'Defence-grade | Quality & documentation', 'Secure | Confidential programme handling'],
+    qualityPolicy: 'Quality at Solto is built into every stage, from contract review and design through manufacturing, inspection and delivery. Our processes are documented, measured and continually improved to meet customer, statutory and regulatory requirements.',
+    qualityPoints: ['Documented quality management system', 'First article inspection (FAI) and in-process checks', 'Calibrated measuring and test equipment', 'Material and process traceability', 'Configuration and document control', 'Supplier evaluation and control', 'Non-conformance and corrective action', 'Confidential handling of customer data'],
+    mapQuery: '',
+    linkedin: '',
+  },
 };
 
 @Injectable()
 export class SettingsService {
   constructor(@InjectRepository(SiteSetting) private repo: Repository<SiteSetting>) {}
-  async get<T = any>(key: string): Promise<T> {
-    const row = await this.repo.findOne({ where: { key } });
+  /** Settings groups kept separately for each workspace (website); others are shared by the whole admin. */
+  static PER_WORKSPACE = ['website', 'website_hero', 'website_profile'];
+  /** Stored key: workspace 1 keeps the plain key (data saved before workspaces existed), others get "@<id>". */
+  private k(key: string, ws?: number) { return ws && ws !== 1 && SettingsService.PER_WORKSPACE.includes(key) ? `${key}@${ws}` : key; }
+  async get<T = any>(key: string, ws?: number): Promise<T> {
+    const row = await this.repo.findOne({ where: { key: this.k(key, ws) } });
     const def = DEFAULT_SETTINGS[key];
     return (row ? { ...(def || {}), ...(row.value || {}) } : def) as T;
   }
-  async set(key: string, value: any) {
-    let row = await this.repo.findOne({ where: { key } });
-    if (!row) row = this.repo.create({ key });
+  async set(key: string, value: any, ws?: number) {
+    const sk = this.k(key, ws);
+    let row = await this.repo.findOne({ where: { key: sk } });
+    if (!row) row = this.repo.create({ key: sk });
     row.value = value;
     await this.repo.save(row);
-    return this.get(key);
+    return this.get(key, ws);
   }
-  async all() {
+  async all(ws?: number) {
     const out: any = {};
-    for (const k of Object.keys(DEFAULT_SETTINGS)) out[k] = await this.get(k);
+    for (const k of Object.keys(DEFAULT_SETTINGS)) out[k] = await this.get(k, ws);
     return out;
   }
 }
@@ -103,8 +127,8 @@ export class NotifyService {
   get emailConfigured() { return !!this.transporter; }
 
   /** Company details used in every email's header and footer (from Settings > Website branding). */
-  async brand(): Promise<SiteInfo> {
-    try { return (await this.site.get('website')) || {}; } catch { return {}; }
+  async brand(ws?: number): Promise<SiteInfo> {
+    try { return (await this.site.get('website', ws)) || {}; } catch { return {}; }
   }
 
   /** "Company Name <sender@domain>": the sender must be verified with the SMTP provider. */
@@ -204,11 +228,12 @@ export class NotifyService {
   }
 
   /** Fire an admin-side event across the channels configured for it. Never throws. */
-  async event(event: string, title: string, body: string, link?: string) {
+  /** ws = the website (workspace) the event came from: the bell entry is tagged with it and e-mails carry that website's branding. */
+  async event(event: string, title: string, body: string, link?: string, ws = 1) {
     try {
       const s = await this.settingFor(event);
-      if (s.inApp) await this.notes.save(this.notes.create({ type: event.split('_')[0], title, body, link }));
-      const site = await this.brand();
+      if (s.inApp) await this.notes.save(this.notes.create({ type: event.split('_')[0], title, body, link, workspaceId: ws }));
+      const site = await this.brand(ws);
       if (s.email) for (const to of (s.emails?.length ? s.emails : [site.email || process.env.MAIL_FROM]).filter(Boolean) as string[]) this.email(to, title, simpleMail(site, title, `<p style="margin:0">${body}</p>`, link && storeUrl() ? { label: 'Open in admin', url: storeUrl() + link } : undefined));
       if (s.whatsapp) for (const n of s.whatsappNumbers || []) this.whatsapp(n, `${title}\n${body}`);
       if (s.push) this.push(title, body, { event, link: link || '' });
