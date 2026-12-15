@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { wsLabel, type WorkspaceRow } from './WorkspaceSwitcher';
-import { Bell, Boxes, Briefcase, ChevronRight, MessageSquare, Settings, ShoppingBag, Star, Volume2, VolumeX, X } from 'lucide-react';
+import { Mark, wsLabel, type WorkspaceRow } from './WorkspaceSwitcher';
+import { Bell, Boxes, Layers, Briefcase, ChevronRight, MessageSquare, Settings, ShoppingBag, Star, Volume2, VolumeX, X } from 'lucide-react';
 import { chimeEnabled, playChime, setChimeEnabled } from '@/lib/chime';
 
 type Note = { id: number; type?: string; title: string; body?: string; link?: string; read?: boolean; createdAt?: string; workspaceId?: number };
@@ -44,7 +44,11 @@ export default function NotificationDrawer({ open, onClose, items, unreadAtOpen,
 }) {
   const multi = spaces.length > 1;
   const wsName = (id?: number) => { const w = spaces.find((x) => x.id === (id || 1)); return w ? wsLabel(w) : ''; };
-  const otherUnread = spaces.filter((w) => w.id !== ws).reduce((a, w) => a + (unreadByWs[w.id] || 0), 0);
+  const totalUnread = spaces.reduce((a, w) => a + (unreadByWs[w.id] || 0), 0);
+  // Site filter: 'all' = every website, or one website's id. Other websites need the all-workspaces list from the server.
+  const [site, setSite] = useState<'all' | number>(allWs ? 'all' : ws);
+  useEffect(() => { if (open) setSite(allWs ? 'all' : ws); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open, ws]);
+  const pick = (v: 'all' | number) => { setSite(v); onAllWs(v !== ws); };
   const [tab, setTab] = useState<'all' | 'unread'>('all');
   const [sound, setSound] = useState(true);
   useEffect(() => setSound(chimeEnabled()), []);
@@ -59,7 +63,10 @@ export default function NotificationDrawer({ open, onClose, items, unreadAtOpen,
     return () => window.removeEventListener('keydown', k);
   }, [open, onClose]);
 
-  const shown = useMemo(() => (tab === 'unread' ? items.filter((n) => newIds.has(n.id) || !n.read) : items), [items, tab, newIds]);
+  const shown = useMemo(() => {
+    const bySite = site === 'all' ? items : items.filter((n) => (n.workspaceId || 1) === site);
+    return tab === 'unread' ? bySite.filter((n) => newIds.has(n.id) || !n.read) : bySite;
+  }, [items, tab, newIds, site]);
   const groups = useMemo(() => {
     const g: Record<string, Note[]> = {};
     for (const n of shown) (g[dayKey(n.createdAt)] ||= []).push(n);
@@ -84,16 +91,19 @@ export default function NotificationDrawer({ open, onClose, items, unreadAtOpen,
         </div>
 
         {multi && (
-          <div className="flex items-center gap-3 border-b border-line bg-white px-5 pb-3">
-            <button type="button" role="switch" aria-checked={allWs} onClick={() => onAllWs(!allWs)}
-              className={`relative h-5 w-9 shrink-0 rounded-full transition ${allWs ? 'bg-slate-900' : 'bg-slate-300'}`}>
-              <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${allWs ? 'left-[18px]' : 'left-0.5'}`} />
-            </button>
-            <div className="min-w-0 flex-1 cursor-pointer select-none" onClick={() => onAllWs(!allWs)}>
-              <div className="text-[13px] font-medium text-slate-900">Show all workspaces</div>
-              <div className="truncate text-[11.5px] text-slate-500">{allWs ? 'Notifications from every website, without leaving ' + wsName(ws) : `Only ${wsName(ws)}`}</div>
-            </div>
-            {!allWs && otherUnread > 0 && <span className="rounded-full bg-red-500 px-2 py-0.5 text-[10.5px] font-bold text-white" title="Unread in other workspaces">{otherUnread} elsewhere</span>}
+          <div className="flex gap-2 overflow-x-auto bg-white px-5 pb-3" role="tablist" aria-label="Website">
+            {([['all', null] as const, ...spaces.map((w) => [w.id, w] as const)]).map(([id, w]) => {
+              const on = site === id;
+              const n = w ? unreadByWs[w.id] || 0 : totalUnread;
+              return (
+                <button key={String(id)} type="button" role="tab" aria-selected={on} onClick={() => pick(id)} title={w ? wsLabel(w) : 'All websites'}
+                  className={`flex min-w-0 shrink-0 items-center gap-2 rounded-xl border py-1.5 pl-1.5 pr-3 text-[13px] font-medium transition ${on ? 'border-slate-900 bg-slate-900 text-white shadow-sm' : 'border-line bg-white text-slate-700 hover:border-slate-300'}`}>
+                  {w ? <Mark w={w} size="sm" /> : <span className={`grid h-6 w-6 place-items-center rounded-md ${on ? 'bg-white/15' : 'bg-slate-100 text-slate-500'}`}><Layers size={13} /></span>}
+                  <span className="max-w-[140px] truncate">{w ? wsLabel(w) : 'All sites'}</span>
+                  {n > 0 && <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${on ? 'bg-white text-slate-900' : 'bg-red-500 text-white'}`}>{n}</span>}
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -125,7 +135,7 @@ export default function NotificationDrawer({ open, onClose, items, unreadAtOpen,
                       <div className="flex items-start justify-between gap-2"><div className={`text-sm leading-snug ${fresh ? 'font-semibold' : 'font-medium'}`}>{n.title}</div>{fresh && <i className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-sky-500" />}</div>
                       {n.body && <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{n.body}</p>}
                       <div className="mt-1 flex items-center gap-2 text-[11px] text-neutral-400">{ago(n.createdAt)}
-                        {multi && allWs && <span className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-medium ${(n.workspaceId || 1) === ws ? 'bg-slate-100 text-slate-500' : 'bg-amber-50 text-amber-700'}`}>{wsName(n.workspaceId)}</span>}
+                        {multi && site === 'all' && <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600">{wsName(n.workspaceId)}</span>}
                       </div>
                     </div>
                     <ChevronRight size={16} className="mt-2 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500" />
