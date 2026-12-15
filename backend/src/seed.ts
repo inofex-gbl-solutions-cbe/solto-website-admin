@@ -25,7 +25,7 @@ export async function seedIfEmpty(app: INestApplication) {
   }));
 
   const users = repo<User>(User);
-  await users.save(users.create({ name: 'Super Admin', email: 'admin@company.com', role: superRole, passwordHash: await bcrypt.hash('Admin@123', 10) }));
+  await users.save(users.create({ name: 'Super Admin', email: 'admin@solto.com', role: superRole, passwordHash: await bcrypt.hash('Admin@123', 10) }));
 
   const deps = repo<Department>(Department);
   await deps.save([deps.create({ name: 'Engineering', sortOrder: 1 }), deps.create({ name: 'Sales & Marketing', sortOrder: 2 })]);
@@ -41,5 +41,5 @@ export async function seedIfEmpty(app: INestApplication) {
   for (const event of ['enquiry_new', 'application_new']) await ns.save(ns.create({ event, inApp: true, email: true, whatsapp: false }));
 
   await app.get(SettingsService).get('website');
-  console.log('Seed complete. Admin: admin@company.com / Admin@123');
+  console.log('Seed complete. Admin: admin@solto.com / Admin@123');
 }

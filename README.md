@@ -36,7 +36,7 @@ cd backend && npm install && npm run dev      # http://localhost:4100/api
 cd frontend && npm install && npm run dev     # http://localhost:3100/admin
 ```
 
-First-run login: `admin@company.com` / `Admin@123`. Change it before going live.
+First-run login: `admin@solto.com` / `Admin@123`. Change it before going live.
 
 To point eng-website at this API, set `VITE_API_BASE_URL=http://localhost:4100/api` (or `VITE_PROXY_TARGET=http://localhost:4100`)
 and add the website's origin to `CORS_ORIGINS` in `backend/.env`.
