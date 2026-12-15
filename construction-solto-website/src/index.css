@@ -1,30 +1,34 @@
 @import "tailwindcss";
 
-/* Construction products & equipment brand: charcoal and warm stone, with safety orange as the accent. */
+/* Same family look as the engineering website: Solto red on white, warm greys, Raleway headings and Lato text. */
 @theme {
-  --color-brand: #d9520b;
-  --color-brand-dark: #b4430a;
-  --color-amber: #f5a524;
-  --color-ink: #16181c;
-  --color-navy: #17191d;
-  --color-navy-2: #23262c;
-  --color-steel: #5f646d;
-  --color-mist: #f5f4f1;
-  --color-hair: #e7e4df;
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --color-brand: #d32a1b;
+  --color-brand-dark: #b02213;
+  --color-brand-soft: #fde8e6;
+  --color-amber: #ff7a6b;
+  --color-ink: #161616;
+  --color-navy: #1a1414;
+  --color-navy-2: #2b1d1b;
+  --color-steel: #6f7069;
+  --color-mist: #faf8f7;
+  --color-hair: #f0ebe8;
+  --font-sans: "Lato", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Raleway", "Lato", system-ui, sans-serif;
 }
 
+/* Base rules sit in the base layer so Tailwind colour and spacing classes (e.g. on links) win over them. */
+@layer base {
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: #c3cad4 #f4f6f9; }
 html, body { overflow-x: hidden; max-width: 100%; }
 body { margin: 0; font-family: var(--font-sans); color: var(--color-ink); background: #fff; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.02em; margin: 0; }
+h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.01em; font-weight: 700; margin: 0; }
 p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 button:not(:disabled), select:not(:disabled), label:has(input[type="checkbox"]) { cursor: pointer; }
 img { max-width: 100%; display: block; }
-::selection { background: rgba(217, 82, 11, .18); }
+}
+::selection { background: rgba(211, 42, 27, .18); }
 
 /* Engineering grid and soft glows for the dark hero panels. */
 .bg-grid {
@@ -34,8 +38,8 @@ img { max-width: 100%; display: block; }
   background-size: 56px 56px;
 }
 .bg-grid-fade { mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 40%, transparent 100%); }
-.glow-red { background: radial-gradient(600px 380px at 85% 10%, rgba(245,165,36,.20), transparent 70%); }
-.glow-steel { background: radial-gradient(700px 500px at 0% 100%, rgba(217,82,11,.14), transparent 70%); }
+.glow-red { background: radial-gradient(600px 380px at 85% 10%, rgba(211,42,27,.32), transparent 70%); }
+.glow-steel { background: radial-gradient(700px 500px at 0% 100%, rgba(211,42,27,.16), transparent 70%); }
 
 /* Rich text written in the admin. */
 .prose-corp p { margin: 0 0 1em; line-height: 1.75; color: #3b4758; }
@@ -61,7 +65,23 @@ img { max-width: 100%; display: block; }
   .page-fade, .hero-rise > *, .shake { animation: none !important; }
 }
 
-/* Hazard-stripe accent bar */
-.stripe { background: repeating-linear-gradient(-45deg, var(--color-amber) 0 12px, var(--color-ink) 12px 24px); }
+/* Accent bar (red into grey, as on the engineering website's cards) */
+.stripe { background: linear-gradient(90deg, var(--color-brand), var(--color-steel)); }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
 .dock-in { animation: pop .4s .6s cubic-bezier(.22,.61,.36,1) both; }
+
+/* Home hero: full-screen video or banners, centred text (as on the engineering website) */
+.hero-fade { transition: opacity 1s ease; }
+.mark-line path { fill: none; stroke: var(--color-brand); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 220; stroke-dashoffset: 220; opacity: .55; }
+.in .mark-line path, .mark-line.in path { animation: draw 1.1s .5s ease forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.floaty { animation: floaty 5s ease-in-out infinite; }
+@keyframes ping-soft { to { transform: scale(2.8); opacity: 0; } }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; position: relative; flex: none; }
+.live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #3ddc84; animation: ping-soft 2s ease-out infinite; }
+/* card with a red top bar that grows on hover */
+.bar-card { position: relative; overflow: hidden; }
+.bar-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--color-brand), var(--color-steel)); transform: scaleX(.3); transform-origin: left; transition: transform .35s; }
+.bar-card:hover::before { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .floaty, .live-dot::after { animation: none; } .mark-line path { stroke-dashoffset: 0; } }

@@ -50,7 +50,7 @@ export function PageHero({ eyebrow, title, text, crumbs = [] }: { eyebrow?: stri
 }
 
 export const BtnPrimary = ({ to, children }: { to: string; children: React.ReactNode }) => (
-  <Link to={to} className="group inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-[14.5px] font-semibold text-white shadow-[0_10px_30px_-12px_rgba(217,82,11,.8)] transition hover:bg-brand-dark">
+  <Link to={to} className="group inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-[14.5px] font-semibold text-white shadow-[0_10px_30px_-12px_rgba(211,42,27,.8)] transition hover:bg-brand-dark">
     {children}<ArrowRight size={16} className="transition group-hover:translate-x-0.5" />
   </Link>
 );

@@ -1,11 +1,12 @@
 // Built-in brand + contact defaults for the construction products & equipment website. The admin overrides these at runtime
 // (workspace "construction": Settings > Website branding, and Website content > Company profile).
 export const SITE = {
-  name: 'Your Brand',
-  legalName: 'Your Brand',
+  name: 'Solto',
+  legalName: 'Solto',
   tagline: 'Construction products & equipment',
   url: (import.meta.env.VITE_SITE_URL as string | undefined) || '',
-  logo: '',
+  /** Shown until a logo is uploaded in the admin (Website branding). */
+  logo: '/img/solto-logo.png',
   phone: '',
   phoneHref: '',
   whatsapp: '',

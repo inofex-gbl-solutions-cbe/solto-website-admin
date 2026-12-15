@@ -61,7 +61,7 @@ export default function ProductDetail() {
               <p className="mt-6 text-[17px] leading-relaxed text-steel">{o.summary}</p>
               {o.highlights.length > 0 && <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">{o.highlights.map((h) => <li key={h} className="flex items-center gap-2.5 text-[14.5px] font-medium"><span className="grid h-6 w-6 place-items-center rounded-full bg-brand/10 text-brand"><Check size={14} strokeWidth={2.5} /></span>{h}</li>)}</ul>}
               <div className="mt-9 flex flex-wrap gap-3">
-                <Link to={enq('QUOTE')} className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-[14.5px] font-semibold text-white shadow-[0_10px_30px_-12px_rgba(217,82,11,.8)] transition hover:bg-brand-dark"><Quote size={16} /> Request a quote</Link>
+                <Link to={enq('QUOTE')} className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-[14.5px] font-semibold text-white shadow-[0_10px_30px_-12px_rgba(211,42,27,.8)] transition hover:bg-brand-dark"><Quote size={16} /> Request a quote</Link>
                 <Link to={enq('PRODUCT')} className="inline-flex items-center gap-2 rounded-full border border-hair bg-white px-6 py-3 text-[14.5px] font-medium transition hover:border-ink/30"><MessageSquareText size={16} /> Product enquiry</Link>
                 {SITE.whatsapp && <a href={waLink(`Hello, I am interested in ${o.title}${o.model ? ` (${o.model})` : ''}.`)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-[14.5px] font-semibold text-white transition hover:brightness-95"><WhatsAppIcon size={17} /> WhatsApp</a>}
               </div>

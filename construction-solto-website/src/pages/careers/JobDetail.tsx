@@ -122,7 +122,7 @@ export default function JobDetail() {
                     <input type="text" tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} className="hidden" aria-hidden />
                   </div>
                   {fail && <div className="shake mt-5 rounded-xl bg-red-50 px-4 py-3 text-[14px] font-medium text-brand">{fail}</div>}
-                  <button disabled={busy} className="mt-7 w-full rounded-full bg-brand py-3.5 text-[15px] font-medium text-white shadow-[0_10px_30px_-12px_rgba(217,82,11,.8)] transition hover:bg-brand-dark disabled:opacity-60">{busy ? 'Submitting…' : 'Submit application'}</button>
+                  <button disabled={busy} className="mt-7 w-full rounded-full bg-brand py-3.5 text-[15px] font-medium text-white shadow-[0_10px_30px_-12px_rgba(211,42,27,.8)] transition hover:bg-brand-dark disabled:opacity-60">{busy ? 'Submitting…' : 'Submit application'}</button>
                 </form>
               )}
             </div>

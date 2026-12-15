@@ -69,7 +69,7 @@ export default function Header() {
 
         <div className="flex items-center gap-2">
           {SITE.phone && <a href={SITE.phoneHref} className={`hidden items-center gap-2 px-2 text-[13.5px] font-medium xl:inline-flex ${light ? 'text-ink' : 'text-white'}`}><Phone size={15} className="text-brand" />{SITE.phone}</a>}
-          <Link to="/enquiry?type=QUOTE" className="hidden rounded-full bg-brand px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(217,82,11,.9)] transition hover:bg-brand-dark sm:inline-flex">Get a quote</Link>
+          <Link to="/contact" className={`hidden rounded-full px-5 py-2.5 text-[14px] font-bold transition sm:inline-flex ${light ? 'bg-brand text-white shadow-[0_10px_24px_-12px_rgba(211,42,27,.9)] hover:bg-brand-dark' : 'bg-white text-ink hover:bg-brand hover:text-white'}`}>Contact Us</Link>
           <button className={`grid h-10 w-10 place-items-center rounded-full lg:hidden ${light ? 'text-ink' : 'text-white'}`} onClick={() => setMobile((m) => !m)} aria-label={mobile ? 'Close menu' : 'Open menu'} aria-expanded={mobile}>
             {mobile ? <X size={22} /> : <Menu size={22} />}
           </button>

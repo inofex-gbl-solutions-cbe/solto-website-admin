@@ -11,7 +11,7 @@ export default function ProductCard({ o }: { o: Offering }) {
       <div className="relative aspect-[4/3] overflow-hidden bg-mist">
         {o.image ? <img src={o.image} alt={o.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
           : <div className="grid h-full w-full place-items-center text-steel/50"><Icon name={o.icon} size={56} strokeWidth={1.2} /></div>}
-        {o.featured && <span className="absolute left-4 top-4 rounded-full bg-amber px-3 py-1 text-[11.5px] font-semibold text-ink">Featured</span>}
+        {o.featured && <span className="absolute left-4 top-4 rounded-full bg-brand px-3 py-1 text-[11.5px] font-semibold text-white">Featured</span>}
       </div>
       <div className="flex flex-1 flex-col p-6">
         <div className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-brand">{o.category || 'Product'}</div>

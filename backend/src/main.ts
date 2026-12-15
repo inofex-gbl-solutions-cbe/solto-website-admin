@@ -69,6 +69,8 @@ async function bootstrap() {
   await ensureMasters(app);
   await ensureWorkspaces(app);
   await ensureContent(app);
+  // sample content must never stop the API from starting
+  await (await import('./seed-samples')).ensureSampleContent(app).catch((e) => console.error('Sample content skipped:', e?.message || e));
   const port = +(process.env.PORT || 4100);
   await app.listen(port);
   console.log(`API running on http://localhost:${port}/api`);
