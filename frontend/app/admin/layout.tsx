@@ -13,7 +13,7 @@ async function adminBrand() {
 export async function generateMetadata(): Promise<Metadata> {
   const a = await adminBrand();
   return {
-    title: { default: `${a.companyName || 'Commerce'} Admin`, template: `%s | ${a.companyName || 'Commerce'} Admin` },
+    title: { default: `${a.companyName || 'Solto'} Admin`, template: `%s | ${a.companyName || 'Solto'} Admin` },
     ...(a.favicon ? { icons: { icon: imgUrl(a.favicon), shortcut: imgUrl(a.favicon), apple: imgUrl(a.favicon) } } : {}),
   };
 }
