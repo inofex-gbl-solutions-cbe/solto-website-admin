@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ChannelLogo } from '@/components/admin/ChannelLogo';
 import { Bell, Briefcase, CheckCircle2, Mail, MessageCircle, MessageSquare, Save, Send, Smartphone, XCircle, Info } from 'lucide-react';
 import { adminApi } from '@/lib/api';
 import { ErrorNote, Loading, PageHeader, useCan, L } from '@/components/admin/kit';
@@ -18,7 +19,6 @@ const STATUS: Record<string, { label: string; cls: string; dot: string; hint: st
   FAILED: { label: 'Failed', cls: 'bg-red-50 text-red-600', dot: 'bg-red-500', hint: 'The channel returned an error' },
   LOGGED: { label: 'Logged only', cls: 'bg-gray-100 text-neutral-600', dot: 'bg-neutral-400', hint: 'Recorded here, but the channel is not set up so nothing was sent' },
 };
-const CHAN_ICON: Record<string, any> = { EMAIL: Mail, WHATSAPP: MessageCircle };
 
 export default function Notifications() {
   const can = useCan();
@@ -70,14 +70,22 @@ export default function Notifications() {
                 {saved === s.event && <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-bold text-green-700"><CheckCircle2 size={13} /> Saved</span>}
               </div>
 
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                {CHANNELS.map(([k, label, Icon]) => {
+              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {CHANNELS.map(([k, label]) => {
                   const active = !!s[k];
                   return (
                     <button key={k} type="button" disabled={ro} aria-pressed={active} onClick={() => upd(s.event, { [k]: !active })}
-                      className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold transition disabled:opacity-60 ${active ? 'border-black bg-gray-50 text-black shadow-sm' : 'border-line bg-white text-neutral-500 hover:border-black/30'}`}>
-                      <span className={`grid h-8 w-8 place-items-center rounded-full transition ${active ? 'bg-black text-white' : 'bg-gray-100'}`}><Icon size={16} /></span>
-                      {label}<span className={`text-[10px] font-bold uppercase tracking-wide ${active ? 'text-green-600' : 'text-neutral-400'}`}>{active ? 'On' : 'Off'}</span>
+                      className={`group flex flex-col items-start gap-3 rounded-2xl border p-3.5 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${active ? 'border-slate-200 bg-white shadow-[0_6px_18px_-12px_rgba(15,23,42,.35)]' : 'border-dashed border-slate-200 bg-slate-50/60 hover:border-slate-300'}`}>
+                      <span className="flex w-full items-start justify-between">
+                        <ChannelLogo k={k} size={34} muted={!active} />
+                        <span className={`relative mt-0.5 h-[18px] w-8 shrink-0 rounded-full transition ${active ? 'bg-emerald-500' : 'bg-slate-300'}`}>
+                          <span className={`absolute top-[3px] h-3 w-3 rounded-full bg-white shadow transition-all ${active ? 'left-[17px]' : 'left-[3px]'}`} />
+                        </span>
+                      </span>
+                      <span>
+                        <span className={`block text-[13px] font-semibold ${active ? 'text-slate-900' : 'text-slate-500'}`}>{label}</span>
+                        <span className={`block text-[11px] ${active ? 'text-emerald-600' : 'text-slate-400'}`}>{active ? 'Enabled' : 'Off'}</span>
+                      </span>
                     </button>
                   );
                 })}
@@ -106,11 +114,11 @@ export default function Notifications() {
             <tbody className="divide-y divide-line">
               {logs.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-sm text-muted">No messages yet</td></tr>}
               {logs.slice(0, 30).map((l) => {
-                const st = STATUS[l.status] || STATUS.LOGGED, CI = CHAN_ICON[l.channel] || Mail, d = new Date(l.createdAt);
+                const st = STATUS[l.status] || STATUS.LOGGED, d = new Date(l.createdAt);
                 return (
                   <tr key={l.id} className="transition-colors hover:bg-gray-50">
                     <td className="td whitespace-nowrap"><div className="font-medium">{d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div><div className="text-xs text-muted">{d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div></td>
-                    <td className="td"><span className="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-2 py-1 text-xs font-semibold capitalize text-neutral-700"><CI size={13} />{String(l.channel).toLowerCase()}</span></td>
+                    <td className="td"><span className="inline-flex items-center gap-2 text-xs font-semibold capitalize text-neutral-700"><ChannelLogo k={String(l.channel).toLowerCase()} size={20} />{String(l.channel).toLowerCase()}</span></td>
                     <td className="td text-sm">{l.recipient}</td>
                     <td className="td max-w-sm"><div className="truncate text-sm" title={l.subject || l.body}>{l.subject || l.body}</div></td>
                     <td className="td"><span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${st.cls}`}><i className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />{st.label}</span></td>
