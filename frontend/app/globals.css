@@ -224,3 +224,15 @@ a.brand-blend:hover, button.brand-blend:hover { filter: brightness(1.08); box-sh
 
 /* Password boxes have their own show/hide eye; hide the one Edge adds. */
 input::-ms-reveal, input::-ms-clear { display: none; }
+
+/* Modal entrance: soft fade on the backdrop, a small lift on the panel. */
+@keyframes modal-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes modal-pop { from { opacity: 0; transform: translateY(8px) scale(.985) } to { opacity: 1; transform: none } }
+.modal-fade { animation: modal-fade .18s ease-out }
+.modal-pop { animation: modal-pop .22s cubic-bezier(.2,.8,.2,1) }
+@media (prefers-reduced-motion: reduce) { .modal-fade, .modal-pop { animation: none } }
+
+/* Invalid field: a short horizontal shake, replayed on each failed attempt. */
+@keyframes field-shake { 0%,100% { transform: none } 15%,55% { transform: translateX(-6px) } 35%,75% { transform: translateX(6px) } 90% { transform: translateX(-2px) } }
+.field-shake { animation: field-shake .42s cubic-bezier(.36,.07,.19,.97) both }
+@media (prefers-reduced-motion: reduce) { .field-shake { animation: none } }

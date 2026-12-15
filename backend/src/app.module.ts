@@ -4,7 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
-import { ALL_ENTITIES, Department, JobOpening, JobType, Location, SiteBanner } from './entities';
+import { ALL_ENTITIES, Department, ExperienceLevel, JobOpening, JobType, Location, SalaryRange, SiteBanner } from './entities';
 import { AdminGuard } from './common';
 import { crud } from './admin.crud';
 import { ActivityService, NotifyService, SettingsService } from './services';
@@ -22,6 +22,8 @@ const cruds = [
   crud('departments', Department, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
   crud('locations', Location, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
   crud('job-types', JobType, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
+  crud('experience-levels', ExperienceLevel, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
+  crud('salary-ranges', SalaryRange, 'masters', { order: { sortOrder: 'ASC', name: 'ASC' }, search: ['name'], readers: ['careers'] }),
   crud('careers', JobOpening, 'careers', { search: ['title'], filters: ['status'] }),
 ];
 

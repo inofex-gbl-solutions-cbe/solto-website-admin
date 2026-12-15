@@ -16,10 +16,10 @@ const digits = (p?: string) => (p || '').replace(/\D/g, '');
 /** One labelled detail with its icon (same look as the job application view). */
 function Item({ icon: Icon, label, children, full }: { icon: React.ElementType; label: string; children: React.ReactNode; full?: boolean }) {
   return (
-    <div className={`flex items-start gap-3 rounded-xl border border-line bg-white p-3 transition hover:border-blue-200 hover:shadow-sm ${full ? 'sm:col-span-2' : ''}`}>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600"><Icon size={17} /></span>
+    <div className={`flex items-start gap-3 rounded-xl border border-line/80 bg-white p-3.5 transition hover:border-slate-300 ${full ? 'sm:col-span-2' : ''}`}>
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500"><Icon size={16} /></span>
       <div className="min-w-0 flex-1">
-        <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
+        <dt className="text-xs text-slate-400">{label}</dt>
         <dd className="mt-0.5 break-words text-sm font-medium text-gray-900">{children || '-'}</dd>
       </div>
     </div>
@@ -74,8 +74,8 @@ export default function Enquiries() {
         const waNum = wa.length === 10 ? `91${wa}` : wa;
         return (
           <Modal title={view.subject || 'Enquiry'} onClose={() => setView(null)} wide>
-            <div className="mb-5 flex items-center gap-4 rounded-2xl bg-gradient-to-r from-blue-50 to-white p-4">
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-blue-600 text-xl font-bold text-white">{String(view.name || '?').trim().charAt(0).toUpperCase()}</span>
+            <div className="mb-5 flex items-center gap-4 rounded-2xl bg-slate-50 p-4">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-slate-900 text-xl font-semibold text-white">{String(view.name || '?').trim().charAt(0).toUpperCase()}</span>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-lg font-semibold text-gray-900">{view.name}</div>
                 <div className="flex items-center gap-1.5 text-sm text-muted"><Tag size={14} /> {view.subject || 'Enquiry'}</div>
@@ -85,15 +85,15 @@ export default function Enquiries() {
             <dl className="grid gap-3 sm:grid-cols-2">
               <Item icon={User} label="Name">{view.name}</Item>
               <Item icon={CalendarDays} label="Received">{dt(view.createdAt)}</Item>
-              <Item icon={Mail} label="Email"><a className="text-blue-600 hover:underline" href={`mailto:${view.email}`}>{view.email}</a></Item>
-              <Item icon={Phone} label="Phone">{view.phone && <a className="text-blue-600 hover:underline" href={`tel:${view.phone}`}>{view.phone}</a>}</Item>
+              <Item icon={Mail} label="Email"><a className="text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900" href={`mailto:${view.email}`}>{view.email}</a></Item>
+              <Item icon={Phone} label="Phone">{view.phone && <a className="text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900" href={`tel:${view.phone}`}>{view.phone}</a>}</Item>
               <Item icon={Building2} label="Company">{company}</Item>
               <Item icon={CircleDot} label="Status">{can('enquiries', 'edit') ? (
                 <select className="input mt-1 w-auto py-1 text-xs" value={view.status} onChange={(x) => setStatus(view, x.target.value)}>
                   <option value="NEW">New</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option></select>) : <Status s={view.status} />}</Item>
               <Item icon={Tag} label="Subject / product interest" full>{view.subject}</Item>
               <div className="rounded-xl border border-line bg-white p-3 sm:col-span-2">
-                <dt className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted"><MessageSquareText size={15} className="text-blue-600" /> Message</dt>
+                <dt className="mb-2 flex items-center gap-2 text-xs text-slate-400"><MessageSquareText size={15} className="text-slate-400" /> Message</dt>
                 <dd className="whitespace-pre-line rounded-lg bg-gray-50 p-3 text-sm">{body}</dd>
               </div>
             </dl>

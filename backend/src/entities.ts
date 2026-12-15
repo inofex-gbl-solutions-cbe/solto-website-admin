@@ -95,6 +95,24 @@ export class JobType extends Base {
   @Column({ default: true }) active: boolean;
 }
 
+/** Experience master: Fresher, 1 - 3 years ... offered in the job opening form. */
+@Entity('experience_levels')
+export class ExperienceLevel extends Base {
+  @Column({ unique: true }) name: string;
+  @Column({ type: 'text', nullable: true }) description: string;
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
+/** Salary range master: ₹2 - 3 LPA ... offered in the job opening form. */
+@Entity('salary_ranges')
+export class SalaryRange extends Base {
+  @Column({ unique: true }) name: string;
+  @Column({ type: 'text', nullable: true }) description: string;
+  @Column({ default: 1 }) sortOrder: number;
+  @Column({ default: true }) active: boolean;
+}
+
 @Entity('job_openings')
 export class JobOpening extends Base {
   @Column() title: string;
@@ -190,6 +208,6 @@ export class SiteSetting {
 }
 
 export const ALL_ENTITIES = [
-  Role, User, ActivityLog, SiteBanner, Department, Location, JobType, JobOpening, JobApplication, Enquiry,
+  Role, User, ActivityLog, SiteBanner, Department, Location, JobType, ExperienceLevel, SalaryRange, JobOpening, JobApplication, Enquiry,
   Notification, MessageLog, NotificationSetting, DeviceToken, SiteSetting,
 ];

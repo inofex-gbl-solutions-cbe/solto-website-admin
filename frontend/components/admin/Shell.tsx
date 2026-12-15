@@ -31,6 +31,8 @@ const NAV: NavEntry[] = [
     { href: '/admin/departments', label: 'Departments', module: 'masters' },
     { href: '/admin/locations', label: 'Locations', module: 'masters' },
     { href: '/admin/job-types', label: 'Job types', module: 'masters' },
+    { href: '/admin/experience-levels', label: 'Experience levels', module: 'masters' },
+    { href: '/admin/salary-ranges', label: 'Salary ranges', module: 'masters' },
   ] },
   { label: 'Communication', icon: Mail, children: [
     { href: '/admin/enquiries', label: 'Enquiries', module: 'enquiries' },

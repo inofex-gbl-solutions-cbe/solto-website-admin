@@ -8,10 +8,10 @@ const ext = (p?: string) => (p && p.includes('.') ? p.slice(p.lastIndexOf('.')).
 
 function Item({ icon: Icon, label, children }: { icon: React.ElementType; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-line bg-white p-3 transition hover:border-blue-200 hover:shadow-sm">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600"><Icon size={17} /></span>
+    <div className="flex items-start gap-3 rounded-xl border border-line/80 bg-white p-3.5 transition hover:border-slate-300">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500"><Icon size={16} /></span>
       <div className="min-w-0">
-        <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
+        <dt className="text-xs text-slate-400">{label}</dt>
         <dd className="mt-0.5 break-words text-sm font-medium text-gray-900">{children || '-'}</dd>
       </div>
     </div>
@@ -40,8 +40,8 @@ export default function ApplicationModal({ app, onClose }: { app: any; onClose: 
 
   return (
     <Modal title={`Application: ${app.fullName}`} onClose={onClose} wide>
-      <div className="mb-5 flex items-center gap-4 rounded-2xl bg-gradient-to-r from-blue-50 to-white p-4">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-blue-600 text-xl font-bold text-white">{String(app.fullName || '?').trim().charAt(0).toUpperCase()}</span>
+      <div className="mb-5 flex items-center gap-4 rounded-2xl bg-slate-50 p-4">
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-slate-900 text-xl font-semibold text-white">{String(app.fullName || '?').trim().charAt(0).toUpperCase()}</span>
         <div className="min-w-0 flex-1">
           <div className="truncate text-lg font-semibold text-gray-900">{app.fullName}</div>
           <div className="flex items-center gap-1.5 text-sm text-muted"><Briefcase size={14} /> {app.job?.title || '-'}</div>
@@ -51,16 +51,16 @@ export default function ApplicationModal({ app, onClose }: { app: any; onClose: 
 
       <dl className="grid gap-3 sm:grid-cols-2">
         <Item icon={CalendarDays} label="Applied on">{dt(app.createdAt)}</Item>
-        <Item icon={Mail} label="Email"><a className="text-blue-600 hover:underline" href={`mailto:${app.email}`}>{app.email}</a></Item>
-        <Item icon={Phone} label="Phone"><a className="text-blue-600 hover:underline" href={`tel:${app.phone}`}>{app.phone}</a></Item>
+        <Item icon={Mail} label="Email"><a className="text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900" href={`mailto:${app.email}`}>{app.email}</a></Item>
+        <Item icon={Phone} label="Phone"><a className="text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900" href={`tel:${app.phone}`}>{app.phone}</a></Item>
         <Item icon={TrendingUp} label="Total experience">{app.totalExperience}</Item>
         <Item icon={Hourglass} label="Notice period">{app.noticePeriod}</Item>
         <Item icon={Banknote} label="Current salary (CTC)">{app.currentCtc}</Item>
         <Item icon={Banknote} label="Expected salary (CTC)">{app.expectedCtc}</Item>
-        <Item icon={Link2} label="Portfolio link">{link && <a className="inline-flex items-center gap-1 text-blue-600 hover:underline" href={link} target="_blank" rel="noopener noreferrer">{app.portfolioLink} <ExternalLink size={12} /></a>}</Item>
+        <Item icon={Link2} label="Portfolio link">{link && <a className="inline-flex items-center gap-1 text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-900" href={link} target="_blank" rel="noopener noreferrer">{app.portfolioLink} <ExternalLink size={12} /></a>}</Item>
         {app.coverNote && (
           <div className="sm:col-span-2 rounded-xl border border-line bg-white p-3">
-            <dt className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted"><MessageSquareText size={15} className="text-blue-600" /> Note from candidate</dt>
+            <dt className="mb-2 flex items-center gap-2 text-xs text-slate-400"><MessageSquareText size={15} className="text-slate-400" /> Note from candidate</dt>
             <dd className="whitespace-pre-line rounded-lg bg-gray-50 p-3 text-sm">{app.coverNote}</dd>
           </div>
         )}
@@ -72,7 +72,7 @@ export default function ApplicationModal({ app, onClose }: { app: any; onClose: 
       </div>
 
       <div className="mt-5">
-        <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-900"><FileText size={16} className="text-blue-600" /> Resume preview</div>
+        <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-900"><FileText size={16} className="text-slate-400" /> Resume preview</div>
         {canPreview ? (
           err ? <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</div>
             : url ? <iframe title="Resume preview" src={url} className="h-[70vh] w-full rounded-lg border border-line" />

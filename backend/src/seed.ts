@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
-import { Department, JobOpening, JobType, Location, NotificationSetting, Role, User } from './entities';
+import { Department, ExperienceLevel, JobOpening, JobType, Location, SalaryRange, NotificationSetting, Role, User } from './entities';
 import { ACTIONS, MODULES } from './common';
 import { SettingsService } from './services';
 
@@ -54,5 +54,13 @@ export async function ensureMasters(app: INestApplication) {
   const types = repo<JobType>(JobType);
   if (!(await types.count())) {
     await types.save(['Full-time', 'Part-time', 'Contract', 'Internship'].map((name, i) => types.create({ name, sortOrder: i + 1 })));
+  }
+  const exp = repo<ExperienceLevel>(ExperienceLevel);
+  if (!(await exp.count())) {
+    await exp.save(['Fresher', '0 - 1 years', '1 - 3 years', '1 - 4 years', '2 - 5 years', '3 - 6 years', '5+ years'].map((name, i) => exp.create({ name, sortOrder: i + 1 })));
+  }
+  const sal = repo<SalaryRange>(SalaryRange);
+  if (!(await sal.count())) {
+    await sal.save(['As per industry standards', '₹1.5 - 2.5 LPA', '₹2.5 - 4 LPA', '₹3 - 5 LPA', '₹4 - 6 LPA', '₹6 - 9 LPA', '₹8 - 12 LPA'].map((name, i) => sal.create({ name, sortOrder: i + 1 })));
   }
 }

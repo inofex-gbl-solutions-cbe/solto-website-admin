@@ -61,21 +61,35 @@ export function FieldInput({ f, form, setForm }: { f: Field; form: any; setForm:
   );
 }
 
-/** Dropdown of active rows from a master list (e.g. departments), with a link to add more. Keeps an older value that is no longer in the list. */
+/** Dropdown of active rows from a master list (e.g. departments). A "Type manually" switch swaps it for a free-text box;
+ *  a saved value that is not in the master opens in manual mode so it is never lost. */
 function MasterSelect({ f, v, set }: { f: Field; v: any; set: (x: any) => void }) {
   const src = f.source!;
   const [rows, setRows] = useState<string[] | null>(null);
+  const [manual, setManual] = useState(false);
   const load = () => adminApi(`${src.path}?size=100`).then((r) => setRows((r.items || []).filter((x: any) => x.active !== false).map((x: any) => String(x[src.label])))).catch(() => setRows([]));
   useEffect(() => { load(); }, [src.path]); // eslint-disable-line react-hooks/exhaustive-deps
   const opts = rows || [];
-  const all = v && !opts.includes(v) ? [v, ...opts] : opts;
+  useEffect(() => { if (rows && v && !rows.includes(v)) setManual(true); }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const flip = () => { const m = !manual; setManual(m); if (!m && v && !opts.includes(v)) set(''); };
   return (
     <>
-      <select className="input" value={v ?? ''} onChange={(e) => set(e.target.value)} onFocus={load}>
-        <option value="">{rows === null ? 'Loading…' : opts.length ? `Choose a ${src.noun || 'value'}` : `No ${src.noun || 'value'}s yet: add one first`}</option>
-        {all.map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
-      {src.manage && <a href={src.manage} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-brand hover:underline">+ Add or edit {src.noun || 'value'}s</a>}
+      {manual
+        ? <input className="input" placeholder={f.placeholder || `Type the ${src.noun || 'value'}`} value={v ?? ''} onChange={(e) => set(e.target.value)} autoFocus={!v} />
+        : <select className="input" value={v ?? ''} onChange={(e) => set(e.target.value)} onFocus={load}>
+            <option value="">{rows === null ? 'Loading…' : opts.length ? `Choose a ${src.noun || 'value'}` : `No ${src.noun || 'value'}s yet: add one first`}</option>
+            {opts.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>}
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <label className="inline-flex cursor-pointer select-none items-center gap-2 text-xs text-slate-500">
+          <button type="button" role="switch" aria-checked={manual} onClick={flip}
+            className={`relative h-4 w-7 shrink-0 rounded-full transition ${manual ? 'bg-slate-900' : 'bg-slate-300'}`}>
+            <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all ${manual ? 'left-[14px]' : 'left-0.5'}`} />
+          </button>
+          <span onClick={flip}>Type manually</span>
+        </label>
+        {!manual && src.manage && <a href={src.manage} target="_blank" rel="noreferrer" className="text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Manage list</a>}
+      </div>
     </>
   );
 }
