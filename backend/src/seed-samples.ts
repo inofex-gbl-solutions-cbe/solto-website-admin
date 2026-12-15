@@ -10,7 +10,7 @@ import { DEFAULT_SETTINGS, SettingsService } from './services';
  * Every start, once per workspace: sample content for each Website content module, so the admin and the websites
  * are not empty. Only modules that have no rows yet in that workspace are filled; nothing already entered is changed.
  *
- * General catalogue content (categories, products, services, capabilities, industries, facilities) is shown on the website.
+ * General catalogue content (categories, services, capabilities, industries, facilities) is shown on the website.
  * Company facts that only the company can confirm (projects, leadership, certifications, history, job openings) are added
  * hidden / unpublished / draft: edit them, then switch them on.
  */
@@ -31,15 +31,9 @@ export async function ensureSampleContent(app: INestApplication) {
       await r.save(rows.map((x, i) => r.create({ sortOrder: i + 1, ...x, workspaceId: ws })));
     };
 
-    // Starter products marked "(sample)" and never edited or shown are replaced by the full sample catalogue.
+    // Products are never created here: they are added in the admin (Website content > Products & services).
     const offers = repo<any>(Offering);
-    const products = await offers.find({ where: { workspaceId: ws, kind: 'PRODUCT' } });
-    if (products.length && products.every((p: Offering) => !p.active && /\(sample\)$/.test(p.title))) await offers.remove(products);
     const left = await offers.find({ where: { workspaceId: ws } });
-    if (!left.some((o: Offering) => o.kind === 'PRODUCT')) {
-      const start = left.length;
-      await offers.save(data.products.map((x, i) => offers.create({ kind: 'PRODUCT', sortOrder: start + i + 1, ...x, workspaceId: ws })));
-    }
     if (!left.some((o: Offering) => o.kind === 'SERVICE')) {
       await offers.save(data.services.map((x, i) => offers.create({ kind: 'SERVICE', sortOrder: 100 + i, ...x, workspaceId: ws })));
     }
@@ -72,12 +66,9 @@ export async function ensureSampleContent(app: INestApplication) {
   }
 }
 
-const slug = (s: string) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const product = (title: string, category: string, icon: string, summary: string, specs: string[], applications: string[], benefits: string[], featured = false) =>
-  ({ title, slug: slug(title), category, icon, summary, specs, applications, benefits, highlights: benefits.slice(0, 3), featured, active: true });
 
 type Sample = {
-  profile: Record<string, any>; categories: any[]; products: any[]; services: any[]; capabilities: any[]; industries: any[];
+  profile: Record<string, any>; categories: any[]; services: any[]; capabilities: any[]; industries: any[];
   facilities: any[]; projects: any[]; leaders: any[]; certifications: any[]; milestones: any[]; jobs: any[];
 };
 
@@ -113,32 +104,6 @@ const SAMPLES: Record<string, Sample> = {
       { name: 'Screws', slug: 'screws', icon: 'Drill', image: `${ENG}/screws-13.jpg`, summary: 'Socket head cap screws, machine screws and self-tapping screws.' },
       { name: 'Anchors', slug: 'anchors', icon: 'Hammer', image: `${ENG}/anchors-9.jpg`, summary: 'Wedge, sleeve and drop-in anchors for concrete and masonry.' },
       { name: 'Pins & Dowels', slug: 'pins', icon: 'Ruler', image: `${ENG}/pins-3.jpg`, summary: 'Dowel pins, spring pins and studs.' },
-    ],
-    products: [
-      product('Hex Bolt', 'Bolts', 'Wrench', 'High-tensile hex head bolts, fully or partly threaded, for machinery and structures.',
-        ['Size | M6 – M64', 'Property class | 4.6, 8.8, 10.9, 12.9', 'Standard | ISO 4014 / 4017, DIN 931 / 933, IS 1364', 'Finish | Plain, black, zinc, HDG'],
-        ['Machinery', 'Structural steel', 'Automotive'], ['Rolled threads', 'Lot traceability', 'Test certificates'], true),
-      product('Flange Bolt', 'Bolts', 'Wrench', 'Hex flange bolts with an integral washer face that spreads the load.',
-        ['Size | M6 – M20', 'Property class | 8.8, 10.9', 'Standard | DIN 6921, ISO 4162', 'Finish | Zinc, zinc-nickel'],
-        ['Automotive', 'Machinery'], ['No separate washer', 'Even clamp load', 'Fast assembly']),
-      product('Hex Nut', 'Nuts', 'Cog', 'Hex nuts matched to bolt property classes.',
-        ['Size | M3 – M64', 'Property class | 8, 10, 12', 'Standard | ISO 4032, DIN 934, IS 1363', 'Finish | Plain, zinc, HDG'],
-        ['General engineering', 'Structures'], ['Matched to bolt grade', 'Rolled-thread fit', 'Bulk supply'], true),
-      product('Nylock Nut', 'Nuts', 'Cog', 'Prevailing-torque nuts with a nylon insert that resists vibration.',
-        ['Size | M3 – M24', 'Standard | DIN 985, ISO 10511', 'Material | Steel, stainless A2 / A4'],
-        ['Vibrating machinery', 'Automotive'], ['Resists loosening', 'Reusable', 'No extra locking part']),
-      product('Flat Washer', 'Washers', 'Layers', 'Plain flat washers to spread load and protect the surface.',
-        ['Size | M3 – M64', 'Standard | DIN 125, ISO 7089, IS 2016', 'Material | Steel, stainless'],
-        ['General engineering'], ['Load spreading', 'Surface protection', 'All sizes stocked']),
-      product('Socket Head Cap Screw', 'Screws', 'Drill', 'Alloy-steel socket head cap screws for high-strength, compact joints.',
-        ['Size | M3 – M36', 'Property class | 10.9, 12.9', 'Standard | ISO 4762, DIN 912', 'Finish | Black oxide, zinc'],
-        ['Tooling and dies', 'Machinery'], ['High strength', 'Compact head', 'Precise fit'], true),
-      product('Wedge Anchor', 'Anchors', 'Hammer', 'Torque-controlled expansion anchors for fixing to concrete.',
-        ['Size | M8 – M20', 'Material | Zinc-plated steel, stainless', 'Use | Cracked and non-cracked concrete'],
-        ['Construction', 'Solar structures', 'Racking'], ['High holding power', 'Through-fixing', 'Quick install']),
-      product('Dowel Pin', 'Pins & Dowels', 'Ruler', 'Hardened and ground dowel pins for accurate location.',
-        ['Diameter | 2 – 25 mm', 'Standard | ISO 8734, DIN 6325', 'Tolerance | m6'],
-        ['Tooling and fixtures', 'Machinery'], ['Accurate location', 'Hardened and ground', 'Custom lengths']),
     ],
     services: [
       { title: 'Custom Fasteners to Drawing', icon: 'PenTool', summary: 'Special bolts, screws and cold-forged parts made to your drawing and specification.', highlights: ['Drawing review', 'Samples before bulk', 'Repeat orders'] },
@@ -199,50 +164,6 @@ const SAMPLES: Record<string, Sample> = {
       qualityPoints: ['Products checked before dispatch', 'Clear specifications for every product', 'Genuine spares', 'Demonstrations before purchase', 'Service and maintenance support', 'Transparent pricing and invoicing'],
     },
     categories: [],
-    products: [
-      product('Concrete Mixer', 'Concrete Equipment', 'Truck', 'Diesel and electric drum mixers for site concrete, with or without hopper.',
-        ['Drum capacity | 350 – 500 L', 'Output per batch | 0.2 – 0.3 m³', 'Power | 5 – 10 HP diesel / electric', 'Mobility | Towable with pneumatic tyres'],
-        ['Residential construction', 'Commercial buildings'], ['Consistent mix', 'Low running cost', 'Spares available'], true),
-      product('Needle Vibrator', 'Concrete Equipment', 'Zap', 'Concrete needle vibrators to remove air and compact fresh concrete.',
-        ['Needle diameter | 25 – 60 mm', 'Shaft length | 2 – 6 m', 'Drive | Electric / petrol'],
-        ['Columns and slabs', 'Foundations'], ['Dense, void-free concrete', 'Light and portable', 'Easy needle change']),
-      product('Power Trowel', 'Concrete Equipment', 'Cog', 'Walk-behind power trowels for smooth, level concrete floors.',
-        ['Diameter | 600 – 1200 mm', 'Engine | 5.5 – 9 HP petrol', 'Blades | 4 per rotor'],
-        ['Industrial floors', 'Warehouses'], ['Smooth finish', 'Faster floors', 'Adjustable pitch']),
-      product('Adjustable Steel Prop', 'Formwork & Scaffolding', 'Layers', 'Telescopic steel props for slab and beam formwork.',
-        ['Height range | 2.0 – 3.5 m', 'Safe working load | up to 20 kN', 'Finish | Painted / galvanised'],
-        ['Slab formwork', 'Beam support'], ['Quick height adjustment', 'Reusable', 'Rental or purchase'], true),
-      product('Cuplock Scaffolding', 'Formwork & Scaffolding', 'Layers', 'Cuplock system scaffolding for access and support work.',
-        ['Vertical lengths | 1.0 – 3.0 m', 'Ledger lengths | 0.6 – 2.5 m', 'Material | Steel tube'],
-        ['High-rise buildings', 'Bridges'], ['Fast erection', 'No loose fittings', 'High load capacity']),
-      product('Plate Compactor', 'Compaction & Road Equipment', 'TrafficCone', 'Forward plate compactors for soil, sand and paver compaction.',
-        ['Plate size | 500 × 600 mm', 'Centrifugal force | 12 – 20 kN', 'Engine | 5.5 HP petrol'],
-        ['Roads and pathways', 'Foundations'], ['Even compaction', 'Easy to move', 'Low vibration handle'], true),
-      product('Tamping Rammer', 'Compaction & Road Equipment', 'TrafficCone', 'Rammers for compaction in trenches and confined areas.',
-        ['Impact force | 10 – 14 kN', 'Shoe size | 280 × 340 mm', 'Engine | 4-stroke petrol'],
-        ['Trenches', 'Pipelines'], ['Deep compaction', 'Narrow spaces', 'Durable shoe']),
-      product('Material Hoist', 'Material Handling & Lifting', 'Forklift', 'Builder\'s hoists to lift bricks, cement and materials to upper floors.',
-        ['Capacity | 500 – 1000 kg', 'Lift height | up to 30 m', 'Drive | Electric'],
-        ['Multi-storey buildings'], ['Saves labour', 'Safety brakes', 'Modular mast']),
-      product('Electric Wire Rope Hoist', 'Material Handling & Lifting', 'Forklift', 'Wire rope hoists for lifting on site and in workshops.',
-        ['Capacity | 250 kg – 2 t', 'Lift height | 12 – 30 m', 'Power | Single / three phase'],
-        ['Sites and workshops'], ['Smooth lifting', 'Overload protection', 'Remote pendant']),
-      product('Demolition Breaker', 'Power Tools & Accessories', 'Drill', 'Electric breakers for concrete and masonry demolition.',
-        ['Impact energy | 20 – 60 J', 'Power | 1500 – 2000 W', 'Tool holder | Hex 30 mm'],
-        ['Renovation', 'Demolition'], ['High impact', 'Anti-vibration', 'Long service life']),
-      product('Core Cutting Machine', 'Power Tools & Accessories', 'Drill', 'Diamond core drills for clean holes through concrete and brick.',
-        ['Bit range | 25 – 200 mm', 'Power | 2000 – 3000 W', 'Mount | Hand-held / stand'],
-        ['MEP openings', 'Plumbing'], ['Clean holes', 'Wet drilling', 'Rig stand available']),
-      product('Waterproofing Compound', 'Construction Materials & Chemicals', 'BrickWall', 'Cementitious and polymer waterproofing for roofs, basements and wet areas.',
-        ['Type | Cementitious / polymer', 'Coverage | as per data sheet', 'Pack | 20 kg / 20 L'],
-        ['Roofs', 'Basements', 'Bathrooms'], ['Leak protection', 'Easy application', 'Technical guidance']),
-      product('Safety Helmet', 'Site Safety Products', 'HardHat', 'Industrial safety helmets with adjustable ratchet harness.',
-        ['Standard | IS 2925', 'Material | HDPE', 'Harness | Ratchet, 6-point'],
-        ['All sites'], ['Impact protection', 'Comfortable fit', 'Bulk pricing']),
-      product('Full Body Harness', 'Site Safety Products', 'HardHat', 'Fall-arrest full body harness with lanyard for work at height.',
-        ['Standard | IS 3521', 'Attachment | Dorsal D-ring', 'Lanyard | Double, with shock absorber'],
-        ['Work at height', 'Scaffolding'], ['Fall protection', 'Adjustable', 'Tested hardware']),
-    ],
     services: [],
     capabilities: [],
     industries: [],

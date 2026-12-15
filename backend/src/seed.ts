@@ -135,15 +135,8 @@ export async function ensureContent(app: INestApplication) {
     { name: 'Construction Materials & Chemicals', slug: 'materials-chemicals', icon: 'BrickWall', summary: 'Admixtures, waterproofing, grouts and repair materials.' },
     { name: 'Site Safety Products', slug: 'site-safety', icon: 'HardHat', summary: 'Helmets, harnesses, barricades and site safety essentials.' },
   ]);
-  const sample = (title: string, category: string, icon: string, specs: string[]) => ({
-    kind: 'PRODUCT', title, slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), category, icon, active: false,
-    summary: 'Sample product: replace the description, photos and specifications, then switch on "Show on website".',
-    specs, applications: ['Residential construction', 'Commercial buildings'], benefits: ['Describe a key benefit', 'Describe another benefit'], highlights: [],
-  });
+  // Products are added in the admin, never here.
   await fill(Offering, [
-    sample('Concrete Mixer (sample)', 'Concrete Equipment', 'Truck', ['Drum capacity | e.g. 500 L', 'Output per batch | e.g. 0.3 m³', 'Power | e.g. 7.5 HP diesel', 'Weight | e.g. 850 kg']),
-    sample('Plate Compactor (sample)', 'Compaction & Road Equipment', 'TrafficCone', ['Plate size | e.g. 500 × 600 mm', 'Centrifugal force | e.g. 15 kN', 'Engine | e.g. 5.5 HP petrol', 'Weight | e.g. 90 kg']),
-    sample('Adjustable Steel Prop (sample)', 'Formwork & Scaffolding', 'Layers', ['Height range | e.g. 2.0 - 3.5 m', 'Safe working load | e.g. 20 kN', 'Finish | e.g. Galvanised']),
     { kind: 'SERVICE', title: 'Product Demonstrations', icon: 'PlayCircle', summary: 'On-site or showroom demonstrations so your team sees the equipment working before you buy.' },
     { kind: 'SERVICE', title: 'Bulk & Project Supply', icon: 'Boxes', summary: 'Volume pricing and scheduled deliveries for contractors and large projects.' },
     { kind: 'SERVICE', title: 'Service, Spares & AMC', icon: 'Wrench', summary: 'Genuine spares, repairs and maintenance contracts to keep equipment working.' },
