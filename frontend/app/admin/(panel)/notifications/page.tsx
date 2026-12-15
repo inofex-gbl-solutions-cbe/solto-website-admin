@@ -26,7 +26,6 @@ export default function Notifications() {
   const [logs, setLogs] = useState<any[]>([]);
   const [feed, setFeed] = useState<any[]>([]);
   const [err, setErr] = useState('');
-  const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState('');
   const load = () => {
     adminApi('/admin/notification-settings').then(setSettings).catch((e) => setErr(e.message));
@@ -39,7 +38,7 @@ export default function Notifications() {
   const upd = (event: string, patch: any) => setSettings(settings.map((s) => (s.event === event ? { ...s, ...patch } : s)));
   async function save(s: any) {
     setBusy(s.event);
-    try { await adminApi(`/admin/notification-settings/${s.event}`, { method: 'PUT', body: s }); setSaved(s.event); setTimeout(() => setSaved(''), 2000); } catch (e: any) { setErr(e.message); }
+    try { await adminApi(`/admin/notification-settings/${s.event}`, { method: 'PUT', body: s }); } catch (e: any) { setErr(e.message); }
     setBusy('');
   }
   const count = (st: string) => logs.filter((l) => l.status === st).length;
@@ -67,7 +66,7 @@ export default function Notifications() {
               <div className="flex items-start gap-3">
                 <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${ev.tone}`}><ev.icon size={20} strokeWidth={1.8} /></span>
                 <div className="min-w-0 flex-1"><div className="font-semibold">{ev.label}</div><div className="text-xs text-muted">{ev.when}</div></div>
-                {saved === s.event && <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-bold text-green-700"><CheckCircle2 size={13} /> Saved</span>}
+                
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">

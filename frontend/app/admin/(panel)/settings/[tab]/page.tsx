@@ -1,5 +1,6 @@
 'use client';
 import { use, useEffect, useState } from 'react';
+import { Check, Loader2 } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { adminApi } from '@/lib/api';
 import { ErrorNote, ImageInput, Loading, PageHeader, useCan, L } from '@/components/admin/kit';
@@ -15,15 +16,16 @@ export default function Settings({ params }: { params: Promise<{ tab: string }> 
   const can = useCan();
   const [s, setS] = useState<any>(null);
   const [err, setErr] = useState('');
-  const [msg, setMsg] = useState('');
+  const [state, setState] = useState<'' | 'busy' | 'done'>('');
   useEffect(() => { adminApi('/admin/settings').then(setS).catch((e) => setErr(e.message)); }, []);
   if (!s) return err ? <ErrorNote msg={err} /> : <Loading />;
   const ro = !can('settings', 'edit');
   const g = s[tab];
   const upd = (patch: any) => setS({ ...s, [tab]: { ...g, ...patch } });
   async function save() {
-    setErr(''); setMsg('');
-    try { setS({ ...s, [tab]: await adminApi(`/admin/settings/${tab}`, { method: 'PUT', body: g }) }); setMsg('Saved'); } catch (e: any) { setErr(e.message); }
+    setErr(''); setState('busy');
+    try { setS({ ...s, [tab]: await adminApi(`/admin/settings/${tab}`, { method: 'PUT', body: g }) }); setState('done'); setTimeout(() => setState(''), 1800); }
+    catch (e: any) { setErr(e.message); setState(''); }
   }
   const text = (k: string, label: string, type = 'text') => (<div><L>{label}</L><input type={type} disabled={ro} className="input" value={g[k] ?? ''} onChange={(e) => upd({ [k]: type === 'number' ? +e.target.value : e.target.value })} /></div>);
 
@@ -40,7 +42,11 @@ export default function Settings({ params }: { params: Promise<{ tab: string }> 
             {tab === 'website' && <>{text('email', 'Contact email (shown in emails; default recipient for alerts)')}{text('phone', 'Phone')}<div className="sm:col-span-2">{text('address', 'Address')}</div></>}
           </div>
         )}
-        <div className="mt-5 flex items-center gap-3">{!ro && <button className="btn-primary" onClick={save}>Save changes</button>}{msg && <span className="text-sm text-brand">{msg}</span>}<ErrorNote msg={err} /></div>
+        <div className="mt-5 flex items-center gap-3">{!ro && (
+          <button className="btn-primary min-w-[140px] justify-center" onClick={save} disabled={state === 'busy'}>
+            {state === 'busy' ? <><Loader2 size={16} className="animate-spin" /> Saving…</> : state === 'done' ? <><Check size={16} /> Saved</> : 'Save changes'}
+          </button>
+        )}<ErrorNote msg={err} /></div>
       </div>
     </div>
   );

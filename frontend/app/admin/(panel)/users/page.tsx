@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Copy, KeyRound, Plus, ShieldCheck, Users as UsersIcon, Wand2 } from 'lucide-react';
+import { AlertTriangle, Check, Copy, KeyRound, Plus, Users as UsersIcon, Wand2 } from 'lucide-react';
 import PasswordInput from '@/components/PasswordInput';
 import { askConfirm } from '@/lib/confirm';
 import { adminApi, dt } from '@/lib/api';
+import { GoogleLogo } from '@/components/admin/ChannelLogo';
 import { Empty, ErrorNote, Loading, Modal, PageHeader, Pill, RowAction, RowActions, SearchBox, Table, Toggle, useAdmin, useCan, L } from '@/components/admin/kit';
 
 export default function Users() {
@@ -53,7 +54,7 @@ export default function Users() {
       {g && (
         <div className="mb-4 overflow-hidden rounded-2xl border border-line bg-white">
           <div className="flex items-center gap-3 border-b border-line bg-gray-50 px-5 py-3.5">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-black text-white"><ShieldCheck size={20} /></span>
+            <span className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-white shadow-sm"><GoogleLogo size={22} /></span>
             <div><div className="font-semibold">Google sign-in for admin</div><div className="text-xs text-muted">Choose who can use the "Continue with Google" button on the admin login page.</div></div>
           </div>
           <div className="grid divide-y divide-line md:grid-cols-2 md:divide-x md:divide-y-0">
