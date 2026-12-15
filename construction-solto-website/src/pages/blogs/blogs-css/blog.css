@@ -1,0 +1,257 @@
+/* ============================================
+   Blog Page Styles — Space Solar
+   Cleaned & Consolidated
+   ============================================ */
+
+* {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+/* ============================================
+   BANNER
+   ============================================ */
+.blog-content .banner {
+    background: linear-gradient(rgb(0 0 0 / 48%), rgb(0 0 0 / 8%)), url(/blog-images/banner-blog.jpg);
+    background-size: cover;
+    background-position: center;
+    height: 550px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+.blog-content .banner-h1 {
+    font-weight: 600;
+    font-size: 50px;
+    line-height: 100%;
+    font-family: Raleway, sans-serif;
+    color: #FFFFFF;
+    text-align: center;
+    margin-bottom: 12px;
+    padding-top: 100px;
+}
+
+.blog-content .banner-p {
+    font-family: Lato, sans-serif;
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 100%;
+    color: #FFFFFF;
+    text-align: center;
+}
+
+/* Decorative lines */
+.blog-content .red-line {
+    position: absolute;
+    width: 30%;
+    height: 46px;
+    left: 0;
+    bottom: -46px;
+    background: #6f7069;
+    clip-path: polygon(0% 0, 100% 0, 90% 100%, 0 100%);
+    transform: skewX(-0deg);
+}
+
+.blog-content .blue-line {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 70%;
+    height: 52px;
+    background-color: #d32a1b;
+    z-index: 0;
+    clip-path: polygon(5% 0, 100% 0, 100% 100%, 0 104%);
+}
+
+/* ============================================
+   BLOG SECTION
+   ============================================ */
+.blog-content .blog-section {
+    padding-top: 80px;
+    padding-bottom: 80px;
+}
+
+.blog-section .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 30px;
+}
+
+.blog-content .col-lg-4 {
+    width: calc(33.333% - 20px);
+    gap: 20px;
+    padding: 0;
+}
+
+/* ============================================
+   BLOG CARD
+   ============================================ */
+.blog-content .image-section {
+    padding-bottom: 70px;
+}
+
+.blog-content .img1 {
+    width: 100%;
+    height: 308px;
+    object-fit: cover;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    margin-top: 60px;
+}
+
+.blog-content .blog-section-h1 {
+    font-family: Raleway, sans-serif;
+    font-weight: 600;
+    font-size: 24px;
+    line-height: 1.6;
+    color: #2E2E2E;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    line-clamp: 2;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.blog-content .blog-section-p {
+    font-family: Lato, sans-serif;
+    font-weight: 500;
+    font-size: 18px;
+    line-height: 127%;
+    color: #494949;
+    margin-bottom: 32px;
+    margin-top: 20px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    line-clamp: 3;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+
+.blog-content .read-more {
+    font-family: Raleway, sans-serif;
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 100%;
+    color: #d32a1b;
+    margin-bottom: 8px;
+    text-decoration: none;
+}
+
+/* ============================================
+   BUTTONS
+   ============================================ */
+.blog-content .blog-btn {
+    display: inline-block;
+    padding: 12px 38px;
+    border-radius: 50px;
+    text-decoration: none;
+    background: linear-gradient(90deg, #d32a1b 0%, #d32a1b 100%);
+    color: #ffffff;
+    font-family: 'Lato', sans-serif;
+    /* font-weight: 600; */
+    font-size: 20px;
+    border: none;
+    outline: none;
+}
+
+.blog-content .blog-btn:hover {
+    opacity: 0.9;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media screen and (max-width: 1024px) {
+    .blog-content .blog-section {
+        padding-top: 30px;
+    }
+}
+
+@media screen and (max-width: 768px) {
+    .blog-content .blog-section {
+        padding-top: 30px;
+    }
+
+    .blog-content .col-lg-4 {
+        width: 100%;
+    }
+}
+
+@media screen and (max-width: 576px) {
+
+    .blog-content .banner {
+        height: 300px;
+    }
+
+    .blog-content .blog-section {
+        padding-top: 40px;
+        padding-bottom: 40px;
+    }
+
+    .blog-content .image-section {
+        padding: 0 16px 30px 16px;
+    }
+
+    .blog-content .img1 {
+        height: 220px;
+        margin-top: 0;
+    }
+
+    .blog-content .col-lg-4 {
+        padding-top: 20px;
+    }
+
+    .blog-content .banner-h1 {
+        font-size: 24px;
+        padding-top: 0px;
+    }
+
+    .blog-content .banner-p {
+        font-size: 14px;
+    }
+
+    .blog-content .banner-text {
+        padding: 0 16px;
+    }
+
+    .blog-content .blog-section-h1 {
+        font-size: 18px;
+    }
+
+    .blog-content .blog-section-p {
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+
+    .blog-content .read-more {
+        font-size: 14px;
+    }
+
+    .blog-content .blog-btn {
+        padding: 10px 28px;
+        font-size: 14px;
+    }
+
+    .blog-section .row {
+        gap: 5;
+    }
+
+    .blog-section img {
+        width: 25%;
+    }
+
+    .blog-content .blue-line {
+        z-index: 0;
+        height: 13.22px;
+        width: 70%;
+    }
+
+    .blog-content .red-line {
+        height: 13.22px;
+        width: 30%;
+    }
+}

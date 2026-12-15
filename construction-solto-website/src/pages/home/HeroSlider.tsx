@@ -3,16 +3,14 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { SITE, pub } from '../../config/site';
 
-/** One hero slide, managed in the admin under Company website > Website banners (this website's workspace). */
+/** One hero slide, managed in the admin under Company website > Website banners (order, image or video, on/off). */
 type Slide = {
   id: number; mediaType: 'image' | 'video'; media: string; mobileMedia?: string | null; poster?: string | null;
   heading?: string | null; subHeading?: string | null; buttonText?: string | null; buttonLink?: string | null;
 };
-/** Default video uploaded in the admin (Website banners > default video); empty = the built-in one. */
-type HeroVideo = { useDefaultVideo?: boolean; video?: string | null; mobileVideo?: string | null; poster?: string | null };
 
-const IMAGE_MS = 6000;
-const VIDEO_MAX_MS = 60000;
+const IMAGE_MS = 6000;     // how long an image slide stays
+const VIDEO_MAX_MS = 60000; // safety net: move on even if a video never reports "ended"
 
 const usePhone = () => {
   const q = '(max-width: 767px)';
@@ -26,62 +24,99 @@ const usePhone = () => {
   return phone;
 };
 
-const Btn = ({ to, children, ghost }: { to: string; children: React.ReactNode; ghost?: boolean }) => {
-  const cls = ghost
-    ? 'inline-flex items-center gap-2 rounded-full border border-white/60 px-7 py-3 text-[15px] font-bold text-white transition hover:bg-white hover:text-ink'
-    : 'group inline-flex items-center gap-2 rounded-full bg-brand px-7 py-3 text-[15px] font-bold text-white shadow-[0_10px_22px_rgba(211,42,27,.35)] transition hover:-translate-y-0.5 hover:bg-brand-dark';
-  return /^https?:\/\//.test(to)
-    ? <a href={to} target="_blank" rel="noopener noreferrer" className={cls}>{children}</a>
-    : <Link to={to} className={cls}>{children}{!ghost && <ArrowRight size={16} className="transition group-hover:translate-x-0.5" />}</Link>;
-};
+/** A slide that is only a picture: the banner artwork already carries its own text, so show it whole and undimmed. */
+const isPlainImage = (s: Slide) => s.mediaType === 'image' && !s.heading && !s.subHeading && !s.buttonText;
 
-/** Centred hero text, as on the engineering website. */
-function Caption({ title, text, first, children }: { title?: string | null; text?: string | null; first?: boolean; children?: React.ReactNode }) {
+/** A banner picture whose button is drawn into the artwork: with a link set in the admin, the whole banner is clickable. */
+function SlideLink({ s, children }: { s: Slide; children: React.ReactNode }) {
+  const href = s.buttonLink?.trim();
+  if (!href || !isPlainImage(s)) return <>{children}</>;
+  const label = `Open ${href}`;
+  return /^https?:\/\//.test(href)
+    ? <a className="hero-slide-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>{children}</a>
+    : <Link className="hero-slide-link" to={href} aria-label={label}>{children}</Link>;
+}
+
+function SlideButton({ s }: { s: Slide }) {
+  if (!s.buttonText) return null;
+  const href = s.buttonLink || '/products';
+  return /^https?:\/\//.test(href)
+    ? <a className="hero-btn hero-btn--primary" href={href} target="_blank" rel="noopener noreferrer">{s.buttonText}</a>
+    : <Link className="hero-btn hero-btn--primary" to={href}>{s.buttonText}</Link>;
+}
+
+/** Default video uploaded in the admin (Website banners > Use the default video); null links = the built-in one. */
+type HeroVideo = { video?: string | null; mobileVideo?: string | null; poster?: string | null };
+
+/** The default video hero: used when the admin switches it on, when no banners are added, or if they cannot be loaded. */
+function DefaultHero({ hero, phone }: { hero: HeroVideo | null; phone: boolean }) {
+  const src = (phone && hero?.mobileVideo) || hero?.video || '/img/hero.mp4';
   return (
-    <div className="hero-rise relative z-10 mx-auto max-w-4xl px-6 pt-24 text-center text-white">
-      {title && (first ? <h1 className="text-[34px] font-semibold leading-[1.15] sm:text-[50px] sm:leading-[1.18]">{title}</h1> : <h2 className="text-[34px] font-semibold leading-[1.15] sm:text-[50px]">{title}</h2>)}
-      {text && <p className="mx-auto mt-4 max-w-3xl text-[17px] leading-relaxed text-white/90 sm:text-[20px]">{text}</p>}
-      {children && <div className="mt-9 flex flex-wrap justify-center gap-3">{children}</div>}
-    </div>
+    <section className="hero-section">
+      <video key={src} className="hero-video" src={src} poster={hero?.poster || '/bgr/photos/mold-7.jpg'} autoPlay muted loop playsInline preload="auto" aria-label="Precision fastener manufacturing" />
+      <div className="overlay">
+        <div className="container">
+          <h1>Precision Fasteners. Engineered to Hold.</h1>
+          <p>Bolts | Nuts | Washers | Screws | Anchors — manufactured to ISO, DIN &amp; IS standards.</p>
+        </div>
+      </div>
+    </section>
   );
 }
 
-/**
- * Home page hero. Banners uploaded for this website play as a slider (images on a timer, videos to the end).
- * Without banners, or with "use the default video" switched on in the admin, a full-screen video plays with the
- * company profile's hero title and text.
- */
-export default function HeroSlider({ title, text }: { title: string; text: string }) {
+export default function HeroSlider() {
   const [slides, setSlides] = useState<Slide[] | null>(null);
   const [hero, setHero] = useState<HeroVideo | null>(null);
   const [i, setI] = useState(0);
   const phone = usePhone();
   const videos = useRef<Record<number, HTMLVideoElement | null>>({});
+  const [ratios, setRatios] = useState<Record<string, number>>({});
+  const [headerH, setHeaderH] = useState(0);
 
   useEffect(() => {
     let off = false;
-    fetch(pub('/site-banners'))
+    fetch(pub(`/site-banners`))
       .then((r) => (r.ok ? r.json() : []))
       .then((rows) => { if (!off) setSlides(Array.isArray(rows) ? rows.filter((r) => r?.media) : []); })
       .catch(() => { if (!off) setSlides([]); });
-    fetch(pub('/site-hero'))
+    fetch(pub(`/site-hero`))
       .then((r) => (r.ok ? r.json() : null))
       .then((h) => { if (!off && h) setHero(h); })
       .catch(() => {});
     return () => { off = true; };
   }, []);
 
-  const list = hero?.useDefaultVideo ? [] : slides || [];
-  const n = list.length;
+  const n = slides?.length || 0;
   const go = useCallback((k: number) => n && setI(((k % n) + n) % n), [n]);
-  const cur = list[i];
+  const cur = slides?.[i];
+  // Poster mode: every slide is designed artwork, so the slider sits below the header at the artwork's own shape.
+  const poster = !!slides?.length && slides.every(isPlainImage);
 
+  // Uploaded banners: solid cream header. Default video (no banners, or switched on in the admin): transparent header.
+  const solid = n > 0;
+  useEffect(() => {
+    const root = document.documentElement;
+    const set = (v: boolean) => { if (v) root.dataset.heroSolid = '1'; else delete root.dataset.heroSolid; window.dispatchEvent(new Event('herosolid')); };
+    set(solid);
+    return () => set(false);
+  }, [solid]);
+
+  useEffect(() => {
+    if (!poster) return;
+    const measure = () => setHeaderH((document.querySelector('.header') as HTMLElement | null)?.offsetHeight || 0);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [poster]);
+
+  // Images advance on a timer; videos play to the end (with a safety timer), then the next slide shows.
   useEffect(() => {
     if (!cur || n < 2) return;
     const t = setTimeout(() => go(i + 1), cur.mediaType === 'video' ? VIDEO_MAX_MS : IMAGE_MS);
     return () => clearTimeout(t);
   }, [cur, i, n, go]);
 
+  // Only the visible video plays; it restarts from the beginning each time its slide comes back.
   useEffect(() => {
     Object.entries(videos.current).forEach(([idx, v]) => {
       if (!v) return;
@@ -89,62 +124,75 @@ export default function HeroSlider({ title, text }: { title: string; text: strin
     });
   }, [i, phone, slides]);
 
-  const shell = 'relative isolate flex h-[100svh] min-h-[560px] items-center justify-center overflow-hidden bg-navy';
-  if (slides === null) return <section className={shell} aria-busy="true" />;
+  if (slides === null) return <section className="hero-section hero-slider hero-loading" aria-busy="true" />;
+  if (!n) return <DefaultHero hero={hero} phone={phone} />;
 
-  const actions = (
-    <>
-      <Btn to="/products">Explore products</Btn>
-      <Btn to="/enquiry?type=QUOTE" ghost>Request a quote</Btn>
-    </>
-  );
-
-  if (!n) {
-    const src = (phone && hero?.mobileVideo) || hero?.video || '/img/hero.mp4';
-    return (
-      <section className={shell}>
-        <video key={src} className="absolute inset-0 -z-10 h-full w-full object-cover brightness-[.8]" src={src} poster={hero?.poster || undefined}
-          autoPlay muted loop playsInline preload="auto" aria-label={`${SITE.name} at work`} />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/45 via-black/20 to-black/55" />
-        <Caption title={title} text={text} first>{actions}</Caption>
-      </section>
-    );
-  }
+  const curSrc = cur ? (phone && cur.mobileMedia) || cur.media : '';
+  const ratio = ratios[curSrc] || (phone ? 4 / 5 : 16 / 7);
+  const posterStyle = poster
+    ? ({ height: 'auto', minHeight: 0, paddingTop: headerH, '--hero-ratio': String(ratio) } as React.CSSProperties)
+    : undefined;
 
   return (
-    <section className={shell} aria-roledescription="carousel" aria-label="Highlights">
-      {list.map((s, k) => {
+    <section className={`hero-section hero-slider${poster ? ' hero-poster' : ''}`} style={posterStyle} aria-roledescription="carousel" aria-label="Highlights">
+      {poster && <div className="hero-poster-stage" aria-hidden="true" />}
+      {slides.map((s, k) => {
         const src = (phone && s.mobileMedia) || s.media;
         const on = k === i;
-        const hasText = !!(s.heading || s.subHeading || s.buttonText);
         return (
-          <div key={s.id} className={`hero-fade absolute inset-0 flex items-center justify-center ${on ? 'z-[1] opacity-100' : 'pointer-events-none opacity-0'}`} aria-hidden={!on}>
+          <div key={s.id} className={`hero-slide${on ? ' is-active' : ''}`} aria-hidden={!on}>
             {s.mediaType === 'video' ? (
-              <video ref={(el) => { videos.current[k] = el; }} className="absolute inset-0 -z-10 h-full w-full object-cover brightness-[.8]" src={src} poster={s.poster || undefined}
-                muted playsInline autoPlay={on} loop={n < 2} preload={on ? 'auto' : 'metadata'}
-                onEnded={() => n > 1 && on && go(k + 1)} onError={() => n > 1 && on && setTimeout(() => go(k + 1), 1500)} />
+              <video
+                ref={(el) => { videos.current[k] = el; }}
+                className="hero-video"
+                src={src}
+                poster={s.poster || undefined}
+                muted
+                playsInline
+                autoPlay={on}
+                loop={n < 2}
+                preload={on ? 'auto' : 'metadata'}
+                onEnded={() => n > 1 && on && go(k + 1)}
+                onError={() => n > 1 && on && setTimeout(() => go(k + 1), 1500)}
+              />
             ) : (
-              <img className={`absolute inset-0 -z-10 h-full w-full object-cover ${hasText ? 'brightness-[.8]' : ''}`} src={src} alt={s.heading || SITE.name} loading={k === 0 ? 'eager' : 'lazy'} />
+              <SlideLink s={s}>
+              <img
+                className={`hero-video${isPlainImage(s) ? ' hero-plain' : ''}`}
+                src={src}
+                alt={s.heading || SITE.name}
+                loading={k === 0 ? 'eager' : 'lazy'}
+                onLoad={(e) => {
+                  const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                  if (w && h) setRatios((r) => (r[src] ? r : { ...r, [src]: w / h }));
+                }}
+              />
+              </SlideLink>
             )}
-            {hasText && <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/40 via-black/15 to-black/50" />}
-            {hasText && (
-              <Caption title={s.heading} text={s.subHeading} first={k === 0}>
-                {s.buttonText && <Btn to={s.buttonLink || '/products'}>{s.buttonText}</Btn>}
-              </Caption>
+            {(s.heading || s.subHeading || s.buttonText) && (
+              <div className="overlay">
+                <div className="container">
+                  {s.heading && (k === 0 ? <h1>{s.heading}</h1> : <h2 className="hero-h">{s.heading}</h2>)}
+                  {s.subHeading && <p>{s.subHeading}</p>}
+                  <SlideButton s={s} />
+                </div>
+              </div>
             )}
           </div>
         );
       })}
-      {!list[0].heading && <h1 className="sr-only">{title}</h1>}
+      {/* keep one page heading for search engines when the first slide has no text of its own */}
+      {!slides[0].heading && <h1 className="visually-hidden">{SITE.name}: {SITE.tagline}</h1>}
 
       {n > 1 && (
         <>
-          <button type="button" onClick={() => go(i - 1)} aria-label="Previous slide" className="absolute left-4 top-1/2 z-10 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-brand sm:left-8"><ArrowLeft size={22} /></button>
-          <button type="button" onClick={() => go(i + 1)} aria-label="Next slide" className="absolute right-4 top-1/2 z-10 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-brand sm:right-8"><ArrowRight size={22} /></button>
-          <div className="absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 gap-2">
-            {list.map((s, k) => (
-              <button key={s.id} type="button" onClick={() => go(k)} aria-label={`Show slide ${k + 1}`} aria-current={k === i}
-                className={`h-2.5 rounded-full transition-all ${k === i ? 'w-8 bg-brand' : 'w-2.5 bg-white/60 hover:bg-white'}`} />
+          <div className="hero-nav">
+            <button type="button" className="hero-arrow hero-arrow-prev" onClick={() => go(i - 1)} aria-label="Previous slide"><ArrowLeft size={24} /></button>
+            <button type="button" className="hero-arrow hero-arrow-next" onClick={() => go(i + 1)} aria-label="Next slide"><ArrowRight size={24} /></button>
+          </div>
+          <div className="hero-dots">
+            {slides.map((s, k) => (
+              <button key={s.id} type="button" className={`hero-dot${k === i ? ' is-active' : ''}`} onClick={() => go(k)} aria-label={`Show slide ${k + 1}`} aria-current={k === i} />
             ))}
           </div>
         </>

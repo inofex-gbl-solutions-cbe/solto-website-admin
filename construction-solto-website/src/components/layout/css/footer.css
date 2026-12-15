@@ -1,0 +1,257 @@
+/* ============================================
+   KRG Footer — Consolidated Styles
+   ============================================ */
+
+/* ============================================
+   BASE FOOTER
+   ============================================ */
+.krg-footer {
+    /* logo colours: red blending into cement grey (white text stays readable on both ends) */
+    background: linear-gradient(115deg, #c42416 0%, #b3271a 30%, #6f7069 72%, #55564f 100%);
+    color: #fff;
+    padding: 60px 20px 30px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* ============================================
+   LINKS GRID
+   ============================================ */
+.krg-footer-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 0.6fr;
+    gap: 40px;
+    padding-bottom: 30px;
+}
+
+.krg-footer-links ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.krg-footer-heading {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    margin-bottom: 20px !important;
+    color: #fff;
+}
+
+.krg-footer-links li {
+    margin-bottom: 10px;
+}
+
+.krg-footer-links a {
+    color: #f1f1f1;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: 500;
+    transition: color 0.3s ease;
+    font-family: 'Lato', sans-serif;
+}
+
+.krg-footer-links a:hover,
+.krg-footer-links a.krg-footer-link--active {
+    color: #ffffff;
+    font-weight: 700;
+    opacity: 1;
+}
+
+.krg-footer-links a.krg-footer-link--active {
+    letter-spacing: 1px;
+}
+
+.krg-footer-download {
+    color: #f1f1f1;
+    text-decoration: none;
+    font-size: 13px;
+    transition: color 0.3s ease;
+}
+
+.krg-footer-download:hover {
+    color: #ffffff;
+}
+
+/* ============================================
+   LOGO SECTION
+   ============================================ */
+.krg-footer-logo {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-start;
+}
+
+.krg-footer-logo p {
+    font-size: 14px;
+    margin-bottom: 0;
+    color: #fff;
+    text-align: center;
+    width: 140px;
+    font-family: 'Lato', sans-serif;
+}
+
+.krg-footer-logo img {
+    width: 120px;
+    height: auto;
+    background: #fff;
+    padding: 10px;
+    border-radius: 14px;
+    margin-bottom: 12px;
+}
+
+/* ============================================
+   BOTTOM BAR
+   ============================================ */
+.krg-footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background-color: #ffffff;
+    border-radius: 50px;
+    padding: 12px 20px;
+    max-width: 1300px;
+    margin: 30px auto 0;
+    box-sizing: border-box;
+}
+
+/* --- Social Icons --- */
+.krg-footer-social {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.krg-footer-social a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    text-decoration: none;
+}
+
+.krg-footer-social img {
+    width: 28px;
+    height: 28px;
+}
+
+/* --- Copyright --- */
+.krg-footer-copyright {
+    margin: 0;
+    font-size: 16px;
+    color: #494949;
+    text-align: center;
+    flex: 1 1 320px;
+    letter-spacing: 0.5px;
+    line-height: 1.4;
+    font-family: 'Lato', sans-serif;
+}
+
+/* --- Powered By --- */
+.krg-footer-powered {
+    margin: 0;
+    font-size: 16px;
+    white-space: nowrap;
+    font-family: 'Lato', sans-serif;
+}
+
+.krg-footer-powered a {
+    color: #333;
+    text-decoration: none;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+/* Laptop — tighten the 4-column grid before it wraps */
+@media (max-width: 1399px) {
+    .krg-footer-links {
+        gap: 24px;
+    }
+}
+
+/* Tablet */
+@media (max-width: 992px) {
+    .krg-footer {
+        padding: 50px 20px 24px;
+    }
+
+    .krg-footer-links {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 32px 40px;
+    }
+
+    .krg-footer-logo {
+        align-items: flex-end;
+        margin-top: 6px;
+    }
+}
+
+@media (max-width: 768px) {
+    .krg-footer {
+        padding: 30px 16px 0;
+    }
+
+    /* Keep 2 columns for tablet portrait; phones drop to 1 col below */
+    .krg-footer-links {
+        gap: 25px 30px;
+        padding-bottom: 20px;
+    }
+
+    .krg-footer-logo {
+        align-items: baseline;
+        margin-top: 0;
+    }
+
+    .krg-footer-bar {
+        border-radius: 18px;
+        padding: 14px;
+        margin: 22px auto 26px;
+        justify-content: center;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .krg-footer-copyright {
+        font-size: 14px;
+        flex: 1 1 100%;
+    }
+
+    .krg-footer-powered {
+        white-space: normal;
+        text-align: center;
+    }
+
+    .krg-footer-social {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 520px) {
+    .krg-footer-links {
+        grid-template-columns: 1fr;
+    }
+
+    .krg-footer-bar {
+        padding: 12px;
+    }
+
+     .krg-footer-logo {
+        align-items: center;
+        margin-top: 0;
+    }
+
+    .krg-footer-powered {
+        font-size: 14px;
+    }
+
+    .krg-footer-logo img {
+        width: 90px;
+    }
+}

@@ -1,0 +1,1057 @@
+/* ============================================
+   Products Page Styles — Space Solar
+   Cleaned & Consolidated
+   ============================================ */
+
+/* ---- Utilities ---- */
+.text-green {
+  color: #d32a1b;
+}
+
+.text-red {
+  color: #6f7069;
+}
+
+/* ============================================
+   HERO
+   ============================================ */
+.hero {
+  height: 100vh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  text-align: left;
+  padding: 0 80px;
+  overflow: hidden;
+
+  max-width: 100vw;
+}
+
+.hero-video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  filter: brightness(80%);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 600px;
+}
+
+.hero-title {
+  font-family: Raleway, sans-serif;
+  font-weight: 600;
+  font-size: 50px;
+  line-height: 1;
+  margin: 0;
+  padding-top: 100px;
+}
+
+.hero-description {
+  font-family: Lato, sans-serif;
+  font-size: 20px;
+  font-weight: 300;
+  margin-top: 20px;
+  color: white;
+  text-align: center;
+}
+
+/* Hero decorative lines */
+.red-line {
+  position: absolute;
+  width: 30%;
+  height: 46px;
+  left: 0;
+  bottom: -46px;
+  background: #6f7069;
+  clip-path: polygon(0% 0, 100% 0, 90% 100%, 0 100%);
+  transform: skewX(-0deg);
+  z-index: 2;
+}
+
+.blue-line {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 70%;
+  height: 52px;
+  background-color: #d32a1b;
+  z-index: 1;
+  clip-path: polygon(5% 0, 100% 0, 100% 100%, 0 104%);
+}
+
+.hero-bottom-line {
+  width: 1035.5px;
+  height: 52px;
+  top: 606px;
+  left: 1444.5px;
+  transform: rotate(-180deg);
+}
+
+/* ============================================
+   ABOUT MODULES SECTION (.pro-sec)
+   ============================================ */
+.pro-sec {
+  padding: 80px 24px;
+  background: #ffffff;
+}
+
+.pro-sec-inner {
+  text-align: center;
+}
+
+.pro-heading {
+  font-family: 'Raleway', sans-serif;
+  font-weight: 600;
+  font-size: 45px;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin-bottom: 34px;
+  color: #2E2E2E;
+  text-align: center;
+}
+
+.pro-text {
+  font-family: 'Lato', sans-serif;
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.6;
+  color: #494949;
+  margin: 0 auto 20px;
+  padding: 0 24px;
+}
+
+/* ============================================
+   KEY FEATURES SECTION (.pro-key-sec)
+   ============================================ */
+.pro-key-sec {
+  padding: 80px 24px;
+  background: linear-gradient(135deg, #bfe8fc 0%, #FFFFFF 100%);
+}
+
+.pro-key-heading {
+  text-align: center;
+  margin-bottom: 60px;
+}
+
+.pro-features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 30px;
+  justify-items: center;
+  margin: 0 auto;
+  align-items: flex-start;
+}
+
+.pro-feature-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 200px;
+  width: 100%;
+}
+
+.pro-feature-icon-wrap {
+  width: 120px;
+  height: 120px;
+  border-radius: 10%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+  background: #ffffff;
+}
+
+.pro-feature-icon-wrap img {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+}
+
+.pro-feature-title {
+  font-family: 'Raleway', sans-serif;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.3;
+  color: #2E2E2E;
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.pro-feature-desc {
+  font-family: 'Lato', sans-serif;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #494949;
+  text-align: center;
+  margin: 0;
+}
+
+/* ============================================
+   TECHNICAL SPECIFICATIONS
+   ============================================ */
+.tech-specs {
+  margin: 0 auto;
+  padding: 0 10px 80px;
+}
+
+.tech-specs-heading {
+  line-height: 60px;
+  text-transform: capitalize;
+  margin-bottom: 50px;
+}
+
+.specs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.specs-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 50px;
+  /* border-bottom: 1px solid #000000; */
+}
+
+/* .specs-row:first-child {
+  border-top: 1px solid #000000;
+} */
+
+.specs-row:nth-child(1) .specs-label {
+  border-top: 1px solid rgba(0, 0, 0, 1);
+}
+
+.specs-row:nth-child(1) .specs-value {
+  border-top: 1px solid rgba(0, 0, 0, 1);
+}
+
+.specs-label {
+  font-family: 'Raleway', sans-serif;
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 23px;
+  padding: 20px 0;
+  width: 35%;
+  margin-right: 40px;
+  white-space: nowrap;
+  color: #1E1E1E;
+  border-bottom: 1px solid rgba(0, 0, 0, 1);
+}
+
+.specs-value {
+  font-family: 'Lato', sans-serif;
+  font-weight: 500;
+  font-size: 20px;
+  line-height: 23px;
+  padding: 20px 0;
+  color: #1E1E1E;
+  border-bottom: 1px solid rgba(0, 0, 0, 1);
+  flex: 1;
+}
+
+/* ============================================
+   CERTIFICATIONS & CTA (.logo-section)
+   ============================================ */
+.logo-section {
+  padding: 10px;
+  padding-bottom: 80px;
+}
+
+.cert-grid {
+  display: grid;
+  /* minmax(0, 1fr) lets the tracks shrink below the badge's intrinsic width
+     instead of spilling past the container. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  justify-items: center;
+  max-width: 1062px;
+  margin: 0 auto;
+}
+
+.cert-item {
+  background: #FFFFFF;
+  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+  border-radius: 5.01px;
+  padding: 34px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cert-item img {
+  max-height: 108px;
+  width: 100%;
+  max-width: 108px;
+  object-fit: contain;
+}
+
+.buttons {
+  max-width: 620px;
+  margin: 74px auto 0;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+/* .btn-find {
+  background: linear-gradient(90deg, #00A651 0%, #b02215 100%);
+  color: #FFFFFF;
+  border-radius: 50px;
+  text-decoration: none;
+  padding: 18px 49px;
+  font-family: 'Raleway', sans-serif;
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 23px;
+  text-align: center;
+  transition: opacity 0.2s ease;
+}
+
+.btn-find:hover {
+  opacity: 0.9;
+} */
+
+.btn-download {
+  display: inline-block;
+  padding: 12px 38px;
+  border-radius: 50px;
+  text-decoration: none;
+  background: linear-gradient(90deg, #d32a1b 0%, #d32a1b 100%);
+  color: #ffffff;
+  font-family: 'Lato', sans-serif;
+  /* font-weight: 600; */
+  font-size: 20px;
+  border: none;
+  outline: none;
+}
+
+.btn-download:hover {
+  opacity: 0.9;
+}
+
+/* ============================================
+   SLIDER / CAROUSEL STYLES
+   ============================================ */
+.slick-slider img {
+  width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+}
+
+.slick-track {
+  justify-content: center;
+  display: flex !important;
+}
+
+.custom-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.custom-arrow svg {
+  width: 40px;
+  height: 40px;
+  color: #e0473a;
+  transition: all 0.3s ease;
+}
+
+.custom-arrow:hover svg {
+  color: #2E2E2E;
+}
+
+.custom-prev {
+  left: -50px;
+}
+
+.custom-next {
+  right: -50px;
+}
+
+.custom-dots {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+  padding-left: 0;
+  list-style: none;
+}
+
+.custom-dots li {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: #e0473a;
+  margin: 0 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.custom-dots li.active {
+  background-color: #e0473a;
+}
+
+.custom-dots li.active::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #e0473a;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+/* ============================================
+   TABS SECTION (kept for shared component use)
+   ============================================ */
+.tabs-section {
+  padding: 175px 80px 80px 80px;
+  font-family: 'Raleway', sans-serif;
+}
+
+.tabs {
+  display: flex;
+  gap: 21px;
+  justify-content: center;
+  margin-bottom: 60px;
+}
+
+.tab-btn {
+  padding: 18px 45px;
+  border: 1px solid #C5C5C5;
+  background-color: white;
+  color: #565656;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: 'Raleway', sans-serif;
+  font-weight: 500;
+  font-size: 20px;
+  line-height: 100%;
+  text-align: center;
+}
+
+.tab-btn.active {
+  background-color: #d32a1b;
+  color: white;
+  border: none;
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.grid-item {
+  background-color: #ffffff;
+  padding: 20px;
+  justify-content: space-around;
+  font-weight: 500;
+  height: 300px;
+  text-align: center;
+  display: flex;
+  border-radius: 8px;
+  border: 1px solid #0000001A;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.15);
+}
+
+.tab-solar-images {
+  width: 100px;
+  height: 100px;
+}
+
+.tab-solar-title {
+  color: #2E2E2E;
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: 1%;
+  text-align: left;
+}
+
+/* ============================================
+   INSTALLATION SUPPORT
+   ============================================ */
+.installation-support {
+  background-color: #e0473a;
+  padding: 80px;
+  color: white;
+  text-align: center;
+}
+
+.support-heading {
+  font-size: 32px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  font-family: 'Raleway', sans-serif;
+}
+
+.support-heading span {
+  font-style: italic;
+}
+
+.support-subtext {
+  font-size: 16px;
+  margin-bottom: 40px;
+}
+
+.support-grid {
+  display: block;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+.support-box {
+  background-color: #FFFFFF;
+  color: #333;
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 20px;
+  width: 50%;
+}
+
+.support-box img {
+  background: #EEEEEE;
+  padding: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.support-content h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 17px 0;
+}
+
+.support-content p {
+  font-size: 14px;
+  margin: 0;
+  color: #666;
+  text-align: left;
+}
+
+.support-title {
+  font-family: Raleway, sans-serif;
+  font-weight: 600;
+  color: #2E2E2E;
+  font-size: 26px;
+  line-height: 100%;
+}
+
+.support-description {
+  font-family: Raleway, sans-serif;
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 100%;
+  color: #494949;
+}
+
+.installation-first-container {
+  margin-bottom: 20px;
+}
+
+.support-installation {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+  gap: 20px;
+}
+
+/* ============================================
+   TESTIMONIALS
+   ============================================ */
+.testimonials {
+  padding: 80px;
+  background: #fff;
+}
+
+.testimonials-heading {
+  font-size: 50px;
+  margin-bottom: 40px;
+  font-family: 'Raleway', sans-serif;
+  text-align: center;
+  font-weight: 700;
+  line-height: 48px;
+}
+
+.testimonials-heading span {
+  color: #d32a1b;
+  font-style: italic;
+  font-weight: 600;
+}
+
+.testimonial-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  margin: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.testimonial-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  margin-bottom: 10px;
+}
+
+.testimonial-name {
+  font-weight: 600;
+  margin: 4px 0;
+  font-size: 26px;
+  line-height: 48px;
+  color: #2E2E2E;
+}
+
+.testimonial-title {
+  color: #232323;
+  font-size: 18px;
+  margin-bottom: 25px;
+  font-weight: 600;
+  line-height: 20px;
+  margin-top: 0;
+  text-align: left;
+}
+
+.testimonial-text {
+  font-size: 18px;
+  color: #494949;
+  font-weight: 400;
+  line-height: 24px;
+  text-align: left;
+  margin-top: 24px;
+}
+
+.testimonial-img {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .custom-prev {
+    left: 10px;
+  }
+
+  .custom-next {
+    right: 10px;
+  }
+
+  .custom-arrow svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .tabs-section .img {
+    width: 50%;
+    height: 250px;
+  }
+
+  .row-2 .col-lg-12 {
+    padding: 40px 80px;
+  }
+}
+
+/* Tablet Small */
+@media (max-width: 768px) {
+  .hero {
+    height: 400px;
+    padding: 0 40px;
+  }
+
+  .hero-title {
+    font-size: 36px;
+  }
+
+  .hero-description {
+    font-size: 16px;
+  }
+
+  .pro-sec {
+    padding: 40px 20px;
+  }
+
+  .pro-heading {
+    font-size: 28px;
+    margin-bottom: 20px;
+  }
+
+  .pro-text {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .pro-key-sec {
+    padding: 50px 20px;
+  }
+
+  .pro-features-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .pro-feature-icon-wrap {
+    width: 100px;
+    height: 100px;
+  }
+
+  .pro-feature-icon-wrap img {
+    width: 50px;
+    height: 50px;
+  }
+
+  .pro-feature-title {
+    font-size: 16px;
+  }
+
+  .pro-feature-desc {
+    font-size: 14px;
+  }
+
+  .tech-specs {
+    padding: 0px 10px 40px;
+  }
+
+  .tech-specs-heading {
+    font-size: 28px;
+    margin-bottom: 20px;
+  }
+
+  .specs-label {
+    font-size: 14px;
+    padding: 16px 0;
+    width: 40%;
+  }
+
+  .specs-value {
+    font-size: 14px;
+    padding: 16px 0;
+  }
+
+  .custom-arrow svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .custom-prev {
+    left: 5px;
+  }
+
+  .custom-next {
+    right: 5px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(1, 1fr);
+  }
+
+  .tabs-section {
+    padding: 100px 30px 50px 30px;
+  }
+
+  .support-box {
+    width: calc(50% - 10px);
+  }
+
+  .installation-support {
+    padding: 50px 20px;
+  }
+
+  .testimonials {
+    padding: 50px 20px;
+    margin-bottom: 50px;
+  }
+
+  .buttons {
+    margin-top: 41px;
+  }
+
+  .btn-find,
+  .btn-download {
+    padding: 14px 30px;
+    font-size: 16px;
+  }
+
+  .specs-row {
+    padding: 0 0;
+  }
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+  .hero {
+    height: 300px;
+    min-height: 250px;
+    padding: 0 20px;
+  }
+
+  .hero-title {
+    font-size: 24px !important;
+    padding-top: 0px;
+    text-align: center;
+  }
+
+  .hero-description {
+    font-size: 13px;
+  }
+
+  .blue-line {
+    height: 13.22px !important;
+    width: 70%;
+  }
+
+  .red-line {
+    height: 13.22px !important;
+    width: 30%;
+  }
+
+  .pro-sec {
+    padding: 40px 24px;
+  }
+
+  .pro-heading {
+    font-size: 22px !important;
+    margin-top: 0 !important;
+  }
+
+  .pro-text {
+    font-size: 14px !important;
+    padding: 0;
+  }
+
+  .pro-key-sec {
+    padding: 40px 24px;
+  }
+
+  .pro-features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pro-feature-icon-wrap {
+    width: 100px !important;
+    height: 100px !important;
+  }
+
+  .pro-feature-icon-wrap img {
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  .tech-specs {
+    padding-bottom: 44px;
+  }
+
+  .tech-specs-heading {
+    font-size: 22px !important;
+  }
+
+  .specs-label,
+  .specs-value {
+    padding: 12px 0 !important;
+    font-size: 14px !important;
+  }
+
+  .cert-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .cert-item {
+    padding: 20px;
+  }
+
+  .cert-item img {
+    max-width: 100px;
+    min-width: 85px;
+  }
+
+  .buttons {
+    margin-top: 40px;
+    gap: 15px;
+  }
+
+  .btn-find,
+  .btn-download {
+    font-size: 14px;
+    padding: 10px 28px;
+  }
+
+  .logo-section {
+    padding: 10px;
+    padding-bottom: 50px;
+  }
+
+  .tabs-section {
+    padding: 60px 16px 30px 16px;
+  }
+
+  .testimonials {
+    padding: 30px 16px;
+    margin-bottom: 30px;
+  }
+
+  .installation-support {
+    padding: 30px 16px;
+  }
+
+  .tab-btn {
+    font-size: 12px;
+    padding: 10px;
+  }
+
+  .tab-solar-title {
+    font-size: 16px;
+    text-align: center;
+  }
+
+  .support-heading {
+    font-size: 18px !important;
+  }
+
+  .support-subtext {
+    font-size: 12px;
+  }
+
+  .support-content h3 {
+    font-size: 16px;
+  }
+
+  .support-content p {
+    font-size: 12px;
+  }
+
+  .support-box {
+    width: 100%;
+    margin-bottom: 20px;
+  }
+
+  .support-installation {
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 0;
+    gap: 0;
+  }
+
+  .testimonials-heading {
+    font-size: 20px;
+    margin-bottom: 20px;
+  }
+
+  .testimonial-name {
+    font-size: 20px;
+  }
+
+  .testimonial-title {
+    font-size: 12px;
+  }
+
+  .testimonial-text {
+    font-size: 12px;
+  }
+
+  .slick-track {
+    margin: 0 !important;
+  }
+}
+
+/* Small Mobile */
+@media (max-width: 480px) {
+  .hero-title {
+    font-size: 24px !important;
+  }
+
+  .hero-description {
+    font-size: 14px;
+  }
+
+  .pro-features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pro-key-sec {
+    padding: 40px 24px;
+  }
+
+  .cert-item img {
+    max-width: 100px !important;
+    min-width: 85px !important;
+  }
+
+  .specs-label,
+  .specs-value {
+    font-size: 14px !important;
+    padding: 12px 0 !important;
+  }
+}
+
+@media (min-width: 600px) {
+  .cert-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Six badges in a row need ~1011px of track; the container only supplies that
+   from 1200px up, so the single row starts there rather than at 844px. */
+@media (min-width: 1200px) {
+  .cert-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+/* BGR catalogue */
+.products .hero img.hero-video { filter: brightness(55%); }
+.bgr-cat-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; margin-top: 40px; }
+.bgr-cat { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 18px rgba(211, 42, 27,.1); }
+.bgr-cat-photo { width: 100%; height: 200px; object-fit: cover; display: block; }
+.bgr-cat-body { padding: 20px 24px 24px; position: relative; }
+.bgr-cat-icon { position: absolute; right: 18px; top: -40px; width: 80px; height: 80px; background: #fff; border-radius: 50%; padding: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.15); object-fit: contain; }
+.bgr-cat-body h3 { color: #d32a1b; margin: 0 0 10px; }
+.bgr-cat-body ul { margin: 0; padding-left: 18px; color: #494949; line-height: 1.8; }
+
+/* =========================================================
+   Phone layout: Key Features as compact rows (icon left, text right)
+   ========================================================= */
+@media (max-width: 768px) {
+  .pro-key-sec { padding: 36px 16px; }
+  .pro-key-heading { margin-bottom: 22px; }
+  .pro-features-grid { grid-template-columns: 1fr !important; gap: 12px; justify-items: stretch; }
+  .pro-feature-card {
+    max-width: none; display: grid; grid-template-columns: 56px 1fr; column-gap: 14px; row-gap: 2px; align-items: center;
+    text-align: left; background: rgba(255, 255, 255, .72); border-radius: 16px; padding: 12px 14px;
+  }
+  .pro-feature-icon-wrap { width: 56px; height: 56px; margin: 0; grid-row: 1 / span 2; border-radius: 14px; }
+  .pro-feature-icon-wrap svg, .pro-feature-icon-wrap img { width: 28px !important; height: 28px !important; }
+  .pro-feature-title { text-align: left; font-size: 15.5px; margin: 0; }
+  .pro-feature-desc { text-align: left; font-size: 13px; line-height: 1.4; }
+}

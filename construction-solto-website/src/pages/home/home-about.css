@@ -1,0 +1,269 @@
+/* ============ Home: About block after the banner ============ */
+.home-about { position: relative; padding: 64px 0 40px; background: #fff; font-family: 'Lato', sans-serif; overflow: hidden; }
+.home-about-layout { max-width: 1240px; margin: 0 auto; padding: 0 20px; display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 64px; align-items: center; box-sizing: border-box; }
+
+/* ---------- left visual ---------- */
+.ha-visual { position: relative; aspect-ratio: 1; width: 100%; max-width: 470px; margin: 0 auto; }
+/* floating badges */
+.ha-badge { position: absolute; z-index: 2; animation: ha-float 4.5s ease-in-out infinite; }
+.ha-badge-dark { top: 9%; right: -3%; display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 30px; background: #222; color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .3px; box-shadow: 0 12px 24px rgba(0, 0, 0, .22); }
+.ha-badge-dark svg { color: #ff6a5c; }
+.ha-badge-card {
+  bottom: 6%; left: -4%; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 16px;
+  background: rgba(255, 255, 255, .82); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .14); animation-delay: -2.2s;
+}
+.ha-badge-icon { width: 40px; height: 40px; border-radius: 12px; background: #d32a1b; color: #fff; display: grid; place-items: center; }
+.ha-badge-card strong { display: block; font-size: 15px; color: #111; line-height: 1.2; }
+.ha-badge-card small { display: block; font-size: 12px; color: #6f7069; margin-top: 2px; }
+
+/* ---------- right text ---------- */
+.home-about .ha-eyebrow { display: flex; align-items: center; gap: 12px; color: #d32a1b; font-weight: 700; font-size: 14px !important; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 12px; }
+.ha-eyebrow-line { width: 34px; height: 2px; background: #d32a1b; border-radius: 2px; }
+.home-about .ha-title { font-size: 38px !important; line-height: 1.2 !important; font-weight: 800 !important; color: #111; margin: 0 0 16px; }
+.ha-mark { position: relative; display: inline-block; color: #d32a1b; white-space: nowrap; }
+.ha-mark svg { position: absolute; left: 0; right: 0; bottom: -8px; width: 100%; height: 14px; overflow: visible; }
+.ha-mark path { fill: none; stroke: #d32a1b; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 220; stroke-dashoffset: 220; opacity: .55; }
+.home-about.is-in .ha-mark path { animation: ha-draw 1.1s .6s ease forwards; }
+.home-about .ha-lead { font-size: 16px !important; line-height: 1.75 !important; color: #555; margin: 0 0 12px; }
+
+.ha-stats { list-style: none; padding: 0; margin: 22px 0 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.ha-stats li { position: relative; padding: 16px 16px 14px; border-radius: 16px; background: #faf8f7; border: 1px solid #f0ebe8; overflow: hidden; transition: transform .25s, box-shadow .25s, background .25s; }
+.ha-stats li::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: linear-gradient(90deg, #d32a1b, #6f7069); transform: scaleX(.3); transform-origin: left; transition: transform .35s; }
+.ha-stats li:hover { transform: translateY(-4px); background: #fff; box-shadow: 0 16px 30px rgba(0, 0, 0, .08); }
+.ha-stats li:hover::before { transform: scaleX(1); }
+.ha-stat-icon { width: 36px; height: 36px; border-radius: 10px; background: #fde8e6; color: #d32a1b; display: grid; place-items: center; margin-bottom: 10px; }
+.ha-stats strong { display: block; color: #111; font-size: 20px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+.ha-stats small { display: block; color: #6f7069; font-size: 13px; margin-top: 4px; }
+
+.ha-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 22px; }
+.ha-btn { display: inline-flex; align-items: center; gap: 10px; background: #d32a1b; color: #fff !important; padding: 13px 26px; border-radius: 30px; font-weight: 700; font-size: 15px; text-decoration: none; box-shadow: 0 10px 22px rgba(211, 42, 27, .28); transition: background .2s, transform .2s, gap .2s; }
+.ha-btn:hover { background: #222; transform: translateY(-2px); gap: 14px; }
+.ha-call { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+.ha-call-icon { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #d32a1b; color: #d32a1b; display: grid; place-items: center; transition: background .2s, color .2s; }
+.ha-call:hover .ha-call-icon { background: #d32a1b; color: #fff; }
+.ha-call small { display: block; font-size: 12px; color: #6f7069; }
+.ha-call strong { display: block; font-size: 16px; color: #111; }
+
+/* ---------- entrance: fade up in sequence when scrolled into view ---------- */
+.home-about .ha-up { opacity: 0; transform: translateY(22px); transition: opacity .7s ease, transform .7s ease; }
+.home-about .ha-visual { opacity: 0; transform: scale(.92); transition: opacity .9s ease, transform .9s ease; }
+.home-about.is-in .ha-up, .home-about.is-in .ha-visual { opacity: 1; transform: none; }
+.home-about.is-in .ha-text > :nth-child(2) { transition-delay: .1s; }
+.home-about.is-in .ha-text > :nth-child(3) { transition-delay: .2s; }
+.home-about.is-in .ha-text > :nth-child(4) { transition-delay: .3s; }
+.home-about.is-in .ha-stats li:nth-child(1) { transition-delay: .4s; }
+.home-about.is-in .ha-stats li:nth-child(2) { transition-delay: .5s; }
+.home-about.is-in .ha-stats li:nth-child(3) { transition-delay: .6s; }
+.home-about.is-in .ha-actions { transition-delay: .7s; }
+.home-about.is-in .ha-stats li:hover { transform: translateY(-4px); transition-delay: 0s; }
+
+@keyframes ha-turn { to { rotate: 360deg; } }
+@keyframes ha-float { 0%, 100% { margin-top: 0; } 50% { margin-top: -10px; } }
+@keyframes ha-draw { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ha-gear, .ha-orbit, .ha-sat img, .ha-hex, .ha-badge { animation: none; }
+  .home-about .ha-up, .home-about .ha-visual { opacity: 1; transform: none; transition: none; }
+  .ha-mark path { stroke-dashoffset: 0; }
+}
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1200px) {
+  .home-about .ha-title { font-size: 32px !important; }
+  .ha-stats strong { font-size: 17px; }
+}
+@media (max-width: 991px) {
+  .home-about-layout { grid-template-columns: 1fr; gap: 44px; }
+  .ha-visual { max-width: 420px; }
+}
+@media (max-width: 600px) {
+  .home-about { padding: 40px 0 24px; }
+  .ha-visual { max-width: 320px; }
+  .ha-badge-dark { padding: 8px 13px; font-size: 12px; right: 0; }
+  .ha-badge-card { left: 0; padding: 8px 12px 8px 8px; }
+  .ha-badge-icon { width: 32px; height: 32px; }
+  .ha-badge-card strong { font-size: 13px; }
+  .home-about .ha-title { font-size: 26px !important; }
+  .home-about .ha-lead { font-size: 15px !important; line-height: 1.7 !important; }
+  .ha-stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ha-stats li:last-child { grid-column: 1 / -1; }
+  .ha-btn { padding: 12px 22px; font-size: 14px; }
+}
+
+
+/* live dot (used on the pill) */
+.ha-live { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; flex: none; position: relative; }
+.ha-live::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #3ddc84; animation: ha-ping 2s ease-out infinite; }
+@keyframes ha-ping { to { transform: scale(2.8); opacity: 0; } }
+
+/* ===================== Showcase card: parts popping out of a dark card ===================== */
+.ha-visual.hs { aspect-ratio: 1 / 1.02; max-width: 480px; perspective: 1100px; --rx: 0deg; --ry: 0deg; }
+.hs-card {
+  position: absolute; left: 6%; right: 6%; top: 26%; bottom: 4%; border-radius: 28px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 0%, #3a3a3a 0%, #1c1c1c 55%, #121212 100%);
+  box-shadow: 0 40px 70px -30px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08);
+  transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .4s ease;
+}
+.hs-glow { position: absolute; left: 50%; top: -30%; width: 120%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(circle, rgba(211, 42, 27, .75) 0%, rgba(211, 42, 27, .25) 35%, rgba(211, 42, 27, 0) 62%);
+  animation: hs-pulse 6s ease-in-out infinite; }
+.hs-grid { position: absolute; inset: 0; opacity: .12;
+  background-image: linear-gradient(rgba(255, 255, 255, .5) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .5) 1px, transparent 1px);
+  background-size: 28px 28px; -webkit-mask-image: linear-gradient(#000, transparent 75%); mask-image: linear-gradient(#000, transparent 75%); }
+.hs-word { position: absolute; left: 50%; bottom: 24%; translate: -50% 0; font-family: 'Raleway', sans-serif; font-weight: 900; font-size: 88px; letter-spacing: 6px;
+  color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, .16); white-space: nowrap; line-height: 1; }
+.hs-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 10px; padding: 16px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .45)); }
+.hs-chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 5px; border-radius: 999px;
+  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); color: #fff; font-size: 13px; font-weight: 700;
+  backdrop-filter: blur(6px); transition: background .25s, transform .25s; }
+.hs-chip img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #fff; }
+.hs-chip:hover { background: #d32a1b; border-color: #d32a1b; transform: translateY(-2px); }
+
+/* the parts spill out over the top edge of the card */
+.hs-parts { position: absolute; left: 50%; top: 2%; width: 78%; translate: -50% 0; z-index: 2; pointer-events: none;
+  filter: drop-shadow(0 26px 24px rgba(0, 0, 0, .45)) drop-shadow(0 0 30px rgba(211, 42, 27, .25));
+  animation: hs-float 6s ease-in-out infinite; }
+.ha-visual.hs:hover .hs-parts { scale: 1.03; transition: scale .5s ease; }
+
+.hs-pill { position: absolute; z-index: 3; right: 0; top: 18%; display: inline-flex; align-items: center; gap: 9px; padding: 10px 16px;
+  border-radius: 999px; background: #d32a1b; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 14px 28px -10px rgba(211, 42, 27, .7);
+  animation: ha-float 5s ease-in-out infinite; }
+.hs-grade { z-index: 3; left: -2%; bottom: 22%; top: auto; }
+
+@keyframes hs-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-12px) rotate(-1.5deg); } }
+@keyframes hs-pulse { 0%, 100% { opacity: .85; scale: 1; } 50% { opacity: 1; scale: 1.06; } }
+
+@media (max-width: 600px) {
+  .hs-word { font-size: 56px; }
+  .hs-chip { font-size: 11px; padding-right: 10px; }
+  .hs-chip img { width: 24px; height: 24px; }
+  .hs-pill { font-size: 12px; padding: 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .hs-parts, .hs-glow, .hs-pill, .ha-live::after { animation: none; } .hs-card { transform: none; } }
+/* parts sit higher, popping further out of the card */
+.hs-card { top: 30%; }
+.hs-parts { top: 0; width: 74%; }
+.hs-pill { top: 22%; }
+.hs-grade { bottom: 20%; }
+/* exploded assembly: wide image spills over the card's top and sides */
+.hs-card { top: 24%; }
+.hs-parts { top: 6%; width: 108%; }
+.hs-pill { top: 4%; right: 2%; }
+.hs-grade { bottom: 22%; }
+/* balanced: bigger assembly centred on the card, soft floor shadow, glow behind its middle */
+.hs-card { top: 22%; bottom: 3%; }
+.hs-parts { top: 9%; width: 116%; }
+.hs-glow { top: -8%; width: 110%; }
+.hs-floor { position: absolute; left: 14%; right: 14%; bottom: 17%; height: 34px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .7), rgba(0, 0, 0, 0)); filter: blur(4px); animation: hs-shadow 6s ease-in-out infinite; }
+@keyframes hs-shadow { 0%, 100% { transform: scaleX(1); opacity: .9; } 50% { transform: scaleX(.88); opacity: .6; } }
+.hs-foot { padding: 14px 16px 18px; }
+@media (prefers-reduced-motion: reduce) { .hs-floor { animation: none; } }
+/* impeller + fasteners: impeller rises out of the card's top edge, fasteners ring the card */
+.hs-card { top: 26%; }
+.hs-parts { top: 10%; width: 110%; }
+.hs-floor { bottom: 15%; }
+.hs-card { top: 30%; }
+.hs-parts { top: 15%; width: 114%; }
+.hs-floor { bottom: 14%; }
+
+/* ===== polish: clean shadows, crisp card edge, slow light sweep ===== */
+.hs-parts { filter: drop-shadow(0 18px 18px rgba(0, 0, 0, .35)) drop-shadow(0 3px 4px rgba(0, 0, 0, .25)); }
+.hs-glow { top: -45%; width: 130%; background: radial-gradient(circle, rgba(211, 42, 27, .8) 0%, rgba(211, 42, 27, .28) 34%, rgba(211, 42, 27, 0) 60%); }
+.hs-card {
+  border: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: 0 40px 70px -30px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+.hs-card::before { content: ''; position: absolute; left: 10%; right: 10%; top: 0; height: 2px; z-index: 1;
+  background: linear-gradient(90deg, transparent, #ff5a4a, transparent); opacity: .9; }
+.hs-card::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .07) 50%, transparent 65%);
+  background-size: 250% 100%; background-position: 150% 0; animation: hs-sweep 7s ease-in-out 2s infinite; }
+@keyframes hs-sweep { 0% { background-position: 150% 0; } 40%, 100% { background-position: -50% 0; } }
+.hs-pill { box-shadow: 0 10px 22px -8px rgba(211, 42, 27, .6); }
+@media (prefers-reduced-motion: reduce) { .hs-card::after { animation: none; } }
+
+/* ===================== Stage background ===================== */
+/* deep red-to-black backdrop */
+.hs-card { background: radial-gradient(90% 70% at 50% 30%, #5c140a 0%, #2b0b07 42%, #141010 72%, #0b0b0b 100%); }
+.hs-glow { top: -38%; width: 120%; opacity: .75; }
+/* soft spotlight beam from above */
+.hs-spot { position: absolute; left: 50%; top: -10%; width: 70%; height: 95%; translate: -50% 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 235, 225, .16), rgba(255, 235, 225, 0) 85%);
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); filter: blur(10px); }
+/* faint concentric rings instead of the square grid */
+.hs-grid { opacity: .5; background-image: repeating-radial-gradient(circle at 50% 62%, rgba(255, 255, 255, .06) 0 1px, transparent 1px 26px);
+  background-size: auto; -webkit-mask-image: radial-gradient(circle at 50% 62%, #000 20%, transparent 70%); mask-image: radial-gradient(circle at 50% 62%, #000 20%, transparent 70%); }
+/* glowing red podium ring under the parts */
+.hs-floor { left: 9%; right: 9%; bottom: 15%; height: 70px; filter: none;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .65), rgba(0, 0, 0, 0)); }
+.hs-floor::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
+  border: 1.5px solid rgba(255, 98, 82, .55); box-shadow: 0 0 18px rgba(255, 70, 50, .45), inset 0 0 18px rgba(255, 70, 50, .3); }
+.hs-floor::after { content: ''; position: absolute; inset: 22% 18%; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .12); }
+/* chips sit on a darker strip so they read clearly */
+.hs-foot { background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
+.hs-floor::before { border-color: rgba(255, 110, 92, .85); box-shadow: 0 0 24px rgba(255, 70, 50, .6), inset 0 0 22px rgba(255, 70, 50, .45); }
+.hs-floor::after { border-color: rgba(255, 255, 255, .22); }
+.hs-spot { background: linear-gradient(180deg, rgba(255, 235, 225, .22), rgba(255, 235, 225, 0) 85%); }
+
+/* ===================== Open stage: no box, parts sit on the page ===================== */
+.hs-card { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+.hs-card::before, .hs-card::after, .hs-grid, .hs-spot { display: none; }
+/* soft red halo behind the impeller */
+.hs-glow { top: -30%; width: 115%; opacity: 1;
+  background: radial-gradient(circle, rgba(211, 42, 27, .22) 0%, rgba(211, 42, 27, .08) 38%, rgba(211, 42, 27, 0) 62%); }
+/* podium: red ring with a light floor shadow */
+.hs-floor { bottom: 16%; background: radial-gradient(closest-side, rgba(60, 20, 15, .28), rgba(0, 0, 0, 0)); }
+.hs-floor::before { border-color: rgba(211, 42, 27, .55); box-shadow: 0 0 22px rgba(211, 42, 27, .25), inset 0 0 18px rgba(211, 42, 27, .15); }
+.hs-floor::after { border-color: rgba(111, 112, 105, .3); }
+/* chips become clean white pills */
+.hs-foot { background: none; }
+.hs-chip { background: #fff; border: 1px solid #ece8e6; color: #1f1f1f; backdrop-filter: none; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .2); }
+.hs-chip img { box-shadow: 0 0 0 1px #eee; }
+.hs-chip:hover { background: #d32a1b; border-color: #d32a1b; color: #fff; }
+/* parts: softer shadow on white */
+.hs-parts { filter: drop-shadow(0 16px 16px rgba(0, 0, 0, .22)) drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); }
+/* podium wide enough to sit under the whole group */
+.hs-floor { left: 0; right: 0; bottom: 17%; height: 150px; }
+.hs-floor::after { inset: 18% 14%; }
+
+/* ---------- phones: three figures in one row ---------- */
+@media (max-width: 600px) {
+  .ha-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ha-stats li, .ha-stats li:last-child { grid-column: auto; padding: 12px 10px; border-radius: 14px; }
+  .ha-stat-icon { width: 28px; height: 28px; margin-bottom: 8px; }
+  .ha-stat-icon svg { width: 15px; height: 15px; }
+  .ha-stats strong { font-size: 14px; white-space: normal; }
+  .ha-stats small { font-size: 11px; }
+}
+
+/* phones: centre the button and the call link */
+@media (max-width: 600px) {
+  .ha-actions { flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: left; }
+}
+
+/* ===================== Solid podium + soft backdrop ===================== */
+/* a soft round backdrop gives the parts a "stage" without a box */
+.hs-glow { top: -6%; left: 50%; width: 96%; aspect-ratio: 1; transform: translateX(-50%); opacity: 1;
+  background: radial-gradient(circle at 50% 45%, #fff 0%, #f6f3f1 38%, rgba(211, 42, 27, .10) 58%, rgba(211, 42, 27, 0) 71%); }
+/* podium: white top, red rim and a red side band = a real disc the parts stand on */
+.hs-floor { left: 6%; right: 6%; bottom: 18%; height: 118px; background: none; animation: none; }
+.hs-floor::before { inset: 0; border: 2px solid rgba(211, 42, 27, .75);
+  background: radial-gradient(70% 70% at 50% 35%, #ffffff 0%, #f1efec 60%, #e2dfdb 100%);
+  box-shadow: 0 12px 0 -1px #c0281a, 0 13px 0 0 #8f1d12, 0 34px 34px -8px rgba(40, 10, 5, .35); }
+.hs-floor::after { inset: 16% 12%; border: 1px dashed rgba(111, 112, 105, .45); }
+/* label sits close to the parts, overlapping their top-right edge */
+.hs-pill { top: 12%; right: 4%; }
+.hs-foot { padding-top: 6px; }
+@media (max-width: 991px) {
+  .home-about { padding-top: 40px; }
+  .hs-pill { top: 10%; right: 6%; }
+}
+.hs-glow { left: 2%; transform: none; animation: none; }
+.hs-floor { left: -3%; right: -3%; bottom: 17%; height: 168px; }
+.hs-glow { display: none; }
+/* breathing room before the skyline drawing */
+.home-about { padding-bottom: 110px; }
+@media (max-width: 991px) { .home-about { padding-bottom: 72px; } }

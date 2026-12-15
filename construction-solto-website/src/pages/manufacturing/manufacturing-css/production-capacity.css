@@ -1,0 +1,387 @@
+/* ============================================
+   KRG Production Capacity Page — Consolidated Styles
+   Prefix: procap-
+   ============================================ */
+
+/* --- Base --- */
+.procap-page {
+  font-family: 'Lato', sans-serif;
+}
+
+/* --- Typography Utilities --- */
+.procap-text--green {
+  color: #d32a1b;
+}
+
+.procap-text--red {
+  color: #6f7069;
+}
+
+/* ============================================
+   HERO
+   ============================================ */
+.procap-hero {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.2)),
+    url(/bgr/photos/mold-2.jpg);
+  background-size: cover;
+  background-position: center;
+  height: 555px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  text-align: center;
+}
+
+.procap-hero-content h1 {
+  font-size: 48px;
+  margin-bottom: 10px;
+  font-family: 'Raleway', sans-serif;
+  padding-top: 100px;
+}
+
+.procap-hero-content p {
+  font-size: 20px;
+}
+
+/* ============================================
+   SECTIONS
+   ============================================ */
+.procap-section {
+  background-color: #fff;
+  padding: 80px 20px 80px;
+  text-align: center;
+}
+
+.procap-section--white {
+  padding: 80px 20px;
+}
+
+.procap-section--gradient {
+  background: linear-gradient(135deg, #f8eeed 0%, #fdf5f4 100%);
+  padding: 80px 20px;
+}
+
+/* ============================================
+   NAVIGATION TABS
+   ============================================ */
+.procap-tabs {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-width: 1100px;
+  margin: 0 auto 0px;
+  padding-bottom: 20px;
+}
+
+.procap-tab {
+  flex: 1;
+  text-align: center;
+  padding: 20px 15px;
+  white-space: pre-line;
+  line-height: 1.4;
+  cursor: pointer;
+  border-right: 1px solid #ccc;
+  transition: background-color 0.2s ease;
+}
+
+.procap-tab:last-child {
+  border-right: none;
+}
+
+.procap-tab span {
+  font-size: 20px;
+  font-weight: 500;
+  color: #494949;
+  display: block;
+}
+
+.procap-tab:hover {
+  background-color: #f9f9f9;
+}
+
+.procap-tab--active {
+  border-bottom: 7px solid #d32a1b;
+  background-color: rgba(211, 211, 211, 0.12);
+}
+
+.procap-tab--active span {
+  font-weight: 700;
+  color: #d32a1b;
+}
+
+/* ============================================
+   HEADINGS
+   ============================================ */
+.procap-heading {
+  font-family: 'Raleway', sans-serif;
+  font-size: 45px;
+  font-weight: 700;
+  margin-bottom: 30px;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+.procap-heading--main {
+  margin-top: 0;
+}
+
+/* ============================================
+   LEAD / SUBTITLE TEXT
+   ============================================ */
+.procap-lead {
+  font-size: 20px;
+  line-height: 1.8;
+  color: #494949;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.procap-subtitle {
+  font-size: 20px;
+  color: #494949;
+  line-height: 1.6;
+  margin: 0 auto 50px;
+  text-align: center;
+}
+
+/* ============================================
+   CONTENT GRID
+   ============================================ */
+.procap-grid {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 40px;
+  text-align: left;
+}
+
+.procap-grid--reverse {
+  flex-direction: row;
+}
+
+.procap-grid-media,
+.procap-grid-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.procap-grid-content--padded {
+  padding-top: 30px;
+}
+
+/* --- Images --- */
+.procap-img {
+  width: 100%;
+  height: auto;
+  max-height: 490px;
+  object-fit: cover;
+  transition: transform 0.3s ease-in-out;
+}
+
+.procap-img:hover {
+  transform: scale(1.03);
+}
+
+.procap-img--rounded-br {
+  border-radius: 0 100px 0 0;
+}
+
+.procap-img--rounded-bl {
+  border-radius: 100px 0 0 0;
+}
+
+/* ============================================
+   FEATURE ITEMS
+   ============================================ */
+.procap-feature {
+  margin-bottom: 10px;
+}
+
+.procap-feature:last-child {
+  margin-bottom: 0;
+}
+
+.procap-feature-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #494949;
+  margin-bottom: 4px;
+  line-height: 1.9;
+}
+
+.procap-feature-text {
+  font-size: 16px;
+  line-height: 1.9;
+  color: #494949;
+  margin: 0;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 992px) {
+  .procap-hero {
+    height: 300px;
+  }
+
+  .procap-hero-content h1 {
+    font-size: 32px;
+  }
+
+  .procap-hero-content p {
+    font-size: 16px;
+  }
+
+  .procap-tabs {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 15px;
+  }
+
+  .procap-tab {
+    flex: none;
+    width: calc(33.333% - 10px);
+    padding: 10px 8px;
+    border-right: none;
+    border-bottom: none;
+  }
+
+  .procap-tab--active {
+    border-bottom: 4px solid #d32a1b !important;
+  }
+
+  .procap-heading {
+    font-size: 36px;
+  }
+
+  .procap-grid {
+    flex-direction: column;
+    gap: 30px;
+    text-align: center;
+  }
+
+  .procap-grid--reverse {
+    flex-direction: column-reverse;
+  }
+
+  .procap-grid-media,
+  .procap-grid-content {
+    width: 100%;
+  }
+
+  .procap-grid-content--padded {
+    padding-top: 0;
+  }
+
+  .procap-img {
+    max-height: 300px;
+  }
+
+  .procap-feature {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .procap-lead {
+    font-size: 14px;
+    padding: 0 15px;
+  }
+
+  .procap-section,
+  .procap-section--white,
+  .procap-section--gradient {
+    padding: 50px 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .procap-hero-content h1 {
+    font-size: 28px;
+  }
+
+  .procap-hero-content p {
+    font-size: 14px;
+    padding: 0 20px;
+  }
+
+  .procap-tabs {
+    justify-content: flex-start;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0;
+    gap: 0;
+    display: none;
+  }
+
+  .procap-tab {
+    width: auto;
+    min-width: 100px;
+    flex-shrink: 0;
+  }
+
+  .procap-tab span {
+    font-size: 12px;
+  }
+
+  .procap-heading {
+    font-size: 28px;
+  }
+
+  .procap-subtitle {
+    font-size: 16px;
+    padding: 0 15px;
+  }
+
+  .procap-feature-title {
+    font-size: 18px;
+  }
+
+  .procap-feature-text {
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .procap-img {
+    max-height: 250px;
+  }
+}
+
+@media (max-width: 576px) {
+  .procap-hero-content h1 {
+    font-size: 24px;
+    padding-top: 0px;
+  }
+
+  .procap-heading {
+    font-size: 22px;
+    padding: 0 10px;
+  }
+
+  .procap-subtitle {
+    font-size: 14px;
+    padding: 0;
+  }
+
+  .procap-lead {
+    font-size: 14px;
+    padding: 0px;
+  }
+
+  .procap-section,
+  .procap-section--white,
+  .procap-section--gradient {
+    padding: 40px 15px;
+  }
+
+  .procap-feature {
+    text-align: start;
+    margin-bottom: 15px;
+  }
+
+  .procap-feature-text {
+    text-align: start;
+  }
+}

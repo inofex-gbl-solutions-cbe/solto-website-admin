@@ -1,0 +1,87 @@
+/* Who We Are */
+.who-section { padding: 56px 0; background: #fff; font-family: 'Lato', sans-serif; }
+.who-layout { display: grid; grid-template-columns: 0.95fr 1fr 1.05fr; gap: 44px; align-items: center; max-width: 1320px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
+.who-eyebrow { display: flex; align-items: center; gap: 10px; color: #d32a1b; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 15px; margin: 0 0 14px; }
+.who-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
+.who-cards .who-card { display: flex; align-items: center; gap: 18px; background: #fff; border-radius: 60px; padding: 16px 22px; box-shadow: 0 8px 26px rgba(0,0,0,.08); border-bottom: 4px solid transparent; transition: border-color .25s, transform .25s; cursor: pointer; color: inherit; text-decoration: none; }
+.who-cards .who-card:hover, .who-cards .who-card.active { border-bottom-color: #d32a1b; }
+.who-cards .who-card:hover { transform: translateY(-3px); }
+.who-card-icon { flex: 0 0 58px; width: 58px; height: 58px; border-radius: 50%; background: #f1f1f1; color: #d32a1b; display: flex; align-items: center; justify-content: center; }
+.who-cards .who-card.active .who-card-icon { background: #fde8e6; }
+.who-card-label { flex: 1; font-size: 17px; line-height: 1.35; color: #222; }
+.who-card-arrow { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #111; transition: background .25s, color .25s, transform .25s; }
+.who-cards .who-card:hover .who-card-arrow, .who-cards .who-card.active .who-card-arrow { background: #d32a1b; color: #fff; }
+.who-media { position: relative; padding: 36px 10px; }
+.who-media img { display: block; width: 100%; max-width: 400px; height: auto; margin: 0 auto; aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply; }
+.who-arrow { position: absolute; width: 100px; height: auto; }
+.who-arrow-top { top: 0; left: -20px; }
+.who-arrow-bottom { bottom: 0; right: -40px; }
+.who-section .who-title { font-size: 40px; line-height: 1.2; font-weight: 800; color: #111; margin-bottom: 16px; }
+.who-section .who-lead { font-size: 17px; line-height: 1.8; color: #555; margin-bottom: 24px; }
+.who-quote { display: inline-flex; align-items: center; gap: 16px; text-decoration: none; }
+.who-quote-icon { flex: 0 0 64px; width: 64px; height: 64px; border-radius: 50%; background: #d32a1b; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(211,42,27,.25); }
+.who-quote strong { display: block; font-size: 18px; color: #111; margin-bottom: 4px; }
+.who-quote small { font-size: 15px; color: #555; letter-spacing: .5px; }
+@media (max-width: 1100px) {
+  .who-layout { grid-template-columns: 1fr 1fr; }
+  .who-text { grid-column: 1 / -1; grid-row: 1; }
+  .who-arrow-bottom { display: none; }
+}
+@media (max-width: 700px) {
+  .who-section { padding: 40px 0; }
+  .who-layout { grid-template-columns: 1fr; }
+  .who-media { padding: 28px 20px; max-width: 340px; margin: 0 auto; }
+  .who-arrow { width: 70px; }
+  .who-arrow-top { left: 0; }
+  .who-cards .who-card { padding: 14px 18px; gap: 14px; }
+  .who-card-icon { flex-basis: 50px; width: 50px; height: 50px; }
+  .who-card-label { font-size: 16px; }
+  .who-quote-icon { flex-basis: 56px; width: 56px; height: 56px; }
+}
+
+
+/* Hold our sizes on Home, whose tablet/phone rules force every h2/p small with !important */
+.who-section .who-title { font-size: 40px !important; line-height: 1.2 !important; font-weight: 800 !important; }
+.who-section .who-lead { font-size: 17px !important; line-height: 1.8 !important; }
+.who-section .who-eyebrow { font-size: 15px !important; line-height: 1.4 !important; }
+@media (max-width: 1100px) { .who-section .who-title { font-size: 34px !important; } }
+@media (max-width: 700px) {
+  .who-section .who-title { font-size: 28px !important; }
+  .who-section .who-lead { font-size: 16px !important; line-height: 1.8 !important; }
+  .who-section .who-eyebrow { font-size: 13px !important; }
+}
+
+/* Card icons and labels: keep their sizes against Home's small-screen !important rules */
+.who-section .who-card-label, .who-section .who-quote strong { line-height: 1.35 !important; }
+
+/* ---------- phones: bigger picture, no stray arrow, less empty space ---------- */
+@media (max-width: 576px) {
+  .who-arrow { display: none; }
+  .who-media { padding: 4px 0 0; max-width: 360px; overflow: hidden; }
+  .who-media img { transform: scale(1.22); margin: 18px auto; }
+}
+
+/* phones: more breathing room above "Who We Are" */
+@media (max-width: 576px) {
+  .who-section { padding-top: 64px !important; }
+}
+
+/* cards are links: keyboard focus looks like hover, the arrow nudges forward */
+.who-cards .who-card:focus-visible { outline: 2px solid #d32a1b; outline-offset: 3px; border-bottom-color: #d32a1b; }
+.who-cards .who-card:hover .who-card-arrow { transform: translateX(4px); }
+.who-cards .who-card:hover .who-card-label { color: #d32a1b; }
+
+/* cards switch the picture + text (buttons now, not links) */
+.who-cards .who-card { width: 100%; border: 0; border-bottom: 4px solid transparent; font: inherit; text-align: left; }
+.who-cards .who-card:hover:not(.active) { border-bottom-color: #f0b6b0; }
+.who-cards .who-card:hover .who-card-label { color: inherit; }
+.who-cards .who-card.active .who-card-label { color: #111; font-weight: 600; }
+.who-cards .who-card:hover:not(.active) .who-card-arrow { background: #f1f1f1; color: #111; }
+.who-swap { animation: who-in .5s cubic-bezier(.2, .8, .2, 1); }
+.who-swap-text { animation: who-text-in .45s ease-out; }
+@keyframes who-in { from { opacity: 0; transform: scale(.92) translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes who-text-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.who-media img { mix-blend-mode: normal; }
+.who-more { display: inline-flex; align-items: center; gap: 6px; margin: -6px 0 26px; font-weight: 600; color: #d32a1b !important; text-decoration: none; border-bottom: 1.5px solid transparent; transition: border-color .2s, gap .2s; }
+.who-more:hover { border-bottom-color: #d32a1b; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { .who-swap, .who-swap-text { animation: none; } }

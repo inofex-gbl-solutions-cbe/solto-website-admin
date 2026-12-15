@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<blogs>
+  <blog>
+    <id>1</id>
+    <image>fastener-1.jpg</image>
+    <title>How to Choose the Right Bolt Grade: 4.6 vs 8.8 vs 10.9 vs 12.9</title>
+    <slug>how-to-choose-the-right-bolt-grade</slug>
+    <desc>Property classes tell you how strong a bolt is. Learn what the two numbers mean and which grade suits which job.</desc>
+  </blog>
+  <blog>
+    <id>2</id>
+    <image>fastener-2.jpg</image>
+    <title>Hex Bolt vs Socket Head Cap Screw: Which Should You Use?</title>
+    <slug>hex-bolt-vs-socket-head-cap-screw</slug>
+    <desc>Both carry heavy loads, but they differ in tooling, space, strength grade and appearance. Here is how to decide.</desc>
+  </blog>
+  <blog>
+    <id>3</id>
+    <image>fastener-3.jpg</image>
+    <title>Zinc Plating vs Hot-Dip Galvanising vs Black Oxide</title>
+    <slug>zinc-plating-vs-hot-dip-galvanising-vs-black-oxide</slug>
+    <desc>Compare the three most common finishes for steel fasteners and see which gives the right protection for your environment.</desc>
+  </blog>
+  <blog>
+    <id>4</id>
+    <image>fastener-4.jpg</image>
+    <title>Understanding ISO Metric Thread Pitch and Tolerance (6g / 6H)</title>
+    <slug>iso-metric-thread-pitch-and-tolerance</slug>
+    <desc>Coarse or fine pitch? What do 6g and 6H mean? A practical guide to reading metric thread callouts.</desc>
+  </blog>
+  <blog>
+    <id>5</id>
+    <image>fastener-5.jpg</image>
+    <title>Washers: Flat, Spring and Fender, and When Each Matters</title>
+    <slug>washers-flat-spring-fender</slug>
+    <desc>A washer is not just filler. See what each type does and when leaving it out causes problems.</desc>
+  </blog>
+  <blog>
+    <id>6</id>
+    <image>fastener-6.jpg</image>
+    <title>Nylock vs Flange vs Wing Nuts: Choosing the Right Nut</title>
+    <slug>nylock-vs-flange-vs-wing-nuts</slug>
+    <desc>Three popular nut styles solve three different problems. Know which one fits your assembly.</desc>
+  </blog>
+  <blog>
+    <id>7</id>
+    <image>fastener-7.jpg</image>
+    <title>Anchor Bolts for Concrete: Types and Selection</title>
+    <slug>anchor-bolts-for-concrete</slug>
+    <desc>Cast-in, wedge, sleeve and chemical anchors each suit different loads and conditions. A short selection guide.</desc>
+  </blog>
+  <blog>
+    <id>8</id>
+    <image>fastener-8.jpg</image>
+    <title>Torque-Tension Basics for Bolted Joints</title>
+    <slug>torque-tension-basics-for-bolted-joints</slug>
+    <desc>Torque is only a proxy for clamp force. Understand why friction matters and how to tighten joints consistently.</desc>
+  </blog>
+  <blog>
+    <id>9</id>
+    <image>fastener-9.jpg</image>
+    <title>Stainless Steel A2 vs A4 Fasteners</title>
+    <slug>stainless-steel-a2-vs-a4-fasteners</slug>
+    <desc>A2 (304) and A4 (316) look the same but behave differently in chlorides and chemicals. Know when to pay for A4.</desc>
+  </blog>
+  <blog>
+    <id>10</id>
+    <image>fastener-10.jpg</image>
+    <title>Quality Checks Every Fastener Lot Should Pass</title>
+    <slug>quality-checks-every-fastener-lot-should-pass</slug>
+    <desc>Dimensional, mechanical, coating and traceability checks that separate a reliable fastener lot from a risky one.</desc>
+  </blog>
+</blogs>

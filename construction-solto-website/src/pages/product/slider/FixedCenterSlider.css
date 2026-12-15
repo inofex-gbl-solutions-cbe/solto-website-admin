@@ -1,0 +1,299 @@
+/* ============================================
+   FIXED CENTER SLIDER - UPDATED DESIGN
+   ============================================ */
+
+.fixed-center-slider {
+    width: 100%;
+    padding: 60px 0px;
+    overflow: hidden;
+    position: relative;
+}
+
+.slider-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    max-width: 1600px;
+    margin: 0 auto;
+    min-height: 520px;
+    gap: 20px;
+}
+
+/* ============================================
+   CARDS - FIXED POSITIONS
+   ============================================ */
+
+.slide-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.card-bg {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* LEFT Card - Small, tilted right, peeks from left edge */
+.slide-left {
+    z-index: 1;
+    /* Push it so only ~half is visible from the left */
+    margin-left: -120px;
+}
+
+.slide-left .card-bg {
+    width: 240px;
+    height: 300px;
+    transform: perspective(900px) rotateY(22deg) scale(0.88);
+    transform-origin: right center;
+    box-shadow: 6px 12px 40px rgba(0, 0, 0, 0.2);
+    border-radius: 14px;
+}
+
+/* CENTER Card - Full size, flat */
+.slide-center {
+    z-index: 10;
+}
+
+.slide-center .card-bg {
+    width: 820px;
+    height: 100%;
+    transform: scale(1);
+    opacity: 1;
+    border-radius: 16px;
+    box-shadow: 0 16px 60px rgba(0, 0, 0, 0.14);
+}
+
+/* RIGHT Card - Small, tilted left, peeks from right edge */
+.slide-right {
+    z-index: 1;
+    /* Push it so only ~half is visible from the right */
+    margin-right: -120px;
+}
+
+.slide-right .card-bg {
+    width: 240px;
+    height: 300px;
+    transform: perspective(900px) rotateY(-22deg) scale(0.88);
+    transform-origin: left center;
+    box-shadow: -6px 12px 40px rgba(0, 0, 0, 0.2);
+    border-radius: 14px;
+    background: linear-gradient(90deg, #d32a1b 0%, #2a2a28 100%);
+}
+
+/* ============================================
+   IMAGES INSIDE CARDS
+   ============================================ */
+
+.card-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================
+   IMAGE ANIMATIONS (0.5 seconds)
+   ============================================ */
+
+.img-enter-left {
+    animation: imgSlideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.img-scale-center {
+    animation: imgScaleIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.img-exit-right {
+    animation: imgSlideOut 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes imgSlideIn {
+    0% {
+        transform: translateX(40px);
+        opacity: 0;
+    }
+
+    100% {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes imgScaleIn {
+    0% {
+        transform: scale(0.95);
+        opacity: 0.7;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes imgSlideOut {
+    0% {
+        transform: translateX(0);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateX(-40px);
+        opacity: 0;
+    }
+}
+
+/* ============================================
+   NAVIGATION ARROWS - Overlaid on side cards
+   ============================================ */
+
+.slide-left,
+.slide-right {
+    cursor: pointer;
+}
+
+.nav-arrow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(30, 30, 30, 0.78);
+    border: none;
+    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 20;
+    color: #fff;
+    transition: background 0.2s ease, transform 0.2s ease;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.nav-arrow:hover {
+    background: rgba(10, 10, 10, 0.92);
+    transform: translate(-50%, -50%) scale(1.08);
+}
+
+.nav-arrow svg {
+    width: 18px;
+    height: 18px;
+    stroke: #fff;
+    stroke-width: 2.2;
+    fill: none;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 1200px) {
+    .slide-center .card-bg {
+        width: 600px;
+        height: 100%;
+    }
+
+    .slide-left .card-bg,
+    .slide-right .card-bg {
+        width: 200px;
+        height: 260px;
+    }
+
+    .slide-left {
+        margin-left: -100px;
+    }
+
+    .slide-right {
+        margin-right: -100px;
+    }
+}
+
+@media (max-width: 900px) {
+    .slide-center .card-bg {
+        width: 440px;
+        height: 100%;
+    }
+
+    .slide-left .card-bg,
+    .slide-right .card-bg {
+        width: 160px;
+        height: 220px;
+    }
+
+    .slide-left {
+        margin-left: -80px;
+    }
+
+    .slide-right {
+        margin-right: -80px;
+    }
+}
+
+@media (max-width: 768px) {
+    .slider-wrapper {
+        min-height: 300px;
+        margin: 50px 10px;
+    }
+
+    .slide-left,
+    .slide-right {
+        display: none;
+    }
+
+    .slide-center .card-bg {
+        width: 92vw;
+        height: 100%;
+    }
+}
+
+@media (max-width: 448px) {
+    .slider-wrapper {
+        min-height: 220px;
+        margin: 50px 20px;
+    }
+
+    .slide-center .card-bg {
+        width: 96vw;
+        height: 100%;
+    }
+
+    .fixed-center-slider {
+        padding: 0 0;
+    }
+}
+/* ---- Compact size (smaller centre image, fixed height) ---- */
+.fixed-center-slider { padding: 36px 0; }
+.slider-wrapper { min-height: 400px; }
+.slide-center .card-bg { width: 620px; height: 390px; }
+.slide-left .card-bg, .slide-right .card-bg { width: 190px; height: 240px; }
+.slide-left { margin-left: -100px; }
+.slide-right { margin-right: -100px; }
+@media (max-width: 1200px) {
+    .slider-wrapper { min-height: 340px; }
+    .slide-center .card-bg { width: 520px; height: 330px; }
+    .slide-left .card-bg, .slide-right .card-bg { width: 160px; height: 210px; }
+}
+@media (max-width: 900px) {
+    .slider-wrapper { min-height: 290px; }
+    .slide-center .card-bg { width: 400px; height: 270px; }
+    .slide-left .card-bg, .slide-right .card-bg { width: 130px; height: 180px; }
+}
+@media (max-width: 768px) {
+    .slider-wrapper { min-height: 240px; margin: 30px 10px; }
+    .slide-center .card-bg { width: 92vw; height: 56vw; }
+}
+@media (max-width: 448px) {
+    .slider-wrapper { min-height: 200px; margin: 24px 14px; }
+    .slide-center .card-bg { width: 94vw; height: 58vw; }
+}

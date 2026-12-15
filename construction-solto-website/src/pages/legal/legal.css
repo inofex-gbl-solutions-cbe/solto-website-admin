@@ -1,0 +1,159 @@
+.content.legal-content {
+  width: 100%;
+  overflow-x: hidden;
+  padding: 0 0 60px;
+}
+
+.legal-content .legal-hero-section {
+  position: relative;
+  height: 420px;
+  background-image: url(/bgr/photos/mold-2.jpg);
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.legal-content .overlay {
+  text-align: center;
+  padding: 20px 16px;
+  border-radius: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.legal-content .legal-hero-section h1 {
+  margin: 0 auto 12px;
+  font-weight: 600;
+  font-size: 50px;
+  line-height: 59px;
+  color: #ffffff;
+  font-family: Raleway, sans-serif;
+}
+
+.legal-content .legal-hero-section p {
+  margin: 0 auto;
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.35;
+  text-align: center;
+  color: #ffffff;
+  font-family: Lato, sans-serif;
+  max-width: 920px;
+}
+
+
+.legal-body {
+  margin: 0 auto;
+  padding: 80px 16px 0;
+  color: #2b2b2b;
+  font-family: "Lato", sans-serif;
+}
+
+.legal-card {
+  background: #fff;
+  padding: 35px 35px;
+}
+
+.legal-card h2 {
+  margin: 18px 0 10px;
+  font-size: 32px;
+  font-weight: 800;
+  color: #d32a1b;
+}
+
+.legal-card h2:first-child {
+  margin-top: 0;
+}
+
+.legal-card p,
+.legal-card li {
+  font-size: 20px;
+  line-height: 1.75;
+  color: #444;
+}
+
+.legal-card p {
+  padding-bottom: 10px;
+}
+
+.legal-card ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  padding-bottom: 10px;
+}
+
+.terms-bullet-list li {
+  position: relative;
+  padding-left: 32px;
+  letter-spacing: 0px;
+  padding-bottom: 10px;
+}
+
+.terms-bullet-list li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #d32a1b;
+  font-weight: bold;
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.legal-muted {
+  font-size: 12px;
+  color: #666;
+  margin-top: 10px;
+}
+
+
+@media (max-width: 768px) {
+  /* .legal-content .hero-section {
+    height: 320px;
+  } */
+
+  .legal-content .legal-hero-section h1 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .legal-content .legal-hero-section p {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 576px) {
+
+  .legal-content .legal-hero-section {
+    height: 300px;
+  }
+
+  .legal-content .legal-hero-section h1 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+
+  .legal-content .legal-hero-section p {
+    font-size: 14px;
+  }
+
+  .legal-body {
+    padding: 40px 0 0;
+  }
+
+  .legal-card {
+    padding: 15px 15px;
+  }
+
+  .legal-card h2 {
+    font-size: 22px;
+  }
+
+  .legal-card p,
+  .legal-card li {
+    font-size: 14px;
+  }
+}

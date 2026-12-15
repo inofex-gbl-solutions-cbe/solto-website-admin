@@ -1,0 +1,390 @@
+/* ============================================
+   KRG Manufacturing Pages — Consolidated Styles
+   Prefix: fsm- (First in Segment Manufacturing)
+   ============================================ */
+
+/* --- Base --- */
+.fsm-page {
+  font-family: 'Lato', sans-serif;
+}
+
+/* --- Typography Utilities --- */
+.fsm-text--green {
+  color: #d32a1b;
+}
+
+.fsm-text--red {
+  color: #6f7069;
+}
+
+/* ============================================
+   HERO
+   ============================================ */
+.fsm-hero {
+  background-size: cover;
+  background-position: center;
+  height: 555px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  text-align: center;
+}
+
+.fsm-hero--segment {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.2)),
+    url(/bgr/photos/mold-7.jpg);
+}
+
+.fsm-hero-content h1 {
+  font-size: 48px;
+  margin-bottom: 10px;
+  font-family: 'Raleway', sans-serif;
+  padding-top: 100px;
+}
+
+.fsm-hero-content p {
+  font-size: 20px;
+}
+
+/* ============================================
+   SECTIONS
+   ============================================ */
+.fsm-section {
+  background-color: #fff;
+  padding: 80px 20px 80px;
+  text-align: center;
+}
+
+.fsm-section--gradient {
+  background: linear-gradient(135deg, #f8eeed 0%, #fdf5f4 100%);
+  padding: 80px 20px;
+}
+
+/* ============================================
+   NAVIGATION TABS
+   ============================================ */
+.fsm-tabs {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-width: 1100px;
+  margin: 0 auto 0px;
+  padding-bottom: 20px;
+}
+
+.fsm-tab {
+  flex: 1;
+  text-align: center;
+  padding: 20px 15px;
+  white-space: pre-line;
+  line-height: 1.4;
+  cursor: pointer;
+  border-right: 1px solid #ccc;
+  transition: background-color 0.2s ease;
+}
+
+.fsm-tab:last-child {
+  border-right: none;
+}
+
+.fsm-tab span {
+  font-size: 20px;
+  font-weight: 500;
+  color: #494949;
+  display: block;
+}
+
+.fsm-tab:hover {
+  background-color: #f9f9f9;
+}
+
+.fsm-tab--active {
+  border-bottom: 7px solid #d32a1b;
+  background-color: rgba(211, 211, 211, 0.12);
+}
+
+.fsm-tab--active span {
+  font-weight: 700;
+  color: #d32a1b;
+}
+
+/* ============================================
+   HEADINGS
+   ============================================ */
+.fsm-heading {
+  font-family: 'Raleway', sans-serif;
+  font-size: 45px;
+  font-weight: 700;
+  margin-bottom: 30px;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+.fsm-heading--main {
+  margin-top: 0;
+}
+
+/* ============================================
+   LEAD / SUBTITLE TEXT
+   ============================================ */
+.fsm-lead {
+  font-size: 20px;
+  line-height: 1.8;
+  color: #494949;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.fsm-subtitle {
+  font-size: 20px;
+  color: #494949;
+  line-height: 1.6;
+  margin: 0 auto 50px;
+  text-align: center;
+}
+
+/* ============================================
+   CONTENT GRID
+   ============================================ */
+.fsm-grid {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 40px;
+  text-align: left;
+}
+
+.fsm-grid--reverse {
+  flex-direction: row;
+}
+
+.fsm-grid-media,
+.fsm-grid-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.fsm-grid-content--padded {
+  padding-top: 10px;
+}
+
+/* --- Images --- */
+.fsm-img {
+  width: 100%;
+  height: auto;
+  max-height: 490px;
+  object-fit: cover;
+  transition: transform 0.3s ease-in-out;
+}
+
+.fsm-img:hover {
+  transform: scale(1.03);
+}
+
+.fsm-img--rounded-br {
+  border-radius: 0 100px 0 0;
+}
+
+.fsm-img--rounded-bl {
+  border-radius: 100px 0 0 0;
+}
+
+/* ============================================
+   FEATURE ITEMS
+   ============================================ */
+.fsm-feature {
+  margin-bottom: 5px;
+}
+
+.fsm-feature:last-child {
+  margin-bottom: 0;
+}
+
+.fsm-feature-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #494949;
+  margin-bottom: 4px;
+  line-height: 1.7;
+}
+
+.fsm-feature-text {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #494949;
+  margin: 0;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 992px) {
+  .fsm-hero {
+    height: 300px;
+  }
+
+  .fsm-hero-content h1 {
+    font-size: 32px;
+  }
+
+  .fsm-hero-content p {
+    font-size: 16px;
+  }
+
+  .fsm-tabs {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 15px;
+  }
+
+  .fsm-tab {
+    flex: none;
+    width: calc(33.333% - 10px);
+    padding: 10px 8px;
+    border-right: none;
+    border-bottom: none;
+  }
+
+  .fsm-tab--active {
+    border-bottom: 4px solid #d32a1b !important;
+  }
+
+  .fsm-heading {
+    font-size: 36px;
+  }
+
+  .fsm-grid {
+    flex-direction: column;
+    gap: 30px;
+    text-align: center;
+  }
+
+  .fsm-grid--reverse {
+    flex-direction: column-reverse;
+  }
+
+  .fsm-grid-media,
+  .fsm-grid-content {
+    width: 100%;
+  }
+
+  .fsm-grid-content--padded {
+    padding-top: 0;
+  }
+
+  .fsm-img {
+    max-height: 300px;
+  }
+
+  .fsm-feature {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .fsm-lead {
+    font-size: 14px;
+    padding: 0 15px;
+  }
+
+  .fsm-section {
+    padding: 50px 20px;
+  }
+
+  .fsm-section--gradient {
+    padding: 50px 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .fsm-hero-content h1 {
+    font-size: 28px;
+  }
+
+  .fsm-hero-content p {
+    font-size: 14px;
+    padding: 0 20px;
+  }
+
+  .fsm-tabs {
+    justify-content: flex-start;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0;
+    gap: 0;
+    display: none;
+  }
+
+  .fsm-tab {
+    width: auto;
+    min-width: 100px;
+    flex-shrink: 0;
+  }
+
+  .fsm-tab span {
+    font-size: 12px;
+  }
+
+  .fsm-heading {
+    font-size: 22px;
+  }
+
+  .fsm-subtitle {
+    font-size: 16px;
+    padding: 0 15px;
+  }
+
+  .fsm-feature-title {
+    font-size: 18px;
+  }
+
+  .fsm-feature-text {
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .fsm-img {
+    max-height: 250px;
+  }
+}
+
+@media (max-width: 576px) {
+  .fsm-hero-content h1 {
+    font-size: 24px;
+    padding-top: 0px;
+  }
+
+  .fsm-heading {
+    font-size: 22px;
+    padding: 0 10px;
+  }
+
+  .fsm-subtitle {
+    font-size: 14px;
+    padding: 0;
+  }
+
+  .fsm-lead {
+    font-size: 14px;
+    padding: 0px;
+  }
+
+  .fsm-section {
+    padding: 40px 15px;
+  }
+
+  .fsm-section--gradient {
+    padding: 40px 15px;
+  }
+
+  .fsm-feature {
+    text-align: start;
+    margin-bottom: 15px;
+  }
+
+  .fsm-feature-text {
+    text-align: start;
+  }
+}
