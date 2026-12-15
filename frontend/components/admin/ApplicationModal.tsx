@@ -76,7 +76,11 @@ export default function ApplicationModal({ app, onClose }: { app: any; onClose: 
         {canPreview ? (
           err ? <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</div>
             : url ? <iframe title="Resume preview" src={url} className="h-[70vh] w-full rounded-lg border border-line" />
-            : <div className="grid h-40 place-items-center rounded-lg border border-line text-sm text-muted">Loading resume…</div>
+            : <div className="relative grid h-56 place-items-center overflow-hidden rounded-xl border border-line bg-slate-50/60">
+                {/* page-shaped placeholder while the PDF loads */}
+                <div aria-hidden className="absolute inset-x-10 top-6 space-y-2.5 opacity-60">{[90, 70, 80, 55, 85, 60].map((w, i) => <div key={i} className="h-2.5 animate-pulse rounded-full bg-slate-200" style={{ width: `${w}%` }} />)}</div>
+                <div className="relative flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-[13px] text-slate-600 shadow-sm"><span className="h-4 w-4 animate-spin rounded-full border-2 border-brand border-t-transparent" /> Loading resume preview…</div>
+              </div>
         ) : (
           <div className="grid h-40 place-items-center rounded-lg border border-dashed border-line text-center text-sm text-muted">
             <div><FileText className="mx-auto mb-2" size={28} />Preview is available for PDF files only.<br />This resume is a {resumeExt.replace('.', '').toUpperCase() || 'document'} file - use Download resume.</div>

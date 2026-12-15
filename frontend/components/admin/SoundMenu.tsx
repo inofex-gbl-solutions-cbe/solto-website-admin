@@ -28,7 +28,7 @@ export default function SoundMenu() {
         {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
       </button>
       {open && (
-        <div role="menu" className="modal-pop absolute right-0 top-[calc(100%+8px)] z-50 w-80 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_50px_-18px_rgba(15,23,42,.35)]">
+        <div role="menu" className="modal-pop fixed inset-x-3 top-16 z-50 rounded-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-80 border border-slate-200 bg-white p-1.5 shadow-[0_18px_50px_-18px_rgba(15,23,42,.35)]">
           <button type="button" role="menuitem" className={item} onClick={() => { const on = !sound; setSound(on); setChimeEnabled(on); if (on) testChime(); }}>
             {sound ? <VolumeX size={17} className="text-slate-500" /> : <Volume2 size={17} className="text-slate-500" />}{sound ? 'Mute new-notification sound' : 'Unmute new-notification sound'}
           </button>

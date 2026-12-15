@@ -224,7 +224,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   if (!ready || !user) {
     // Until the workspaces load, show the last-opened workspace's logo (remembered below), not the server's default admin logo.
-    const look = splash || (mounted ? { name: adminBrand.companyName || '', logo: adminBrand.logo || '' } : null);
+    // never seen this workspace in this browser: a neutral mark (the server's default admin logo may belong to another workspace)
+    const look = mounted ? splash : null;
     return <Loader bare label="Loading your workspace" name={look?.name} logo={look?.logo ? img(look.logo) : undefined} accent={splashAccent} />;
   }
 
@@ -332,13 +333,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         {open && <div className="fixed inset-0 z-40 lg:hidden"><div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} /><div className="absolute inset-y-0 left-0">{sidebar}</div></div>}
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-16 items-center justify-between border-b border-slate-900/[0.06] bg-white/85 px-4 backdrop-blur-md lg:px-8">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
               <button type="button" onClick={toggleMenu} aria-label={collapsed ? 'Open menu' : 'Close menu'} title={collapsed ? 'Open menu' : 'Close menu'}
                 className="hidden h-9 w-9 place-items-center rounded-lg text-neutral-600 transition hover:bg-black/5 hover:text-ink lg:grid">{collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}</button>
-              <h1 className="text-[17px] font-semibold tracking-tight text-slate-900">{title}</h1>
+              <h1 className="truncate text-[17px] font-semibold tracking-tight text-slate-900">{title}</h1>
             </div>
-            <div className="relative flex items-center gap-3">
+            <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-3">
               {/* the current workspace's own website (Website link in Workspaces); without one, say so */}
               {curWs?.websiteUrl
                 ? <a href={curWs.websiteUrl} target="_blank" rel="noopener noreferrer" title={curWs.websiteUrl} className="btn-outline btn-sm hidden sm:inline-flex"><ExternalLink size={13} /> View website</a>
@@ -378,7 +379,19 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                   );
                 })}
               </aside>
-              <main className="relative min-w-0 flex-1 overflow-y-auto admin-bg p-4 lg:px-8 lg:py-7">{children}</main>
+              <main className="relative min-w-0 flex-1 overflow-y-auto admin-bg p-4 lg:px-8 lg:py-7">
+                {/* phones and tablets: the settings sections as a scrolling row (the side list is hidden there) */}
+                <nav className="-mx-4 -mt-4 mb-4 flex gap-1.5 overflow-x-auto border-b border-slate-900/[0.06] bg-white px-4 py-2.5 [scrollbar-width:none] md:hidden">
+                  {SETTINGS_NAV.flatMap((g) => g.items).filter((i) => !i.module || can(i.module)).map((i) => {
+                    const on = !!i.href && settingsOn(i.href);
+                    const cls = `flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] transition ${on ? 'nav-active font-semibold' : 'bg-slate-100 text-slate-600'}`;
+                    const inner = <><i.icon size={13} strokeWidth={1.8} />{i.label}</>;
+                    return i.href ? <Link key={i.label} href={i.href} className={cls}>{inner}</Link>
+                      : <button key={i.label} type="button" className={cls} onClick={() => window.dispatchEvent(new Event(i.event!))}>{inner}</button>;
+                  })}
+                </nav>
+                {children}
+              </main>
             </div>
           ) : (
             <main key={ws} className="relative flex-1 overflow-y-auto admin-bg p-4 lg:px-8 lg:py-7">{children}</main>

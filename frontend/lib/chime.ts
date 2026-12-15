@@ -16,10 +16,22 @@ function getCtx() {
 /** Call once on mount: resumes the audio context on the first user gesture. */
 export function unlockChime() {
   if (typeof window === 'undefined') return () => {};
-  const go = () => { getCtx()?.resume().catch(() => {}); };
-  window.addEventListener('pointerdown', go, { once: true });
-  window.addEventListener('keydown', go, { once: true });
-  return () => { window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); };
+  const evs = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
+  const go = () => {
+    const c = getCtx();
+    if (!c) return;
+    c.resume().catch(() => {});
+    wake(c);
+    if (c.state === 'running') evs.forEach((e) => window.removeEventListener(e, go));
+  };
+  // kept until the browser really lets audio run (some only count click / touchend as a gesture)
+  evs.forEach((e) => window.addEventListener(e, go, { passive: true }));
+  return () => evs.forEach((e) => window.removeEventListener(e, go));
+}
+
+/** iPhone / Safari only start Web Audio after a sound is started inside the gesture: play one silent sample. */
+function wake(c: AudioContext) {
+  try { const b = c.createBuffer(1, 1, 22050); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch { /* ignore */ }
 }
 
 export function chimeEnabled() {
@@ -33,10 +45,12 @@ export function setChimeEnabled(on: boolean) {
 export function playChime(force = false) {
   if (!force && !chimeEnabled()) return;
   const c = getCtx();
-  if (!c || c.state !== 'running') return;
-  const now = c.currentTime;
+  if (!c) return;
+  // a suspended context is asked to resume; the notes are scheduled anyway and sound as soon as it runs
+  if (c.state !== 'running') c.resume().catch(() => {});
+  const now = c.currentTime + 0.02;
   const out = c.createGain();
-  out.gain.value = 0.16;
+  out.gain.value = 0.28;
   out.connect(c.destination);
   // Bright phone-style "ting-ting-ting": three quick rising notes (B5, E6, G#6), each a glassy tone made of the
   // fundamental plus a soft high partial, with a fast attack and a short ring. Original sound, generated here.
@@ -60,9 +74,10 @@ export function playChime(force = false) {
 export async function testChime() {
   const c = getCtx();
   if (!c) return false;
+  wake(c); // inside the click, before any await
   try { await c.resume(); } catch { return false; }
   playChime(true);
-  return true;
+  return c.state === 'running';
 }
 
 // ---- Desktop alerts: a system popup for new notifications while this tab is hidden ----
