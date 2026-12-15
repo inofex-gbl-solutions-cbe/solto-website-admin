@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import ScrollToTop from './ScrollToTop';
 import FloatingDock from "./components/dock/FloatingDock";
 
@@ -81,6 +81,17 @@ export default function App() {
           <Route path="careers/:id" element={<JobDetail />} />
           <Route path="applaunch" element={<AppLaunch />} />
 
+          {/* pages the admin's "View on website" links point to: send them to the matching page of this website */}
+          <Route path="about" element={<Navigate to="/about-bgr" replace />} />
+          <Route path="industries" element={<Navigate to="/about-bgr" replace />} />
+          <Route path="projects" element={<Navigate to="/about-bgr" replace />} />
+          <Route path="projects/:slug" element={<Navigate to="/about-bgr" replace />} />
+          <Route path="capabilities" element={<Navigate to="/forging-cold-heading" replace />} />
+          <Route path="capabilities/:slug" element={<Navigate to="/forging-cold-heading" replace />} />
+          <Route path="quality" element={<Navigate to="/testing-inspection" replace />} />
+          <Route path="downloads" element={<Navigate to="/products" replace />} />
+          <Route path="products-services" element={<Navigate to="/products" replace />} />
+          <Route path="enquiry" element={<Navigate to="/contact" replace />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
