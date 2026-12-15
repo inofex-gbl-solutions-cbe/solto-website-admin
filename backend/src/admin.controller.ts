@@ -103,13 +103,28 @@ export class WorkspacesController {
     const rows = await activeWorkspaces(this.repo);
     const items = await Promise.all(rows.filter((w) => allowed.includes(w.id)).map(async (w) => {
       const b: any = await this.settings.get('website', w.id).catch(() => ({}));
-      return { ...w, brandName: (b?.companyName || '').trim(), brandLogo: b?.logo || '', brandFavicon: b?.favicon || '', brandIcon: b?.favicon || b?.logo || '' };
+      const a: any = await this.settings.get('admin', w.id).catch(() => ({}));
+      return { ...w, brandName: (b?.companyName || '').trim(), brandLogo: b?.logo || '', brandFavicon: b?.favicon || '', brandIcon: b?.favicon || b?.logo || '',
+        adminName: (a?.companyName || '').trim(), adminLogo: a?.logo || '', adminFavicon: a?.favicon || '' };
     }));
     return { current: ws, items };
   }
 
+  /** Every workspace with its admin and website branding (name, logo, favicon), for the Workspaces page. */
   @Get() @Perm('workspaces', 'view')
-  list() { return this.repo.find({ order: { sortOrder: 'ASC', id: 'ASC' } }); }
+  async list() {
+    const rows = await this.repo.find({ order: { sortOrder: 'ASC', id: 'ASC' } });
+    return Promise.all(rows.map(async (w) => {
+      const pick = (s: any) => ({ companyName: s?.companyName || '', logo: s?.logo || '', favicon: s?.favicon || '' });
+      return { ...w, admin: pick(await this.settings.get('admin', w.id).catch(() => ({}))), website: pick(await this.settings.get('website', w.id).catch(() => ({}))) };
+    }));
+  }
+  /** Saves the admin / website branding sent with a workspace (only name, logo and favicon). */
+  private async saveBranding(id: number, b: any) {
+    const pick = (s: any) => Object.fromEntries(['companyName', 'logo', 'favicon'].filter((k) => s && s[k] !== undefined).map((k) => [k, String(s[k] ?? '').trim()]));
+    if (b.admin) await this.settings.patch('admin', pick(b.admin), id);
+    if (b.website) await this.settings.patch('website', pick(b.website), id);
+  }
 
   @Post() @Perm('workspaces', 'create')
   async create(@Body() b: any, @CurrentUser() u: User) {
@@ -117,6 +132,7 @@ export class WorkspacesController {
     if (!key || !b.name) throw new BadRequestException('Name and key are required');
     if (await this.repo.findOne({ where: { key } })) throw new BadRequestException('That key is already used');
     const w = await this.repo.save(this.repo.create({ key, name: String(b.name).trim(), websiteUrl: b.websiteUrl || null, sortOrder: +b.sortOrder || 1, active: b.active !== false }));
+    await this.saveBranding(w.id, b);
     clearWorkspaceCache(); this.activity.log(u, 'create', 'workspaces', w.id);
     return w;
   }
@@ -133,6 +149,7 @@ export class WorkspacesController {
       w.active = !!b.active;
     }
     await this.repo.save(w);
+    await this.saveBranding(id, b);
     clearWorkspaceCache(); this.activity.log(u, 'update', 'workspaces', id);
     return w;
   }

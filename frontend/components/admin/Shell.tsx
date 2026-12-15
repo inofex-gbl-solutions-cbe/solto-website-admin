@@ -3,10 +3,11 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  Bell, BellRing, SunMoon, BriefcaseBusiness, Building2, Database, Globe, History, KeyRound, LayoutGrid, LayoutTemplate, Palette, PanelsTopLeft, ShieldCheck, UserRound, Users, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
+  Bell, BellRing, SunMoon, ExternalLink, Unplug, BriefcaseBusiness, Building2, Database, Globe, History, KeyRound, LayoutGrid, LayoutTemplate, Palette, PanelsTopLeft, ShieldCheck, UserRound, Users, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { adminApi, getToken, getWs, img, setToken, setWs } from '@/lib/api';
-import WorkspaceSwitcher, { type WorkspaceRow } from './WorkspaceSwitcher';
+import WorkspaceSwitcher, { wsLabel, type WorkspaceRow } from './WorkspaceSwitcher';
+import { toast } from '@/lib/toast';
 import { AdminCtx, PageTitleCtx } from './kit';
 import ProfileMenu, { Avatar } from './ProfileMenu';
 import Loader from '../Loader';
@@ -102,13 +103,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   // Workspaces = websites run from this admin. ws is the one being worked on; data on every page belongs to it.
   const [spaces, setSpaces] = useState<WorkspaceRow[]>([]);
   const [ws, setWsState] = useState(0);
-  // Logo, name and tab icon follow the selected workspace's Website branding; workspace 1 falls back to Admin branding.
+  // Logo, name and tab icon follow the selected workspace: its Admin branding first, then its Website branding.
   const curWs = spaces.find((w) => w.id === ws);
   const brand = curWs
-    ? { companyName: curWs.brandName || (ws === 1 ? adminBrand.companyName : '') || curWs.name, logo: curWs.brandLogo || (ws === 1 ? adminBrand.logo : '') }
+    ? { companyName: curWs.adminName || curWs.brandName || curWs.name, logo: curWs.adminLogo || curWs.brandLogo || '' }
     : adminBrand;
   const siteName = brand.companyName || '';
-  const favicon = curWs ? curWs.brandFavicon || curWs.brandLogo || '' : '';
+  const favicon = curWs ? curWs.adminFavicon || curWs.brandFavicon || curWs.adminLogo || curWs.brandLogo || '' : '';
   useEffect(() => {
     const links = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]');
     links.forEach((l) => { if (!l.dataset.orig) l.dataset.orig = l.href; l.href = favicon ? img(favicon) : l.dataset.orig; });
@@ -309,7 +310,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <h1 className="text-[17px] font-semibold tracking-tight text-slate-900">{title}</h1>
             </div>
             <div className="relative flex items-center gap-3">
-              <Link href="/" target="_blank" className="btn-outline btn-sm hidden sm:inline-flex">View website</Link>
+              {/* the current workspace's own website (Website link in Workspaces); without one, say so */}
+              {curWs?.websiteUrl
+                ? <a href={curWs.websiteUrl} target="_blank" rel="noopener noreferrer" title={curWs.websiteUrl} className="btn-outline btn-sm hidden sm:inline-flex"><ExternalLink size={13} /> View website</a>
+                : <button type="button" title="No website link for this workspace yet" className="btn-outline btn-sm hidden text-slate-400 sm:inline-flex"
+                    onClick={() => { toast('error', `Site not connected: add ${wsLabel(curWs)}'s website link in Settings › Workspaces.`); if (can('workspaces', 'edit')) router.push('/admin/workspaces'); }}>
+                    <Unplug size={13} /> Site not connected
+                  </button>}
               {can('notifications') && <SoundMenu />}
               {can('notifications') && (
                 <button className="relative rounded-full p-2 transition hover:bg-gray-100" aria-label="Open notifications" onClick={openBell}>

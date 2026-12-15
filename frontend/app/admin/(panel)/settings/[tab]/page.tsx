@@ -6,7 +6,7 @@ import { adminApi } from '@/lib/api';
 import { ErrorNote, ImageInput, Loading, PageHeader, useCan, L } from '@/components/admin/kit';
 
 const TABS: Record<string, [string, string]> = {
-  admin: ['Admin panel', 'Name, logo and tab icon of this admin panel. Leave a field empty to use the company website\'s.'],
+  admin: ['Admin panel', 'Name, logo and tab icon of the admin for this workspace. Leave a field empty to use this workspace\'s website branding.'],
   website: ['Company website', 'Name, logo, tab icon and contact details of the company website. Leave a field empty to keep the website\'s built-in one.'],
 };
 

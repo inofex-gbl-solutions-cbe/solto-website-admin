@@ -48,7 +48,7 @@ export const DEFAULT_SETTINGS: Record<string, any> = {
 export class SettingsService {
   constructor(@InjectRepository(SiteSetting) private repo: Repository<SiteSetting>) {}
   /** Settings groups kept separately for each workspace (website); others are shared by the whole admin. */
-  static PER_WORKSPACE = ['website', 'website_hero', 'website_profile'];
+  static PER_WORKSPACE = ['admin', 'website', 'website_hero', 'website_profile'];
   /** Stored key: workspace 1 keeps the plain key (data saved before workspaces existed), others get "@<id>". */
   private k(key: string, ws?: number) { return ws && ws !== 1 && SettingsService.PER_WORKSPACE.includes(key) ? `${key}@${ws}` : key; }
   async get<T = any>(key: string, ws?: number): Promise<T> {
@@ -63,6 +63,10 @@ export class SettingsService {
     row.value = value;
     await this.repo.save(row);
     return this.get(key, ws);
+  }
+  /** Changes only the given fields of a group. */
+  async patch(key: string, patch: any, ws?: number) {
+    return this.set(key, { ...((await this.get(key, ws)) || {}), ...patch }, ws);
   }
   async all(ws?: number) {
     const out: any = {};
