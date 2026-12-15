@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BellRing, Building2, ChevronRight, History, KeyRound, Palette, PanelsTopLeft, ShieldCheck, Users } from 'lucide-react';
+import { BellRing, Building2, ChevronRight, History, KeyRound, Palette, PanelsTopLeft, ShieldCheck, SunMoon, Users } from 'lucide-react';
 import { adminApi, getWs, img } from '@/lib/api';
 import { useAdmin, useCan } from '@/components/admin/kit';
+import { accentOf, readAppearance } from '@/lib/appearance';
 
 /** Settings overview: who you are, then a card for each settings area with a one-line summary. */
 export default function SettingsOverview() {
@@ -19,6 +20,8 @@ export default function SettingsOverview() {
     if (can('notifications')) get('nset', adminApi('/admin/notification-settings'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const [look, setLook] = useState<ReturnType<typeof readAppearance> | null>(null);
+  useEffect(() => { setLook(readAppearance(getWs())); }, []);
   if (!user) return null;
   const ws = (s.spaces?.items || []).find((w: any) => w.id === (getWs() || s.spaces?.current));
   const site = s.settings?.website || {}, adm = s.settings?.admin || {};
@@ -28,6 +31,7 @@ export default function SettingsOverview() {
 
   const cards = [
     can('settings') && { href: '/admin/settings/website', icon: Palette, title: 'Website branding', sub: [ws?.name, site.companyName || 'Name not set'].filter(Boolean).join(' · ') },
+    { href: '/admin/settings/appearance', icon: SunMoon, title: 'Appearance', sub: look ? `${look.mode[0].toUpperCase() + look.mode.slice(1)} mode · ${accentOf(look.accent).name}` : 'Mode and accent colour' },
     can('notifications') && { href: '/admin/notifications', icon: BellRing, title: 'Notifications', sub: channels.size ? [...channels].map((c) => chName[c]).join(' · ') : 'All channels off' },
     can('workspaces') && { href: '/admin/workspaces', icon: Building2, title: 'Workspaces', sub: `${s.spaces?.items?.length ?? '-'} websites` },
     can('settings') && { href: '/admin/settings/admin', icon: PanelsTopLeft, title: 'Admin branding', sub: adm.companyName || 'Uses the website branding' },

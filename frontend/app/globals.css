@@ -153,8 +153,8 @@ body { overflow-x: clip; }
 
 /* Admin side menu: white at the top fading into a cool, very light slate blue at the bottom. */
 /* Page backdrop: a soft gold glow at the top-left blending into a light sky blue at the bottom-right. */
-.admin-bg { background: #f7f7f8; }
-.admin-side { background: #fff; }
+.admin-bg { background: var(--admin-page, #f7f7f8); }
+.admin-side { background: var(--color-white); }
 
 /* Phone bottom bar: a thin gradient rim (brand red into deep slate) with a soft red-tinted glow underneath. */
 .mobile-nav {
@@ -171,9 +171,9 @@ body { overflow-x: clip; }
 /* Admin side menu: the selected item blends the logo's two colours, light cement grey on the left
    melting into a soft SOLTO-red tint on the right, with a grey-red hairline border and deep red text. */
 .nav-active {
-  color: #0f172a;
-  background: #f3f4f6;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .05);
+  color: var(--color-slate-900);
+  background: var(--color-slate-100);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-slate-900) 5%, transparent);
 }
 
 /* Links inside table cells (order no., customer, product…): underline on hover so it is clear they open a page.
@@ -226,3 +226,181 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 @keyframes field-shake { 0%,100% { transform: none } 15%,55% { transform: translateX(-6px) } 35%,75% { transform: translateX(6px) } 90% { transform: translateX(-2px) } }
 .field-shake { animation: field-shake .42s cubic-bezier(.36,.07,.19,.97) both }
 @media (prefers-reduced-motion: reduce) { .field-shake { animation: none } }
+
+/* ---- Admin dark mode (Settings → Appearance, per workspace) ----
+   Utilities read colours from CSS variables, so dark mode swaps the palette under .admin-theme.dark:
+   white becomes the card surface, the grey scales flip, and soft tints (red-50 …) become dark tints with lighter text. */
+.admin-theme { --admin-page: #f7f7f8; }
+.admin-theme.dark {
+  color-scheme: dark;
+  --admin-page: #0e1217;
+  --color-white: #161b22;
+  --color-black: #ffffff;
+  --color-ink: #e6ebf0;
+  --color-muted: #98a3b0;
+  --color-line: #2e3642;
+  --color-cream: #1c222b;
+  --color-butter: #232a34;
+  --color-butter-dark: #2e3642;
+  --color-slate-50: #1c222b;
+  --color-slate-100: #232a34;
+  --color-slate-200: #2e3642;
+  --color-slate-300: #3d4754;
+  --color-slate-400: #7d8996;
+  --color-slate-500: #98a3b0;
+  --color-slate-600: #b5bfca;
+  --color-slate-700: #ccd4dd;
+  --color-slate-800: #e1e7ee;
+  --color-slate-900: #eef2f6;
+  --color-slate-950: #f8fafc;
+  --color-gray-50: #1c222b;
+  --color-gray-100: #232a34;
+  --color-gray-200: #2e3642;
+  --color-gray-300: #3d4754;
+  --color-gray-400: #7d8996;
+  --color-gray-500: #98a3b0;
+  --color-gray-600: #b5bfca;
+  --color-gray-700: #ccd4dd;
+  --color-gray-800: #e1e7ee;
+  --color-gray-900: #eef2f6;
+  --color-gray-950: #f8fafc;
+  --color-neutral-50: #1c222b;
+  --color-neutral-100: #232a34;
+  --color-neutral-200: #2e3642;
+  --color-neutral-300: #3d4754;
+  --color-neutral-400: #7d8996;
+  --color-neutral-500: #98a3b0;
+  --color-neutral-600: #b5bfca;
+  --color-neutral-700: #ccd4dd;
+  --color-neutral-800: #e1e7ee;
+  --color-neutral-900: #eef2f6;
+  --color-neutral-950: #f8fafc;
+  --color-zinc-50: #1c222b;
+  --color-zinc-100: #232a34;
+  --color-zinc-200: #2e3642;
+  --color-zinc-300: #3d4754;
+  --color-zinc-400: #7d8996;
+  --color-zinc-500: #98a3b0;
+  --color-zinc-600: #b5bfca;
+  --color-zinc-700: #ccd4dd;
+  --color-zinc-800: #e1e7ee;
+  --color-zinc-900: #eef2f6;
+  --color-zinc-950: #f8fafc;
+  --color-stone-50: #1c222b;
+  --color-stone-100: #232a34;
+  --color-stone-200: #2e3642;
+  --color-stone-300: #3d4754;
+  --color-stone-400: #7d8996;
+  --color-stone-500: #98a3b0;
+  --color-stone-600: #b5bfca;
+  --color-stone-700: #ccd4dd;
+  --color-stone-800: #e1e7ee;
+  --color-stone-900: #eef2f6;
+  --color-stone-950: #f8fafc;
+  --color-red-50: color-mix(in oklab, oklch(63.7% 0.237 25.331) 13%, #161b22);
+  --color-red-100: color-mix(in oklab, oklch(63.7% 0.237 25.331) 20%, #161b22);
+  --color-red-200: color-mix(in oklab, oklch(63.7% 0.237 25.331) 32%, #161b22);
+  --color-red-600: oklch(70.4% 0.191 22.216);
+  --color-red-700: oklch(80.8% 0.114 19.571);
+  --color-red-800: oklch(80.8% 0.114 19.571);
+  --color-red-900: oklch(80.8% 0.114 19.571);
+  --color-orange-50: color-mix(in oklab, oklch(70.5% 0.213 47.604) 13%, #161b22);
+  --color-orange-100: color-mix(in oklab, oklch(70.5% 0.213 47.604) 20%, #161b22);
+  --color-orange-200: color-mix(in oklab, oklch(70.5% 0.213 47.604) 32%, #161b22);
+  --color-orange-600: oklch(75% 0.183 55.934);
+  --color-orange-700: oklch(83.7% 0.128 66.29);
+  --color-orange-800: oklch(83.7% 0.128 66.29);
+  --color-orange-900: oklch(83.7% 0.128 66.29);
+  --color-amber-50: color-mix(in oklab, oklch(76.9% 0.188 70.08) 13%, #161b22);
+  --color-amber-100: color-mix(in oklab, oklch(76.9% 0.188 70.08) 20%, #161b22);
+  --color-amber-200: color-mix(in oklab, oklch(76.9% 0.188 70.08) 32%, #161b22);
+  --color-amber-600: oklch(82.8% 0.189 84.429);
+  --color-amber-700: oklch(87.9% 0.169 91.605);
+  --color-amber-800: oklch(87.9% 0.169 91.605);
+  --color-amber-900: oklch(87.9% 0.169 91.605);
+  --color-yellow-50: color-mix(in oklab, oklch(79.5% 0.184 86.047) 13%, #161b22);
+  --color-yellow-100: color-mix(in oklab, oklch(79.5% 0.184 86.047) 20%, #161b22);
+  --color-yellow-200: color-mix(in oklab, oklch(79.5% 0.184 86.047) 32%, #161b22);
+  --color-yellow-600: oklch(85.2% 0.199 91.936);
+  --color-yellow-700: oklch(90.5% 0.182 98.111);
+  --color-yellow-800: oklch(90.5% 0.182 98.111);
+  --color-yellow-900: oklch(90.5% 0.182 98.111);
+  --color-green-50: color-mix(in oklab, oklch(72.3% 0.219 149.579) 13%, #161b22);
+  --color-green-100: color-mix(in oklab, oklch(72.3% 0.219 149.579) 20%, #161b22);
+  --color-green-200: color-mix(in oklab, oklch(72.3% 0.219 149.579) 32%, #161b22);
+  --color-green-600: oklch(79.2% 0.209 151.711);
+  --color-green-700: oklch(87.1% 0.15 154.449);
+  --color-green-800: oklch(87.1% 0.15 154.449);
+  --color-green-900: oklch(87.1% 0.15 154.449);
+  --color-emerald-50: color-mix(in oklab, oklch(69.6% 0.17 162.48) 13%, #161b22);
+  --color-emerald-100: color-mix(in oklab, oklch(69.6% 0.17 162.48) 20%, #161b22);
+  --color-emerald-200: color-mix(in oklab, oklch(69.6% 0.17 162.48) 32%, #161b22);
+  --color-emerald-600: oklch(76.5% 0.177 163.223);
+  --color-emerald-700: oklch(84.5% 0.143 164.978);
+  --color-emerald-800: oklch(84.5% 0.143 164.978);
+  --color-emerald-900: oklch(84.5% 0.143 164.978);
+  --color-teal-50: color-mix(in oklab, oklch(70.4% 0.14 182.503) 13%, #161b22);
+  --color-teal-100: color-mix(in oklab, oklch(70.4% 0.14 182.503) 20%, #161b22);
+  --color-teal-200: color-mix(in oklab, oklch(70.4% 0.14 182.503) 32%, #161b22);
+  --color-teal-600: oklch(77.7% 0.152 181.912);
+  --color-teal-700: oklch(85.5% 0.138 181.071);
+  --color-teal-800: oklch(85.5% 0.138 181.071);
+  --color-teal-900: oklch(85.5% 0.138 181.071);
+  --color-sky-50: color-mix(in oklab, oklch(68.5% 0.169 237.323) 13%, #161b22);
+  --color-sky-100: color-mix(in oklab, oklch(68.5% 0.169 237.323) 20%, #161b22);
+  --color-sky-200: color-mix(in oklab, oklch(68.5% 0.169 237.323) 32%, #161b22);
+  --color-sky-600: oklch(74.6% 0.16 232.661);
+  --color-sky-700: oklch(82.8% 0.111 230.318);
+  --color-sky-800: oklch(82.8% 0.111 230.318);
+  --color-sky-900: oklch(82.8% 0.111 230.318);
+  --color-blue-50: color-mix(in oklab, oklch(62.3% 0.214 259.815) 13%, #161b22);
+  --color-blue-100: color-mix(in oklab, oklch(62.3% 0.214 259.815) 20%, #161b22);
+  --color-blue-200: color-mix(in oklab, oklch(62.3% 0.214 259.815) 32%, #161b22);
+  --color-blue-600: oklch(70.7% 0.165 254.624);
+  --color-blue-700: oklch(80.9% 0.105 251.813);
+  --color-blue-800: oklch(80.9% 0.105 251.813);
+  --color-blue-900: oklch(80.9% 0.105 251.813);
+  --color-indigo-50: color-mix(in oklab, oklch(58.5% 0.233 277.117) 13%, #161b22);
+  --color-indigo-100: color-mix(in oklab, oklch(58.5% 0.233 277.117) 20%, #161b22);
+  --color-indigo-200: color-mix(in oklab, oklch(58.5% 0.233 277.117) 32%, #161b22);
+  --color-indigo-600: oklch(67.3% 0.182 276.935);
+  --color-indigo-700: oklch(78.5% 0.115 274.713);
+  --color-indigo-800: oklch(78.5% 0.115 274.713);
+  --color-indigo-900: oklch(78.5% 0.115 274.713);
+  --color-violet-50: color-mix(in oklab, oklch(60.6% 0.25 292.717) 13%, #161b22);
+  --color-violet-100: color-mix(in oklab, oklch(60.6% 0.25 292.717) 20%, #161b22);
+  --color-violet-200: color-mix(in oklab, oklch(60.6% 0.25 292.717) 32%, #161b22);
+  --color-violet-600: oklch(70.2% 0.183 293.541);
+  --color-violet-700: oklch(81.1% 0.111 293.571);
+  --color-violet-800: oklch(81.1% 0.111 293.571);
+  --color-violet-900: oklch(81.1% 0.111 293.571);
+  --color-purple-50: color-mix(in oklab, oklch(62.7% 0.265 303.9) 13%, #161b22);
+  --color-purple-100: color-mix(in oklab, oklch(62.7% 0.265 303.9) 20%, #161b22);
+  --color-purple-200: color-mix(in oklab, oklch(62.7% 0.265 303.9) 32%, #161b22);
+  --color-purple-600: oklch(71.4% 0.203 305.504);
+  --color-purple-700: oklch(82.7% 0.119 306.383);
+  --color-purple-800: oklch(82.7% 0.119 306.383);
+  --color-purple-900: oklch(82.7% 0.119 306.383);
+  --color-pink-50: color-mix(in oklab, oklch(65.6% 0.241 354.308) 13%, #161b22);
+  --color-pink-100: color-mix(in oklab, oklch(65.6% 0.241 354.308) 20%, #161b22);
+  --color-pink-200: color-mix(in oklab, oklch(65.6% 0.241 354.308) 32%, #161b22);
+  --color-pink-600: oklch(71.8% 0.202 349.761);
+  --color-pink-700: oklch(82.3% 0.12 346.018);
+  --color-pink-800: oklch(82.3% 0.12 346.018);
+  --color-pink-900: oklch(82.3% 0.12 346.018);
+  --color-rose-50: color-mix(in oklab, oklch(64.5% 0.246 16.439) 13%, #161b22);
+  --color-rose-100: color-mix(in oklab, oklch(64.5% 0.246 16.439) 20%, #161b22);
+  --color-rose-200: color-mix(in oklab, oklch(64.5% 0.246 16.439) 32%, #161b22);
+  --color-rose-600: oklch(71.2% 0.194 13.428);
+  --color-rose-700: oklch(81% 0.117 11.638);
+  --color-rose-800: oklch(81% 0.117 11.638);
+  --color-rose-900: oklch(81% 0.117 11.638);
+  color: var(--color-ink);
+}
+/* text on coloured fills stays white */
+.admin-theme.dark .text-white { color: #fff; }
+/* dark "ink" tiles (avatars, initials) would turn light: keep them a mid slate */
+.admin-theme.dark .bg-slate-900, .admin-theme.dark .bg-slate-800 { background-color: #3d4754; }
+/* overlays behind drawers and modals stay dark */
+.admin-theme.dark [class^="bg-black/"], .admin-theme.dark [class*=" bg-black/"] { background-color: rgb(0 0 0 / .6); }
+.admin-theme.dark ::placeholder { color: #6b7684; }

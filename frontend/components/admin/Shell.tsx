@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  Bell, BellRing, BriefcaseBusiness, Building2, Database, Globe, History, KeyRound, LayoutGrid, LayoutTemplate, Palette, PanelsTopLeft, ShieldCheck, UserRound, Users, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
+  Bell, BellRing, SunMoon, BriefcaseBusiness, Building2, Database, Globe, History, KeyRound, LayoutGrid, LayoutTemplate, Palette, PanelsTopLeft, ShieldCheck, UserRound, Users, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { adminApi, getToken, getWs, img, setToken, setWs } from '@/lib/api';
 import WorkspaceSwitcher, { type WorkspaceRow } from './WorkspaceSwitcher';
@@ -15,6 +15,7 @@ import ConfirmHost from './ConfirmHost';
 import NotificationDrawer from './NotificationDrawer';
 import { playChime, unlockChime } from '@/lib/chime';
 import Brand, { BrandProvider, useBrand } from './Brand';
+import { accentOf, accentVars, readAppearance, type Appearance } from '@/lib/appearance';
 
 type NavChild = { href: string; label: string; module: string };
 type NavEntry = { label: string; icon: any; href?: string; module?: string; children?: NavChild[]; section?: string };
@@ -62,6 +63,7 @@ export const SETTINGS_NAV: { section?: string; items: SettingsLink[] }[] = [
   ] },
   { section: 'Workspace', items: [
     { href: '/admin/settings/website', label: 'Website branding', icon: Palette, module: 'settings' },
+    { href: '/admin/settings/appearance', label: 'Appearance', icon: SunMoon },
     { href: '/admin/notifications', label: 'Notifications', icon: BellRing, module: 'notifications' },
     { href: '/admin/workspaces', label: 'Workspaces', icon: Building2, module: 'workspaces' },
   ] },
@@ -107,6 +109,23 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     const links = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]');
     links.forEach((l) => { if (!l.dataset.orig) l.dataset.orig = l.href; l.href = favicon ? img(favicon) : l.dataset.orig; });
   }, [favicon]);
+  // Appearance (mode + accent) is per workspace, so each website's admin keeps its own look.
+  const [look, setLook] = useState<Appearance | null>(null);
+  const [sysDark, setSysDark] = useState(false);
+  useEffect(() => {
+    const load = () => setLook(readAppearance(ws));
+    load();
+    window.addEventListener('appearance-changed', load);
+    return () => window.removeEventListener('appearance-changed', load);
+  }, [ws]);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const on = () => setSysDark(mq.matches);
+    on(); mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  const dark = !!look && (look.mode === 'dark' || (look.mode === 'system' && sysDark));
+  const themeVars = look ? (accentVars(accentOf(look.accent), dark) as React.CSSProperties) : undefined;
   // Bell switch: also show notifications from the other workspaces (without leaving this one).
   const [allWs, setAllWs] = useState(false);
   useEffect(() => { try { setAllWs(localStorage.getItem('notif_all_ws') === '1'); } catch { /* storage unavailable */ } }, []);
@@ -188,7 +207,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             return (
               <div key={e.label}>{heading}
                 <Link href={e.href!} className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${on ? 'nav-active font-semibold' : 'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900'}`}>
-                                    <e.icon size={18} strokeWidth={1.7} className={on ? 'text-[#b3201a]' : 'text-slate-500 group-hover:text-slate-700'} />{e.label}
+                                    <e.icon size={18} strokeWidth={1.7} className={on ? 'text-brand-dark' : 'text-slate-500 group-hover:text-slate-700'} />{e.label}
                 </Link>
               </div>
             );
@@ -198,7 +217,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           return (
             <div key={e.label}>{heading}
               <button onClick={() => setExpanded(isOpen ? '' : e.label)} className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${isOpen || hasActive ? 'font-semibold text-slate-900' : 'text-slate-700 hover:text-slate-900'}`}>
-                <e.icon size={18} strokeWidth={1.7} className={hasActive ? 'text-[#b3201a]' : isOpen ? 'text-slate-800' : 'text-slate-500 group-hover:text-slate-700'} />
+                <e.icon size={18} strokeWidth={1.7} className={hasActive ? 'text-brand-dark' : isOpen ? 'text-slate-800' : 'text-slate-500 group-hover:text-slate-700'} />
                 <span className="flex-1 text-left">{e.label}</span>
                 <ChevronDown size={15} className={`text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -224,7 +243,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       </nav>
       <div className="border-t border-black/[0.06] px-3 py-2">
         <Link href="/admin/settings" className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition ${inSettings ? 'nav-active font-semibold' : 'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900'}`}>
-          <Settings size={18} strokeWidth={1.7} className={inSettings ? 'text-[#b3201a]' : 'text-slate-500 group-hover:text-slate-700'} />Settings
+          <Settings size={18} strokeWidth={1.7} className={inSettings ? 'text-brand-dark' : 'text-slate-500 group-hover:text-slate-700'} />Settings
         </Link>
       </div>
       <ProfileMenu user={user} onUser={setUser} onLogout={() => { setToken('admin', null); router.replace('/admin/login'); }} />
@@ -264,7 +283,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     <BrandProvider site={brand}>
     <AdminCtx.Provider value={{ user, can }}>
       <PageTitleCtx.Provider value={title}>
-      <div className="admin-theme flex h-screen bg-[#f7f7f8]">
+      <div className={`admin-theme admin-bg flex h-screen ${dark ? 'dark' : ''}`} style={themeVars}>
         <Toaster />
         <ConfirmHost />
         <NotificationDrawer open={showBell} onClose={() => setShowBell(false)} items={bell.items} unreadAtOpen={unreadAtOpen}
@@ -305,7 +324,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                       {items.map((i) => {
                         const on = !!i.href && settingsOn(i.href);
                         const cls = `flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13.5px] transition ${on ? 'nav-active font-semibold' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'}`;
-                        const inner = <><i.icon size={16} strokeWidth={1.7} className={on ? 'text-[#b3201a]' : 'text-slate-400'} />{i.label}</>;
+                        const inner = <><i.icon size={16} strokeWidth={1.7} className={on ? 'text-brand-dark' : 'text-slate-400'} />{i.label}</>;
                         return i.href ? <Link key={i.label} href={i.href} className={cls}>{inner}</Link>
                           : <button key={i.label} type="button" className={cls} onClick={() => window.dispatchEvent(new Event(i.event!))}>{inner}</button>;
                       })}
