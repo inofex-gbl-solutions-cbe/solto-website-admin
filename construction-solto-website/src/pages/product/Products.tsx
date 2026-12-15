@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Ruler, Factory, Truck, FileCheck } from 'lucide-react';
 import './products.css';
 import { SITE } from '../../config/site';
 import FixedCenterSlider from './slider/FixedCenterSlider';
+import { productKey, productPhoto, specPair, useAdminProducts } from '../../lib/adminProducts';
 
 const FEATURES = [
     { Icon: ShieldCheck, title: 'High Tensile Strength', desc: 'Property classes 4.6, 8.8, 10.9 and 12.9 plus A2/A4 stainless' },
@@ -35,6 +37,11 @@ const SPECS = [
 ];
 
 export default function Products() {
+    // Products added in the admin for this website; without any, the built-in range below is shown.
+    const { products, categories, loaded } = useAdminProducts();
+    const [cat, setCat] = useState('');
+    const used = categories.filter((c) => products.some((p) => p.category === c.name));
+    const shown = cat ? products.filter((p) => p.category === cat) : products;
     return (
         <div className="products">
             {/* Hero */}
@@ -95,6 +102,32 @@ export default function Products() {
                         <span className="text-green">Product</span>{' '}
                         <span className="text-red">Range</span>
                     </h2>
+                    {products.length > 0 && used.length > 1 && (
+                        <div className="adm-filter" role="tablist" aria-label="Filter by category">
+                            <button type="button" className={cat === '' ? 'is-on' : ''} onClick={() => setCat('')}>All ({products.length})</button>
+                            {used.map((c) => (
+                                <button type="button" key={c.id} className={cat === c.name ? 'is-on' : ''} onClick={() => setCat(c.name)}>{c.name}</button>
+                            ))}
+                        </div>
+                    )}
+                    {!loaded ? <div className="bgr-cat-list" aria-busy="true" /> : products.length > 0 ? (
+                    <div className="bgr-cat-list">
+                        {shown.map((p) => (
+                            <Link to={`/products/${productKey(p)}`} className="bgr-cat" key={p.id} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }} aria-label={`${p.title} - view details`}>
+                                {productPhoto(p)
+                                    ? <img className="bgr-cat-photo" src={productPhoto(p)} alt={p.title} loading="lazy" />
+                                    : <div className="bgr-cat-photo adm-noimg" aria-hidden="true">{p.title.slice(0, 1)}</div>}
+                                <div className="bgr-cat-body">
+                                    {p.category && <div className="adm-cat">{p.category}</div>}
+                                    <h3>{p.title}</h3>
+                                    {p.summary && <p className="adm-sum">{p.summary}</p>}
+                                    {p.specs.length > 0 && <ul>{p.specs.slice(0, 3).map((l) => { const x = specPair(l); return <li key={l}>{x.value ? <><b>{x.label}:</b> {x.value}</> : x.label}</li>; })}</ul>}
+                                    <span style={{ display: 'inline-block', marginTop: 12, color: '#d32a1b', fontWeight: 700, fontSize: 15 }}>View details →</span>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                    ) : (
                     <div className="bgr-cat-list">
                         {CATEGORIES.map((c) => (
                             <Link to={`/products/${SLUGS[c.name]}`} className="bgr-cat" key={c.name} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }} aria-label={`${c.name} - view details and 360° model`}>
@@ -108,6 +141,7 @@ export default function Products() {
                             </Link>
                         ))}
                     </div>
+                    )}
                 </div>
             </section>
 

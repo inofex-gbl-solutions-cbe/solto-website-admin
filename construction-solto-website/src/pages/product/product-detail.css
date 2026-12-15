@@ -108,3 +108,11 @@
   .pd-feature h3 { font-size: 16px; margin: 0; }
   .pd-feature p { font-size: 13.5px; line-height: 1.45; }
 }
+
+/* Products added in the admin */
+.adm-gallery-main { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 22px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.4); display: block; }
+.adm-gallery-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.adm-gallery-thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+.adm-noimg { display: grid; place-items: center; background: linear-gradient(135deg, #5c140a 0%, #1c1414 100%); color: rgba(255,255,255,.9); font: 800 96px 'Raleway', sans-serif; }
+.adm-body { font-size: 17px; line-height: 1.75; color: #494949; }
+.adm-body p { margin: 0 0 1em; }

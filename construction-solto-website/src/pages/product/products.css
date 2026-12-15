@@ -1055,3 +1055,13 @@
   .pro-feature-title { text-align: left; font-size: 15.5px; margin: 0; }
   .pro-feature-desc { text-align: left; font-size: 13px; line-height: 1.4; }
 }
+
+/* Products added in the admin: category filter, label, summary and a lettered tile when there is no photo */
+.adm-filter { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
+.adm-filter button { border: 1.5px solid #e4dcda; background: #fff; color: #2a2a28; border-radius: 40px; padding: 9px 18px; font: 600 14px 'Lato', sans-serif; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.adm-filter button:hover { border-color: #d32a1b; color: #d32a1b; }
+.adm-filter button.is-on { background: #d32a1b; border-color: #d32a1b; color: #fff; }
+.adm-noimg { display: grid; place-items: center; background: linear-gradient(135deg, #5c140a 0%, #1c1414 100%); color: rgba(255,255,255,.9); font: 800 72px 'Raleway', sans-serif; }
+.adm-cat { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #d32a1b; margin-bottom: 6px; }
+.adm-sum { font-size: 15px; line-height: 1.55; color: #555; margin: 6px 0 10px; }
+.bgr-cat-list[aria-busy="true"] { min-height: 320px; }
