@@ -4,6 +4,7 @@ import { ExternalLink, Globe, Pencil, Plus } from 'lucide-react';
 import { adminApi } from '@/lib/api';
 import { Empty, ErrorNote, L, Loading, Modal, PageHeader, Toggle, useCan } from '@/components/admin/kit';
 import { toast } from '@/lib/toast';
+import { Mark, type WorkspaceRow } from '@/components/admin/WorkspaceSwitcher';
 
 type W = { id: number; key: string; name: string; websiteUrl?: string; sortOrder: number; active: boolean };
 
@@ -14,7 +15,12 @@ export default function Workspaces() {
   const [rows, setRows] = useState<W[] | null>(null);
   const [form, setForm] = useState<any>(null);
   const [err, setErr] = useState('');
-  const load = () => adminApi('/admin/workspaces').then(setRows).catch((e) => setErr(e.message));
+  // logos come from each workspace's Website branding
+  const [brands, setBrands] = useState<Record<number, WorkspaceRow>>({});
+  const load = () => {
+    adminApi('/admin/workspaces').then(setRows).catch((e) => setErr(e.message));
+    adminApi<{ items: WorkspaceRow[] }>('/admin/workspaces/mine').then((m) => setBrands(Object.fromEntries(m.items.map((x) => [x.id, x])))).catch(() => {});
+  };
   useEffect(() => { load(); }, []);
   // "Create workspace" in the sidebar switcher lands here with ?new=1
   useEffect(() => {
@@ -45,7 +51,7 @@ export default function Workspaces() {
           {rows.map((w) => (
             <div key={w.id} className="card flex flex-col p-5">
               <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-slate-900 text-base font-semibold text-white">{w.name[0]}</span>
+                <Mark w={brands[w.id] || w} size="lg" />
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-slate-900">{w.name}</div>
                   <div className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500"><Globe size={12} />{w.websiteUrl || 'No website link yet'}</div>

@@ -91,9 +91,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { try { setCollapsed(localStorage.getItem('admin-menu') === 'closed'); } catch { /* storage unavailable */ } }, []);
   const saveMenu = (closed: boolean) => { try { localStorage.setItem('admin-menu', closed ? 'closed' : 'open'); } catch { /* storage unavailable */ } };
   const toggleMenu = () => setCollapsed((c) => { saveMenu(!c); return !c; });
-  const [expanded, setExpanded] = useState<string | null>(null);
+  // Menu groups open independently and stay as the user left them; first visit shows them all open.
+  const [groups, setGroups] = useState<Record<string, boolean>>({});
+  useEffect(() => { try { setGroups(JSON.parse(localStorage.getItem('admin-menu-groups') || '{}')); } catch { /* storage unavailable */ } }, []);
+  const setGroup = (label: string, on: boolean) => setGroups((g) => { const n = { ...g, [label]: on }; try { localStorage.setItem('admin-menu-groups', JSON.stringify(n)); } catch { /* storage unavailable */ } return n; });
   /** From the icon rail: open the full menu with the clicked group already expanded. */
-  const openMenuAt = (label: string) => { setCollapsed(false); saveMenu(false); setExpanded(label); };
+  const openMenuAt = (label: string) => { setCollapsed(false); saveMenu(false); setGroup(label, true); };
   const [bell, setBell] = useState<{ items: any[]; unread: number; unreadByWs?: Record<string, number> }>({ items: [], unread: 0 });
   // Workspaces = websites run from this admin. ws is the one being worked on; data on every page belongs to it.
   const [spaces, setSpaces] = useState<WorkspaceRow[]>([]);
@@ -181,7 +184,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, allWs, ws]);
 
-  useEffect(() => { setOpen(false); setExpanded(null); }, [path]);
+  useEffect(() => { setOpen(false); }, [path]);
 
   // section name for the top bar and the browser tab (computed before the early return below so hook order stays the same)
   const title = TITLES[path] || Object.entries(TITLES).filter(([h]) => h !== '/admin' && path.startsWith(h)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || 'Admin';
@@ -213,10 +216,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             );
           }
           const hasActive = kids.some((k) => active(k.href));
-          const isOpen = expanded === e.label || (expanded === null && hasActive);
+          const isOpen = groups[e.label] ?? true;
           return (
             <div key={e.label}>{heading}
-              <button onClick={() => setExpanded(isOpen ? '' : e.label)} className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${isOpen || hasActive ? 'font-semibold text-slate-900' : 'text-slate-700 hover:text-slate-900'}`}>
+              <button onClick={() => setGroup(e.label, !isOpen)} className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${isOpen || hasActive ? 'font-semibold text-slate-900' : 'text-slate-700 hover:text-slate-900'}`}>
                 <e.icon size={18} strokeWidth={1.7} className={hasActive ? 'text-brand-dark' : isOpen ? 'text-slate-800' : 'text-slate-500 group-hover:text-slate-700'} />
                 <span className="flex-1 text-left">{e.label}</span>
                 <ChevronDown size={15} className={`text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
@@ -228,7 +231,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                     {kids.map((k) => {
                       const on = active(k.href);
                       return (
-                        <Link key={k.href} href={k.href} tabIndex={isOpen ? 0 : -1} className={`relative block rounded-md px-3 py-1.5 text-[13.5px] font-medium leading-snug transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${on ? 'nav-active font-semibold' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'}`}>
+                        <Link key={k.href} href={k.href} tabIndex={isOpen ? 0 : -1} className={`relative block rounded-md px-3 py-2 text-[13.5px] font-medium leading-snug transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${on ? 'nav-active font-semibold' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'}`}>
                           {on && <span className="absolute -left-[13.5px] inset-y-1 w-[2px] rounded-full bg-brand" />}
                           {k.label}
                         </Link>
