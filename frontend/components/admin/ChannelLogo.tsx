@@ -1,4 +1,4 @@
-/** Full-colour channel marks used on the Notifications screen (bell, email, WhatsApp, app push). */
+/** Full-colour channel marks (Gmail logo for email) used on the Notifications screen (bell, email, WhatsApp, app push). */
 export function ChannelLogo({ k, size = 36, muted }: { k: string; size?: number; muted?: boolean }) {
   const s = { width: size, height: size, filter: muted ? 'grayscale(1)' : undefined, opacity: muted ? 0.55 : 1 };
   if (k === 'whatsapp') return (
@@ -8,11 +8,12 @@ export function ChannelLogo({ k, size = 36, muted }: { k: string; size?: number;
     </svg>
   );
   if (k === 'email') return (
-    <svg viewBox="0 0 48 48" style={s} aria-hidden>
-      <defs><linearGradient id="cl-mail" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4ea8ff" /><stop offset="1" stopColor="#1d6fe0" /></linearGradient></defs>
-      <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#cl-mail)" />
-      <rect x="12" y="15" width="24" height="18" rx="3" fill="#fff" />
-      <path d="M13 17l11 8 11-8" fill="none" stroke="#1d6fe0" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg viewBox="48 38 96 74" style={s} aria-hidden>
+      <path fill="#4285f4" d="M58 108h14V74L52 59v43c0 3.32 2.69 6 6 6" />
+      <path fill="#34a853" d="M120 108h14c3.32 0 6-2.69 6-6V59l-20 15" />
+      <path fill="#fbbc04" d="M120 48v26l20-15v-8c0-7.42-8.47-11.65-14.4-7.2" />
+      <path fill="#ea4335" d="M72 74V48l24 18 24-18v26L96 92" />
+      <path fill="#c5221f" d="M52 51v8l20 15V48l-5.6-4.2c-5.94-4.45-14.4-.22-14.4 7.2" />
     </svg>
   );
   if (k === 'push') return (
