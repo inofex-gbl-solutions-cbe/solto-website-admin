@@ -1,6 +1,7 @@
 'use client';
 import ResourcePage from '@/components/admin/ResourcePage';
 import { img } from '@/lib/api';
+import { Package } from 'lucide-react';
 import { ICONS, SITE_URL } from '@/lib/contentIcons';
 const KINDS: [string, string][] = [['PRODUCT', 'Product / equipment'], ['SERVICE', 'Service']];
 const isService = (f: any) => f.kind === 'SERVICE';
@@ -9,7 +10,7 @@ export default function Page() {
     where={{ page: 'Products', section: 'Catalogue, product pages and service cards', url: `${SITE_URL}/products` }}
     filterKey="kind" filterOptions={KINDS}
     columns={[
-      { key: 'title', label: 'Title', render: (r) => <span className="flex items-center gap-3">{r.image ? <img src={img(r.image)} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <span className="h-10 w-10 rounded-lg bg-slate-100" />}<span><b>{r.title}</b>{r.model && <span className="block text-xs text-muted">{r.model}</span>}</span></span> },
+      { key: 'title', label: 'Title', render: (r) => <span className="flex items-center gap-3">{r.image ? <img src={img(r.image)} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <span title="No photo yet: add one in Edit > Photos & media" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-slate-50 text-slate-300 ring-1 ring-slate-900/[0.05]"><Package size={18} strokeWidth={1.6} /></span>}<span><b>{r.title}</b>{r.model && <span className="block text-xs text-muted">{r.model}</span>}</span></span> },
       { key: 'kind', label: 'Type', render: (r) => <span className="pill bg-slate-100 text-slate-600">{r.kind === 'PRODUCT' ? 'Product' : 'Service'}</span> },
       { key: 'category', label: 'Category', render: (r) => r.category || '-' },
       { key: 'featured', label: 'Featured', render: (r) => (r.featured ? <span className="pill bg-amber-50 text-amber-700">Featured</span> : '-') },

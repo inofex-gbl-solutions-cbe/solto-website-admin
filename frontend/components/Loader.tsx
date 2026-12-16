@@ -9,6 +9,8 @@ const CSS = `
 @keyframes ld-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
 @keyframes ld-ripple { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.55); opacity: 0; } }
 @keyframes ld-shine { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@keyframes ld-sk { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+.ld-sk { background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%); background-size: 200% 100%; animation: ld-sk 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ld * { animation-duration: 3s !important; } }
 `;
 
@@ -68,13 +70,27 @@ const Dots = () => (
  */
 export default function Loader({ label = 'Loading', inline, logo, bare, panel, name, accent = '#d8261b' }: { label?: string; inline?: boolean; logo?: string; bare?: boolean; panel?: boolean; name?: string; accent?: string }) {
   if (panel) {
-    // light blur laid over the page area only, so the admin menu stays visible and usable
+    // Page / list loading: a thin accent bar across the top of the content area and a light skeleton of rows.
+    // No blur, no overlay: whatever is already on screen stays readable. Shows only after a short delay so fast loads never flash.
+    const c = accent === '#d8261b' ? 'var(--color-brand, #d8261b)' : accent;
     return (
-      <div className="ld absolute inset-0 z-20 grid place-items-center bg-white/45 backdrop-blur-md" style={{ animation: 'ld-fade .2s ease-out' }} role="status" aria-live="polite">
+      <div className="ld" role="status" aria-live="polite" style={{ animation: 'ld-fade .2s .15s both' }}>
         <style>{CSS}</style>
-        <div className="flex flex-col items-center" style={{ animation: 'ld-pop .35s cubic-bezier(.2,.9,.3,1.15)' }}>
-          <BrandMark size={64} logo={logo} name={name} accent={accent === '#d8261b' ? 'var(--color-brand, #d8261b)' : accent} />
-          <div className="mt-5"><Shine text={label} accent={accent === '#d8261b' ? 'var(--color-brand, #d8261b)' : accent} /></div>
+        <span className="sr-only">{label}</span>
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[3px] overflow-hidden" style={{ background: `color-mix(in oklab, ${c} 12%, transparent)` }}>
+          <div className="h-full w-2/5 rounded-full" style={{ background: c, animation: 'ld-bar 1.1s ease-in-out infinite' }} />
+        </div>
+        <div aria-hidden className="overflow-hidden rounded-2xl border border-slate-900/[0.06] bg-white">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex items-center gap-4 border-b border-slate-900/[0.04] px-5 py-4 last:border-0">
+              <span className="h-10 w-10 shrink-0 rounded-lg ld-sk" />
+              <div className="flex-1 space-y-2">
+                <span className="block h-3 rounded-full ld-sk" style={{ width: `${[42, 30, 36, 26, 33][i]}%` }} />
+                <span className="block h-2.5 rounded-full ld-sk opacity-70" style={{ width: `${[24, 18, 21, 15, 20][i]}%` }} />
+              </div>
+              <span className="hidden h-6 w-16 rounded-full ld-sk sm:block" />
+            </div>
+          ))}
         </div>
       </div>
     );
