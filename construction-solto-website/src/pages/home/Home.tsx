@@ -94,12 +94,6 @@ export default function Home() {
         {/* 2. ABOUT: photo collage + intro and key figures */}
         <HomeAbout />
 
-        {/* skyline drawing */}
-        <section className="who-we-are-section who-we-are-skyline">
-          <div className="who-we-are-wave">
-            <img className="wave" src="/home-images/wind-mills.svg" alt="Industrial, commercial and power infrastructure" loading="lazy" />
-          </div>
-        </section>
 
         {/* 3. PRODUCTS OVERVIEW */}
         <section className="product-section home-categories">
