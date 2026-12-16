@@ -88,3 +88,8 @@ export function pageArgs(q: any, defSize = 20) {
   return { page, size, skip: (page - 1) * size, take: size };
 }
 
+
+/** Home page hero modes chosen in Website banners. */
+export const HERO_MODES = ['video', 'banners', 'cinematic'];
+/** The saved hero mode; settings saved before modes existed only have the default-video switch. */
+export const heroModeOf = (h: any): string => (HERO_MODES.includes(h?.mode) ? h.mode : h?.useDefaultVideo ? 'video' : 'banners');

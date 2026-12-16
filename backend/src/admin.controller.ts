@@ -13,7 +13,7 @@ import { diskStorage } from 'multer';
 import {
   ActivityLog, DeviceToken, Enquiry, Workspace, JobApplication, JobOpening, MessageLog, Notification, NotificationSetting, Role, SiteBanner, User,
 } from './entities';
-import { ACTIONS, AdminGuard, CurrentUser, MODULES, Perm, Ws, WsAllowed, activeWorkspaces, clearWorkspaceCache, pageArgs } from './common';
+import { ACTIONS, AdminGuard, CurrentUser, MODULES, Perm, Ws, WsAllowed, activeWorkspaces, clearWorkspaceCache, pageArgs, HERO_MODES, heroModeOf } from './common';
 import { toCsv } from './admin.crud';
 import { PRIVATE_BUCKET, PUBLIC_BUCKET, sbDownload, sbEnabled, sbUpload } from './supabase';
 import { ActivityService, NotifyService, SettingsService, STORAGE } from './services';
@@ -497,17 +497,22 @@ export class SystemController {
 export class SiteBannerOrderController {
   constructor(@InjectRepository(SiteBanner) private repo: Repository<SiteBanner>, private activity: ActivityService, private settings: SettingsService) {}
 
-  /** Hero mode: { useDefaultVideo, video, mobileVideo, poster }. useDefaultVideo plays the default video instead of the uploaded banners;
-   *  any field left out of the body keeps its saved value. */
+  /** Home page hero: { mode, video, mobileVideo, poster, cinematicImage, cinematicWord }. mode is 'video' (the default video),
+   *  'banners' (the uploaded banners) or 'cinematic' (a cut-out photo in front of a giant word). useDefaultVideo is kept in step
+   *  for older websites. Any field left out of the body keeps its saved value. */
   @Get('hero-mode') @Perm('banners', 'view')
-  heroMode(@Ws() ws: number) { return this.settings.get('website_hero', ws); }
+  async heroMode(@Ws() ws: number) { const h: any = await this.settings.get('website_hero', ws); return { ...h, mode: heroModeOf(h) }; }
   @Put('hero-mode') @Perm('banners', 'publish')
   async setHeroMode(@Body() b: any, @CurrentUser() u: User, @Ws() ws: number) {
     const cur: any = await this.settings.get('website_hero', ws);
     const str = (k: string) => (b && typeof b[k] === 'string' ? b[k].trim().slice(0, 1000) : cur?.[k] || '');
-    const saved = await this.settings.set('website_hero', {
-      useDefaultVideo: b && 'useDefaultVideo' in b ? !!b.useDefaultVideo : !!cur?.useDefaultVideo,
+    let mode = heroModeOf(cur);
+    if (b && HERO_MODES.includes(b.mode)) mode = b.mode;
+    else if (b && 'useDefaultVideo' in b) mode = b.useDefaultVideo ? 'video' : 'banners';
+    const saved: any = await this.settings.set('website_hero', {
+      mode, useDefaultVideo: mode === 'video',
       video: str('video'), mobileVideo: str('mobileVideo'), poster: str('poster'),
+      cinematicImage: str('cinematicImage'), cinematicWord: str('cinematicWord').slice(0, 16),
     }, ws);
     this.activity.log(u, 'update', 'site-banners', 0, saved);
     return saved;

@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS: Record<string, any> = {
   website: { companyName: '', legalName: '', logo: '', favicon: '', email: '', phone: '', whatsapp: '', address: '' },
   // Home page hero on the engineering website: true = always play the built-in video (transparent header), ignoring uploaded banners.
   // video / mobileVideo / poster: uploaded files for that default video; empty = the website's own built-in video.
-  website_hero: { useDefaultVideo: false, video: '', mobileVideo: '', poster: '' },
+  website_hero: { mode: '', useDefaultVideo: false, video: '', mobileVideo: '', poster: '', cinematicImage: '', cinematicWord: '' },
   // Corporate website company profile: hero, overview, history, vision, mission, values, key figures, quality and map.
   // values / stats / qualityPoints are lists of lines ("Title | text", "Value | label", "point").
   website_profile: {

@@ -12,7 +12,7 @@ import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class
 import { Workspace, Capability, Certification, Enquiry, Facility, Industry, JobApplication, JobOpening, Leader, Milestone, Offering, Project, SiteBanner, ProductCategory, Download } from './entities';
 import { PRIVATE_BUCKET, sbEnabled, sbPublicUrl, sbUpload } from './supabase';
 import { NotifyService, SettingsService, STORAGE } from './services';
-import { activeWorkspaces } from './common';
+import { activeWorkspaces, heroModeOf } from './common';
 
 const ENQUIRY_TYPES = ['GENERAL', 'PRODUCT', 'BULK', 'DEALER', 'QUOTE'];
 const ENQUIRY_LABEL: Record<string, string> = { GENERAL: 'enquiry', PRODUCT: 'product enquiry', BULK: 'bulk order enquiry', DEALER: 'dealer / distributor enquiry', QUOTE: 'quotation request' };
@@ -116,15 +116,19 @@ export class PublicController {
   /** The engineering website's default video hero (null links = use the website's built-in video). */
   @Get('site-hero') async siteHero(@Req() req: any) {
     const h: any = await this.settings.get('website_hero', await this.ws(req));
-    return { useDefaultVideo: !!h?.useDefaultVideo, video: this.absFile(h?.video), mobileVideo: this.absFile(h?.mobileVideo), poster: this.absFile(h?.poster) };
+    const mode = heroModeOf(h);
+    return {
+      mode, useDefaultVideo: mode === 'video', video: this.absFile(h?.video), mobileVideo: this.absFile(h?.mobileVideo), poster: this.absFile(h?.poster),
+      cinematicImage: this.absFile(h?.cinematicImage), cinematicWord: h?.cinematicWord || '',
+    };
   }
 
   /** Hero slides for the engineering website, in the order set in the admin. File links are absolute so any site can load them. */
   @Get('site-banners') async siteBannerList(@Req() req: any) {
     const ws = await this.ws(req);
     const abs = (u?: string | null) => this.absFile(u);
-    // Switched to the built-in video in the admin: send no slides, so the website plays its default video hero.
-    if ((await this.settings.get<any>('website_hero', ws))?.useDefaultVideo) return [];
+    // Default video or cinematic hero chosen in the admin: send no slides, so older websites fall back to their video hero.
+    if (heroModeOf(await this.settings.get<any>('website_hero', ws)) !== 'banners') return [];
     const rows = await this.siteBanners.find({ where: { workspaceId: ws, active: true }, order: { sortOrder: 'ASC', id: 'ASC' } });
     return rows.map((r) => ({
       id: r.id, mediaType: r.mediaType === 'video' ? 'video' : 'image', media: abs(r.media), mobileMedia: abs(r.mobileMedia), poster: abs(r.poster),

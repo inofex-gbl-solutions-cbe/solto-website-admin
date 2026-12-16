@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Film, GripVertical, ImageIcon, Pencil, Plus, Trash2, UploadCloud, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Film, GripVertical, ImageIcon, Images, Sparkles, Pencil, Plus, Trash2, UploadCloud, X } from 'lucide-react';
 import { adminApi, img, upload } from '@/lib/api';
 import { toast } from '@/lib/toast';
 import { Empty, ErrorNote, L, Loading, Modal, PageHeader, Pill, Toggle, WhereShown, useCan, useConfirm } from '@/components/admin/kit';
@@ -11,12 +11,23 @@ type SB = {
   heading?: string | null; subHeading?: string | null; buttonText?: string | null; buttonLink?: string | null; sortOrder: number; active: boolean;
 };
 const PATH = '/admin/site-banners';
-/** The website's default video hero: the switch, and the uploaded files (empty = the website's built-in video). */
-type HeroMode = { useDefaultVideo: boolean; video?: string | null; mobileVideo?: string | null; poster?: string | null };
+/** What the home page hero shows: the default video, the banners below, or the cinematic photo-and-word hero. */
+type Mode = 'video' | 'banners' | 'cinematic';
+/** Hero settings (empty files = the website's built-in ones). */
+type HeroMode = {
+  mode?: Mode; useDefaultVideo: boolean; video?: string | null; mobileVideo?: string | null; poster?: string | null;
+  cinematicImage?: string | null; cinematicWord?: string | null;
+};
+const MODES: { id: Mode; title: string; text: string; icon: typeof Film }[] = [
+  { id: 'video', title: 'Video animation', text: 'A full-screen video plays behind the heading, with a see-through header.', icon: Film },
+  { id: 'banners', title: 'Banners', text: 'Your images and videos below play one after another, with a solid header.', icon: Images },
+  { id: 'cinematic', title: 'Cinematic', text: 'A product photo drives in and settles in front of a giant word, then the page opens around it.', icon: Sparkles },
+];
 const VIDEO_MAX_MB = 50;
 /** The engineering website, for previewing its built-in hero video (eng-website: public/img/hero.mp4). */
 const ENG_SITE = (process.env.NEXT_PUBLIC_ENG_WEBSITE_URL || 'https://igs-cbe-demo-web.vercel.app').replace(/\/+$/, '');
 const BUILTIN_VIDEO = `${ENG_SITE}/img/hero.mp4`;
+const BUILTIN_CINEMATIC = `${ENG_SITE}/img/cinematic-machine.webp`;
 
 async function uploadVideo(file: File): Promise<string> {
   if (file.size > VIDEO_MAX_MB * 1024 * 1024) throw new Error(`Video is larger than ${VIDEO_MAX_MB} MB. Please compress it and try again.`);
@@ -220,7 +231,8 @@ export default function Page() {
   const canEdit = can('banners', 'edit');
   const [hero, setHero] = useState<HeroMode | null>(null);
   const [modeBusy, setModeBusy] = useState(false);
-  const useVideo = hero ? !!hero.useDefaultVideo : null;
+  const mode: Mode | null = hero ? (hero.mode || (hero.useDefaultVideo ? 'video' : 'banners')) : null;
+  const useVideo = mode === null ? null : mode !== 'banners';
   useEffect(() => {
     adminApi<HeroMode>(`${PATH}/hero-mode`).then((m) => setHero(m || { useDefaultVideo: false })).catch(() => setHero({ useDefaultVideo: false }));
   }, []);
@@ -231,7 +243,9 @@ export default function Page() {
     try { setHero(await adminApi<HeroMode>(`${PATH}/hero-mode`, { method: 'PUT', body: patch })); }
     catch { setHero(before); } finally { setModeBusy(false); }
   }
-  const setMode = (v: boolean) => saveHero({ useDefaultVideo: v });
+  const setMode = (m: Mode) => saveHero({ mode: m, useDefaultVideo: m === 'video' });
+  const [word, setWord] = useState('');
+  useEffect(() => { setWord(hero?.cinematicWord || ''); }, [hero?.cinematicWord]);
   const canPublish = can('banners', 'publish');
 
   const load = useCallback(async () => {
@@ -273,20 +287,26 @@ export default function Page() {
         note="Slides play one after another in the order below. Drag a row (or use the arrows) to change the order, then press Save order. Videos play muted and on loop." />
       <ErrorNote msg={err} />
 
-      <div className={`card mb-4 p-4 ${useVideo ? 'ring-2 ring-brand' : ''}`}>
-       <div className="flex items-center gap-4">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand"><Film size={20} /></span>
-        <div className="min-w-0 flex-1">
-          <div className="font-medium">Use the default video</div>
-          <p className="text-sm text-muted">
-            {useVideo
-              ? 'On: the website plays its built-in video with a see-through header. Your banners below are kept but not shown.'
-              : 'Off: the website shows your banners below with a solid cream header. With no banners showing, it falls back to the default video.'}
-          </p>
+      <div className="card mb-4 p-4">
+        <div className="mb-3 font-medium">Home page hero</div>
+        <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label="Home page hero">
+          {MODES.map(({ id, title, text, icon: Icon }) => {
+            const on = mode === id;
+            return (
+              <button key={id} type="button" role="radio" aria-checked={on} disabled={mode === null || modeBusy || !canPublish}
+                onClick={() => !on && setMode(id)}
+                className={`flex items-start gap-3 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed ${on ? 'border-brand bg-brand-soft ring-2 ring-brand' : 'border-line hover:border-brand'}`}>
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${on ? 'bg-brand text-white' : 'bg-brand-soft text-brand'}`}><Icon size={18} /></span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 font-medium">{title}{on && <Pill tone="green">Live</Pill>}</span>
+                  <span className="mt-0.5 block text-sm text-muted">{text}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
-        <Toggle checked={!!useVideo} onChange={setMode} disabled={useVideo === null || modeBusy || !canPublish} />
-       </div>
-        {hero && canPublish && (
+
+        {hero && canPublish && mode === 'video' && (
           <div className="mt-4 grid gap-4 border-t border-line pt-4 md:grid-cols-3">
             <MediaInput label="Default video" kind="video" value={hero.video} poster={hero.poster} fallback={BUILTIN_VIDEO}
               onChange={(v) => saveHero({ video: v })}
@@ -299,13 +319,30 @@ export default function Page() {
               help="Shown while the video loads." />
           </div>
         )}
+
+        {hero && canPublish && mode === 'cinematic' && (
+          <div className="mt-4 grid gap-4 border-t border-line pt-4 md:grid-cols-3">
+            <MediaInput label="Product photo" kind="image" value={hero.cinematicImage} fallback={BUILTIN_CINEMATIC}
+              onChange={(v) => saveHero({ cinematicImage: v })}
+              help="A cut-out photo on a plain white background (PNG or JPG, landscape). The white melts into the page; dark parts appear in front of the word." />
+            <div className="md:col-span-2">
+              <L>Giant word behind the photo</L>
+              <input className="input" maxLength={16} value={word} placeholder="Your company name"
+                onChange={(e) => setWord(e.target.value)}
+                onBlur={() => { if (word.trim() !== (hero.cinematicWord || '')) saveHero({ cinematicWord: word.trim() }); }} />
+              <p className="mt-1.5 text-sm text-muted">Short works best (up to 16 letters). Empty uses the first word of the company name. The heading, text and highlights come from Website content &gt; Company profile.</p>
+            </div>
+          </div>
+        )}
+
+        {mode === 'banners' && <p className="mt-3 text-sm text-muted">The banners below are showing. With none switched on, the website falls back to the default video.</p>}
       </div>
 
       {!rows ? <Loading /> : rows.length === 0 ? (
         <div className="card"><Empty text="No website banners yet. Add an image or a video to show it on the company website." /></div>
       ) : (
         <>
-          <p className="mb-2 text-sm text-muted">{useVideo ? `${live} of ${rows.length} switched on (not showing while the default video is on)` : `${live} of ${rows.length} showing on the website`}{dirty && <span className="ml-2 font-medium text-brand">· Order changed, press Save order</span>}</p>
+          <p className="mb-2 text-sm text-muted">{useVideo ? `${live} of ${rows.length} switched on (not showing: the hero is set to ${mode === 'cinematic' ? 'Cinematic' : 'Video animation'})` : `${live} of ${rows.length} showing on the website`}{dirty && <span className="ml-2 font-medium text-brand">· Order changed, press Save order</span>}</p>
           <ol className="space-y-2.5">
             {rows.map((r, i) => (
               <li key={r.id}
