@@ -6,12 +6,16 @@ import AuthForm from '@/components/AuthForm';
 import ForgotCard from '@/components/admin/ForgotCard';
 import { setToken } from '@/lib/api';
 
-// Industry photo pool. 9 tiles are shown at a time and tiles keep swapping to photos that are not on screen.
+// Photo pool covering both businesses: defence & aerospace (d*, plus precision machining p*) and construction products & equipment (k*).
+// The first 9 are the opening tiles, mixed so both industries show at once; tiles then keep swapping to photos that are not on screen.
+// d* and k* are public-domain / CC0 photos from Wikimedia Commons (no attribution required).
 const POOL = [
-  ['p01', 'CNC machining of a precision part'], ['p02', 'Assortment of fasteners in a storage kit'], ['p03', 'Chrome hex bolt and nut'],
-  ['p04', 'Anchor bolts with nuts and washers'], ['p05', 'Precision machined mold component'], ['p06', 'Steel dowel pins'],
-  ['p07', 'Zinc plated hex bolt close-up'], ['p08', 'Machined mold plate'], ['p09', 'Screws sorted in an organiser'],
-  ['p10', 'Zinc plated hex nut'], ['p11', 'Socket head cap screw'], ['p12', 'Fasteners reflected on black glass'], ['p13', 'Tray of assorted screws and bolts'],
+  ['d01', 'Fighter jet in flight'], ['k01', 'Excavator on a construction site'], ['d02', 'Engineers inspecting a turbine component'],
+  ['k02', 'Tower cranes over a building site'], ['d03', 'Sectioned jet engine'], ['k03', 'Tracked excavator'],
+  ['p01', 'CNC machining of a precision part'], ['k04', 'Tower crane beside a building under construction'], ['d04', 'Ground crew beside a fighter jet'],
+  ['k05', 'Asphalt paver'], ['d05', 'Aircraft engine maintenance'], ['k06', 'Crawler crane on site'], ['d06', 'Turbojet engine on a stand'],
+  ['k07', 'Excavator cab'], ['p05', 'Precision machined mold component'], ['k08', 'Aerial view of a construction site'], ['d07', 'Aircraft maintenance technicians'],
+  ['k09', 'Heavy crawler crane'],
 ].map(([id, alt]) => ({ src: `/login/${id}.jpg`, alt }));
 
 // Three staggered columns; flex = relative tile height. Column 2 sits a little higher, like the reference collage.
@@ -86,8 +90,8 @@ export default function AdminLogin() {
             ))}
           </div>
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f1f1d]/85 via-[#1f1f1d]/40 to-transparent px-6 pb-5 pt-16 text-white">
-            <div className="text-base font-semibold">Precision fasteners. Engineered to hold.</div>
-            <div className="mt-0.5 text-xs text-white/80">Bolts, nuts, washers, screws, anchors and custom parts.</div>
+            <div className="text-base font-semibold">Defence, aerospace and construction. Built to perform.</div>
+            <div className="mt-0.5 text-xs text-white/80">Engineering, manufacturing and automation, plus construction products and equipment.</div>
           </div>
         </div>
       </div>
