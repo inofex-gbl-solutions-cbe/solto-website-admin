@@ -1,10 +1,13 @@
 import { INestApplication } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
+import * as fs from 'fs';
+import * as path from 'path';
 import {
-  Capability, Certification, Facility, Industry, JobOpening, Leader, Milestone, Offering, Project, ProductCategory, SiteSetting, Workspace,
+  Capability, Certification, Download, Facility, Industry, JobOpening, Leader, Milestone, Offering, Project, ProductCategory, SiteSetting, Workspace,
 } from './entities';
-import { DEFAULT_SETTINGS, SettingsService } from './services';
+import { DEFAULT_SETTINGS, SettingsService, STORAGE } from './services';
+import { PUBLIC_BUCKET, sbEnabled, sbUpload } from './supabase';
 
 /**
  * Every start, once per workspace: sample content for each Website content module, so the admin and the websites
@@ -63,6 +66,42 @@ export async function ensureSampleContent(app: INestApplication) {
 
     await site.save(site.create({ key: FLAG, value: { at: new Date().toISOString() } as any }));
     console.log(`Sample website content added for workspace "${key}"`);
+  }
+}
+
+
+/** Starter PDFs for Website content > Brochures & downloads (built by scripts/make-downloads.py from the live content). */
+const DOWNLOADS: { file: string; title: string; category: string; summary: string }[] = [
+  { file: 'company-brochure.pdf', title: 'Company Brochure', category: 'Company', summary: 'Who we are, what we do, our facilities, the industries we serve and our approach to quality.' },
+  { file: 'product-catalogue.pdf', title: 'Product Catalogue', category: 'Product catalogues', summary: 'The full product range by category, with typical specifications, applications and benefits.' },
+];
+
+/**
+ * Once per workspace: puts the starter brochure and catalogue (assets/downloads/<workspace key>/) in its Downloads list,
+ * so the website's Downloads page is not empty. Skipped when the workspace already has downloads; a deleted one stays deleted.
+ */
+export async function ensureSampleDownloads(app: INestApplication) {
+  const site = app.get(getRepositoryToken(SiteSetting)) as Repository<SiteSetting>;
+  const downloads = app.get(getRepositoryToken(Download)) as Repository<Download>;
+  for (const w of await (app.get(getRepositoryToken(Workspace)) as Repository<Workspace>).find()) {
+    const dir = path.join(process.cwd(), 'assets', 'downloads', w.key);
+    if (!fs.existsSync(dir)) continue;
+    const FLAG = `seed_downloads_v1@${w.id}`;
+    if (await site.findOne({ where: { key: FLAG } })) continue;
+    if (!(await downloads.count({ where: { workspaceId: w.id } }))) {
+      const rows: Partial<Download>[] = [];
+      for (const [i, d] of DOWNLOADS.entries()) {
+        const src = path.join(dir, d.file);
+        if (!fs.existsSync(src)) continue;
+        const name = `${Date.now()}-${w.key}-${d.file}`;
+        if (sbEnabled()) await sbUpload(PUBLIC_BUCKET(), name, src, 'application/pdf');
+        else fs.copyFileSync(src, path.join(STORAGE, 'uploads', name));
+        rows.push({ workspaceId: w.id, title: d.title, category: d.category, summary: d.summary, file: `/files/uploads/${name}`, sortOrder: i + 1, active: true });
+      }
+      await downloads.save(rows.map((r) => downloads.create(r)));
+      console.log(`Brochure and catalogue added to the downloads of workspace "${w.key}"`);
+    }
+    await site.save(site.create({ key: FLAG, value: { at: new Date().toISOString() } as any }));
   }
 }
 
