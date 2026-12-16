@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Brand from '@/components/admin/Brand';
 import AuthForm from '@/components/AuthForm';
 import ForgotCard from '@/components/admin/ForgotCard';
 import { setToken } from '@/lib/api';
@@ -93,7 +92,11 @@ export default function AdminLogin() {
           <div className="w-full max-w-[340px] [perspective:1400px]">
             <div className={`grid transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)] [transform-style:preserve-3d] motion-reduce:transition-none ${forgot ? '[transform:rotateY(180deg)]' : ''}`}>
               <div className="[grid-area:1/1] [backface-visibility:hidden]" inert={forgot}>
-                <div className="mb-4 flex justify-center text-base font-bold"><Brand size={9} /></div>
+                {/* transparent logo file (the Settings logo has a white background, which shows as a box on the tinted card) */}
+                <div className="mb-3 flex justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/login/solto-logo.png" alt="Solto" className="h-20 w-auto object-contain drop-shadow-[0_2px_6px_rgba(18,21,48,0.12)]" />
+                </div>
                 <h1 className="text-center text-2xl font-bold leading-tight">Welcome back</h1>
                 <p className="mb-5 mt-1.5 text-center text-[13px] text-muted">Sign in with your work email to continue.<br className="hidden sm:block" /> Access depends on your role.</p>
                 <AuthForm simple scope="admin" base="/admin/auth" onForgot={(e) => { setForgotEmail(e); setForgot(true); }}

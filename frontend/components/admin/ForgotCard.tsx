@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
-import Brand from '@/components/admin/Brand';
 import PasswordInput from '@/components/PasswordInput';
 import { api } from '@/lib/api';
 
@@ -103,7 +102,10 @@ export default function ForgotCard({ email: startEmail, active, onBack, onDone }
   return (
     <div className="w-full max-w-[340px]">
       {/* same header as the login side */}
-      <div className="mb-4 flex justify-center text-base font-bold"><Brand size={9} /></div>
+      <div className="mb-3 flex justify-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/login/solto-logo.png" alt="Solto" className="h-20 w-auto object-contain drop-shadow-[0_2px_6px_rgba(18,21,48,0.12)]" />
+      </div>
       <h1 className="text-center text-2xl font-bold leading-tight">{head.title}</h1>
       <p className="mt-1.5 text-center text-[13px] text-muted">{head.sub}</p>
 
