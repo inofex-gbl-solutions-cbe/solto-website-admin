@@ -4,7 +4,7 @@ import { SITE_URL } from '@/lib/contentIcons';
 const GROUPS: [string, string][] = [['LEADERSHIP', 'Leadership'], ['TEAM', 'Team']];
 export default function Page() {
   return <ResourcePage title="Leadership & team" sub="People shown on the About page." noun="Person" path="/admin/leaders" module="content" search sortable toggleField="active"
-    where={{ page: 'About', section: 'Leadership & team', url: `${SITE_URL}/about#leadership` }}
+    where={{ page: 'About', section: 'Leadership & team', url: `${SITE_URL}/about-bgr#team` }}
     columns={[{ key: 'name', label: 'Name', render: (r) => <b>{r.name}</b> }, { key: 'designation', label: 'Designation' }, { key: 'group', label: 'Group', render: (r) => (r.group === 'TEAM' ? 'Team' : 'Leadership') }]}
     defaults={{ active: true, group: 'LEADERSHIP', sortOrder: 1 }}
     fields={[

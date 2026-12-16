@@ -3,7 +3,7 @@ import ResourcePage from '@/components/admin/ResourcePage';
 import { SITE_URL } from '@/lib/contentIcons';
 export default function Page() {
   return <ResourcePage title="Facilities & infrastructure" sub="Facilities shown on the About and Quality pages." noun="Facility" path="/admin/facilities" module="content" search sortable toggleField="active"
-    where={{ page: 'About', section: 'Infrastructure', url: `${SITE_URL}/about#infrastructure` }}
+    where={{ page: 'About', section: 'Infrastructure', url: `${SITE_URL}/about-bgr#infrastructure` }}
     columns={[{ key: 'name', label: 'Facility', render: (r) => <b>{r.name}</b> }, { key: 'summary', label: 'Summary', render: (r) => <span className="line-clamp-2 max-w-md text-slate-500">{r.summary}</span> }]}
     defaults={{ active: true, specs: [], sortOrder: 1 }}
     fields={[

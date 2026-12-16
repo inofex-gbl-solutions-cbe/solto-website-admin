@@ -4,7 +4,7 @@ import { ICONS, SITE_URL } from '@/lib/contentIcons';
 const CATS: [string, string][] = [['Defence & Aerospace', 'Defence & Aerospace'], ['Engineering', 'Engineering services'], ['Manufacturing', 'Manufacturing'], ['Automation', 'Automation & SPM']];
 export default function Page() {
   return <ResourcePage title="Capabilities" sub="Defence & aerospace, engineering services, manufacturing, automation, jigs & fixtures and special purpose machines." noun="Capability" path="/admin/capabilities" module="content" search sortable toggleField="active"
-    where={{ page: 'Capabilities', section: 'Capability cards and detail pages', url: `${SITE_URL}/capabilities` }}
+    where={{ page: 'About', section: 'What we do (also the Manufacturing menu)', url: `${SITE_URL}/about-bgr#capabilities` }}
     filterKey="category" filterOptions={CATS}
     columns={[{ key: 'title', label: 'Capability', render: (r) => <b>{r.title}</b> }, { key: 'category', label: 'Category' }, { key: 'summary', label: 'Summary', render: (r) => <span className="line-clamp-2 max-w-md text-slate-500">{r.summary}</span> }]}
     defaults={{ active: true, category: 'Engineering', icon: 'Cog', highlights: [], sortOrder: 1 }}

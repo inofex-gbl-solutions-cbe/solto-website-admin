@@ -3,7 +3,7 @@ import ResourcePage from '@/components/admin/ResourcePage';
 import { SITE_URL } from '@/lib/contentIcons';
 export default function Page() {
   return <ResourcePage title="History milestones" sub="The company timeline on the About page." noun="Milestone" path="/admin/milestones" module="content" search sortable toggleField="active"
-    where={{ page: 'About', section: 'Our journey', url: `${SITE_URL}/about#history` }}
+    where={{ page: 'About', section: 'Our journey', url: `${SITE_URL}/about-bgr#journey` }}
     columns={[{ key: 'year', label: 'Year', render: (r) => <b>{r.year}</b> }, { key: 'title', label: 'Milestone' }]}
     defaults={{ active: true, sortOrder: 1 }}
     fields={[
