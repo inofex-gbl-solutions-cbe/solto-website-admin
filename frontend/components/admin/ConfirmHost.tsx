@@ -25,9 +25,9 @@ export default function ConfirmHost() {
   const danger = (p.opts.tone ?? 'danger') === 'danger';
   const Icon = danger ? Trash2 : AlertTriangle;
   return (
-    <div className="fixed inset-0 z-[110] grid place-items-center bg-black/40 p-4 backdrop-blur-[2px]" onMouseDown={() => close(false)} style={{ animation: 'cf-fade .15s ease-out' }}>
+    <div className="fixed inset-0 z-[110] grid place-items-center bg-black/40 p-4 backdrop-blur-[2px]" style={{ animation: 'cf-fade .15s ease-out' }}>
       <style>{`@keyframes cf-fade{from{opacity:0}to{opacity:1}}@keyframes cf-pop{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}`}</style>
-      <div role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl" onMouseDown={(e) => e.stopPropagation()} style={{ animation: 'cf-pop .2s cubic-bezier(.2,.9,.3,1.1)' }}>
+      <div role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl" style={{ animation: 'cf-pop .2s cubic-bezier(.2,.9,.3,1.1)' }}>
         <span className={`mx-auto grid h-14 w-14 place-items-center rounded-full ${danger ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-600'}`}><Icon size={26} strokeWidth={1.8} /></span>
         <h3 className="mt-4 text-lg font-semibold">{p.opts.title || (danger ? 'Are you sure?' : 'Please confirm')}</h3>
         <p className="mt-1.5 text-sm leading-relaxed text-muted">{p.opts.message}</p>
