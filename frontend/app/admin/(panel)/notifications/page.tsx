@@ -77,13 +77,13 @@ export default function Notifications() {
                       className={`group flex flex-col items-start gap-3 rounded-2xl border p-3.5 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${active ? 'border-slate-200 bg-white shadow-[0_6px_18px_-12px_rgba(15,23,42,.35)]' : 'border-dashed border-slate-200 bg-slate-50/60 hover:border-slate-300'}`}>
                       <span className="flex w-full items-start justify-between">
                         <ChannelLogo k={k} size={34} muted={!active} />
-                        <span className={`relative mt-0.5 h-[18px] w-8 shrink-0 rounded-full transition ${active ? 'bg-emerald-500' : 'bg-slate-300'}`}>
+                        <span className={`relative mt-0.5 h-[18px] w-8 shrink-0 rounded-full transition ${active ? 'bg-brand' : 'bg-slate-300'}`}>
                           <span className={`absolute top-[3px] h-3 w-3 rounded-full bg-white shadow transition-all ${active ? 'left-[17px]' : 'left-[3px]'}`} />
                         </span>
                       </span>
                       <span>
                         <span className={`block text-[13px] font-semibold ${active ? 'text-slate-900' : 'text-slate-500'}`}>{label}</span>
-                        <span className={`block text-[11px] ${active ? 'text-emerald-600' : 'text-slate-400'}`}>{active ? 'Enabled' : 'Off'}</span>
+                        <span className={`block text-[11px] ${active ? 'text-brand-dark' : 'text-slate-400'}`}>{active ? 'Enabled' : 'Off'}</span>
                       </span>
                     </button>
                   );
