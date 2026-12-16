@@ -90,11 +90,11 @@ export function PageHeader({ title, sub, children, lead }: { title: string; sub?
   );
 }
 
-export function Modal({ title, onClose, children, wide, bare }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean | 'xl'; bare?: boolean }) {
+export function Modal({ title, onClose, children, wide, bare }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean | 'xl' | '2xl'; bare?: boolean }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   return (
     <div className="modal-fade fixed inset-0 z-50 grid place-items-center bg-slate-900/30 p-4 backdrop-blur-[3px]" onMouseDown={onClose}>
-      <div className={`modal-pop max-h-[92vh] w-full overflow-auto rounded-2xl bg-white shadow-[0_24px_70px_-20px_rgba(15,23,42,.35)] ring-1 ring-slate-900/[0.06] [scrollbar-width:thin] ${wide === 'xl' ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-xl'}`} onMouseDown={(e) => e.stopPropagation()}>
+      <div className={`modal-pop max-h-[92vh] w-full overflow-auto rounded-2xl bg-white shadow-[0_24px_70px_-20px_rgba(15,23,42,.35)] ring-1 ring-slate-900/[0.06] [scrollbar-width:thin] ${wide === '2xl' ? 'max-w-7xl' : wide === 'xl' ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-xl'}`} onMouseDown={(e) => e.stopPropagation()}>
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line/70 bg-white/90 px-6 py-4 backdrop-blur-md">
           <h3 className="text-[15px] font-semibold tracking-tight text-slate-900">{title}</h3>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-900"><X size={17} /></button>
