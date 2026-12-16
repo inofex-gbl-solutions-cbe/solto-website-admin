@@ -25,6 +25,41 @@ const LAYOUT = [
   { cls: '', flex: [1.25, 1.2, 1.2] },
 ];
 
+// Dark backdrop: navy-to-plum gradient, soft warm and violet glows, big faint rotated rounded panels,
+// thin light arcs and lines, and a faint dot grid. Pure CSS/SVG, decorative only.
+function LoginBackdrop() {
+  const panel = 'absolute rounded-[90px] border border-white/[0.06] bg-gradient-to-br from-white/[0.05] to-white/[0.01] shadow-[0_40px_120px_rgba(0,0,0,0.35)]';
+  return (
+    <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden>
+      <div className="absolute inset-0 bg-[linear-gradient(135deg,#0b0d1f_0%,#121530_40%,#1d1730_70%,#2a1b26_100%)]" />
+      {/* glows */}
+      <div className="absolute -left-40 bottom-[-20%] h-[70vh] w-[60vw] rounded-full bg-[#3a2a6e]/40 blur-[120px]" />
+      <div className="absolute -right-32 top-[30%] h-[60vh] w-[45vw] rounded-full bg-[#7a3420]/30 blur-[130px]" />
+      <div className="absolute left-[4%] top-[38%] h-40 w-[26vw] -rotate-[35deg] rounded-full bg-[#c7642a]/25 blur-[70px]" />
+      {/* faint dot grid, fading out towards the edges */}
+      <div className="absolute inset-0 opacity-[0.35] [background-image:radial-gradient(rgba(255,255,255,0.10)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_75%)]" />
+      {/* big rotated rounded panels */}
+      <div className={`${panel} left-1/2 top-[-38vh] h-[58vh] w-[46vw] -translate-x-1/2 rotate-[-8deg]`} />
+      <div className={`${panel} bottom-[-30vh] left-[-14vw] h-[80vh] w-[44vw] rotate-[38deg]`} />
+      <div className={`${panel} bottom-[-42vh] right-[-12vw] h-[70vh] w-[42vw] rotate-[-32deg]`} />
+      {/* thin light lines and arcs */}
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" fill="none">
+        <defs>
+          <linearGradient id="lgLine" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+            <stop offset="0.5" stopColor="#fff" stopOpacity="0.18" />
+            <stop offset="1" stopColor="#8fb3ff" stopOpacity="0.35" />
+          </linearGradient>
+        </defs>
+        <path d="M-40 940 C 420 600, 980 420, 1960 230" stroke="url(#lgLine)" strokeWidth="1.4" />
+        <path d="M760 -20 L 850 300" stroke="#8fb3ff" strokeOpacity="0.35" strokeWidth="1.2" />
+        <path d="M1020 -20 L 1110 215" stroke="#8fb3ff" strokeOpacity="0.25" strokeWidth="1.2" />
+        <path d="M1400 1100 C 1560 860, 1760 720, 1960 640" stroke="#fff" strokeOpacity="0.10" strokeWidth="1.2" />
+      </svg>
+    </div>
+  );
+}
+
 export default function AdminLogin() {
   const router = useRouter();
   const [slots, setSlots] = useState<number[]>([0, 1, 2, 3, 4, 5, 6, 7, 8]);
@@ -48,9 +83,10 @@ export default function AdminLogin() {
 
   let n = 0;
   return (
-    <div className="grid min-h-[100dvh] place-items-center admin-bg p-3 sm:p-5 lg:h-[100dvh] lg:overflow-hidden">
+    <div className="relative isolate grid min-h-[100dvh] place-items-center bg-[#0e1024] p-3 sm:p-5 lg:h-[100dvh] lg:overflow-hidden">
       <style>{`@keyframes loginFade{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:scale(1)}}`}</style>
-      <div className="grid w-full max-w-[1020px] overflow-hidden rounded-[24px] bg-gradient-to-br from-[#fafbfb] via-white to-[#e6e8ea] p-2.5 shadow-[0_20px_60px_rgba(40,20,18,0.10)] lg:max-h-[calc(100dvh-2.5rem)] lg:grid-cols-[minmax(0,1fr)_1fr]">
+      <LoginBackdrop />
+      <div className="grid w-full max-w-[1020px] overflow-hidden rounded-[24px] bg-gradient-to-br from-[#fafbfb] via-white to-[#e6e8ea] p-2.5 shadow-[0_0_0_6px_rgba(255,255,255,0.06),0_30px_80px_rgba(0,0,0,0.45)] lg:max-h-[calc(100dvh-2.5rem)] lg:grid-cols-[minmax(0,1fr)_1fr]">
         {/* sign-in form */}
         <div className="flex min-h-0 items-center justify-center overflow-y-auto px-4 py-8 sm:px-8 lg:py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {/* flip card: login on the front, forgot password (email code) on the back */}

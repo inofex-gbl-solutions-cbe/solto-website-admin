@@ -71,10 +71,19 @@ export class AuthCore {
     return { ok: true, ...(dev && e ? { devOtp: code } : {}) };
   }
 
+  /** Sign in with an email code. Same guard as the reset code: 5 wrong tries locks the account for 15 minutes and voids the code. */
   async verifyOtp(repo: Repository<any>, email: string, code: string) {
     const e = await repo.findOne({ where: { email: email.toLowerCase() } });
-    if (!e || !e.active || !e.otpHash || e.otpExpires < new Date() || e.otpHash !== sha(code + e.id)) throw new UnauthorizedException('Invalid or expired code');
-    await repo.update(e.id, { otpHash: null, otpExpires: null });
+    const bad = new UnauthorizedException('Invalid or expired code');
+    if (!e || !e.active) throw bad;
+    if (e.lockedUntil && e.lockedUntil > new Date()) throw new UnauthorizedException('Too many attempts. Try again later.');
+    if (!e.otpHash || e.otpExpires < new Date() || e.otpHash !== sha(code + e.id)) {
+      const fails = (e.failedAttempts || 0) + 1;
+      if (fails >= MAX_FAILS) await repo.update(e.id, { failedAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_MIN * 60000), otpHash: null, otpExpires: null });
+      else await repo.update(e.id, { failedAttempts: fails });
+      throw bad;
+    }
+    await repo.update(e.id, { otpHash: null, otpExpires: null, failedAttempts: 0, lockedUntil: null });
     return e;
   }
 
