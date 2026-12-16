@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
+  Briefcase, ClipboardList, Images, Inbox, Package,
   Bell, BellRing, SunMoon, ExternalLink, Unplug, BriefcaseBusiness, Building2, Database, Globe, History, KeyRound, LayoutGrid, LayoutTemplate, Palette, PanelsTopLeft, ShieldCheck, UserRound, Users, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { adminApi, getToken, getWs, img, setToken, setWs } from '@/lib/api';
@@ -21,8 +22,16 @@ import { accentOf, accentVars, readAppearance, type Appearance } from '@/lib/app
 
 type NavChild = { href: string; label: string; module: string };
 type NavEntry = { label: string; icon: any; href?: string; module?: string; children?: NavChild[]; section?: string };
+// Top block: Dashboard and the pages used most, one click away. Below it the full grouped menu (main + sub items) stays as it was,
+// so each of these pages is also in its group.
 const NAV: NavEntry[] = [
   { label: 'Dashboard', icon: LayoutDashboard, href: '/admin', module: 'dashboard' },
+  { label: 'Enquiries', icon: Inbox, href: '/admin/enquiries', module: 'enquiries' },
+  { label: 'Applications', icon: ClipboardList, href: '/admin/applications', module: 'careers' },
+  { label: 'Jobs', icon: Briefcase, href: '/admin/careers', module: 'careers' },
+  { label: 'Website banners', icon: Images, href: '/admin/site-banners', module: 'banners' },
+  { label: 'Products & services', icon: Package, href: '/admin/offerings', module: 'content' },
+  { label: 'Company profile', icon: Building2, href: '/admin/company-profile', module: 'content' },
   { label: 'Company website', icon: Globe, section: 'Website', children: [
     { href: '/admin/site-banners', label: 'Website banners', module: 'banners' },
   ] },
@@ -230,6 +239,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }
 
   const active = (h: string) => (h === '/admin' ? path === '/admin' : path === h || path.startsWith(h + '/'));
+  // a page that has its own link in the top block is highlighted there only: its group stays closed and unmarked
+  const quickOn = NAV.some((e) => !e.children && e.href && e.href !== '/admin' && active(e.href));
+  const groupActive = (kids: NavChild[]) => !quickOn && kids.some((k) => active(k.href));
   const inSettings = SETTINGS_PATHS.some((h) => (h === '/admin/settings' ? path === h : path === h || path.startsWith(h + '/')));
   const settingsOn = (h: string) => (h === '/admin/settings' ? path === h : path === h || path.startsWith(h + '/'));
 
@@ -252,7 +264,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               </div>
             );
           }
-          const hasActive = kids.some((k) => active(k.href));
+          const hasActive = groupActive(kids);
           const isOpen = expanded === e.label || (expanded === null && hasActive);
           return (
             <div key={e.label}>{heading}
@@ -301,7 +313,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         {NAV.map((e) => {
           const kids = e.children ? e.children.filter((k) => can(k.module)) : [];
           if (e.children ? !kids.length : (!e.href || !can(e.module!))) return null;
-          const on = e.children ? kids.some((k) => active(k.href)) : active(e.href!);
+          const on = e.children ? groupActive(kids) : active(e.href!);
           const cls = `grid h-12 w-12 shrink-0 place-items-center rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${on ? 'nav-active' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`;
           return (
             <div key={e.label} className="flex w-full flex-col items-center">
