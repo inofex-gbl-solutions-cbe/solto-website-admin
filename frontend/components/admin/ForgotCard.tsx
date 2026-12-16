@@ -92,12 +92,12 @@ export default function ForgotCard({ email: startEmail, active, onBack, onDone }
     password: { title: 'Set a new password', sub: <>Code verified.<br className="hidden sm:block" /> Choose a new password to sign in with.</> },
   }[step];
 
-  const btn = 'group relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#d8261b] via-[#a3362f] to-[#6f6d69] text-[15px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(216,38,27,.7)] transition hover:brightness-110 active:scale-[.99] disabled:cursor-wait disabled:opacity-80';
+  const btn = 'group relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#d8261b] via-[#a02a3c] to-[#4a2146] text-[15px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(216,38,27,.7)] transition hover:brightness-110 active:scale-[.99] disabled:cursor-wait disabled:opacity-80';
   const label = (text: string, done: string) => busy
     ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> {done}</>
     : <>{text} <ArrowRight size={17} className="transition group-hover:translate-x-1" /></>;
 
-  const link = 'inline-flex items-center gap-1.5 text-sm font-medium text-[#6f6d69] underline-offset-4 transition hover:text-brand hover:underline';
+  const link = 'inline-flex items-center gap-1.5 text-sm font-medium text-[#5d5875] underline-offset-4 transition hover:text-brand hover:underline';
   const back = <button type="button" onClick={onBack} className={link}><ArrowLeft size={15} /> Back to login</button>;
 
   return (
@@ -110,7 +110,7 @@ export default function ForgotCard({ email: startEmail, active, onBack, onDone }
       {/* slim step bar */}
       <div className="mb-5 mt-4 flex items-center justify-center gap-1.5" aria-label={`Step ${idx + 1} of 3: ${STEPS[idx].label}`}>
         {STEPS.map((s, i) => (
-          <span key={s.key} className={`h-1.5 rounded-full transition-all duration-500 ${i === idx ? 'w-8 bg-gradient-to-r from-[#d8261b] to-[#6f6d69]' : i < idx ? 'w-4 bg-[#6f6d69]' : 'w-4 bg-neutral-200'}`} />
+          <span key={s.key} className={`h-1.5 rounded-full transition-all duration-500 ${i === idx ? 'w-8 bg-gradient-to-r from-[#d8261b] to-[#4a2146]' : i < idx ? 'w-4 bg-[#4a2146]' : 'w-4 bg-neutral-200'}`} />
         ))}
       </div>
 

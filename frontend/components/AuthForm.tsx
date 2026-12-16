@@ -68,7 +68,7 @@ export default function AuthForm({ scope, base, allowRegister, onSuccess, defaul
 
   // gradient submit button shared by the admin layout's password and code forms
   const mainBtn = (label: string, busyLabel: string) => (
-    <button disabled={busy} className="group relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#d8261b] via-[#a3362f] to-[#6f6d69] text-[15px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(216,38,27,.7)] transition hover:shadow-[0_14px_30px_-10px_rgba(216,38,27,.8)] hover:brightness-110 active:scale-[.99] disabled:cursor-wait disabled:opacity-80">
+    <button disabled={busy} className="group relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#d8261b] via-[#a02a3c] to-[#4a2146] text-[15px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(216,38,27,.7)] transition hover:shadow-[0_14px_30px_-10px_rgba(216,38,27,.8)] hover:brightness-110 active:scale-[.99] disabled:cursor-wait disabled:opacity-80">
       <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-white/25 blur-sm transition-all duration-700 group-hover:left-[110%]" />
       {busy
         ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> {busyLabel}</>
@@ -104,7 +104,7 @@ export default function AuthForm({ scope, base, allowRegister, onSuccess, defaul
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 cursor-pointer rounded border-neutral-300 accent-[#d8261b]" />
               Remember me
             </label>
-            <button type="button" className="text-sm font-medium text-[#6f6d69] underline-offset-4 transition hover:text-brand hover:underline" onClick={() => onForgot ? (setErr(''), setInfo(''), onForgot(email)) : run(async () => {
+            <button type="button" className="text-sm font-medium text-[#5d5875] underline-offset-4 transition hover:text-brand hover:underline" onClick={() => onForgot ? (setErr(''), setInfo(''), onForgot(email)) : run(async () => {
               if (!email) throw new Error('Enter your email first');
               const r = await api(scope, `${base}/forgot`, { body: { email } });
               setInfo(r.devLink ? `Email is not configured. Dev reset link: ${r.devLink}` : 'If the email exists, a reset link has been sent.');
@@ -127,7 +127,7 @@ export default function AuthForm({ scope, base, allowRegister, onSuccess, defaul
             <div>
               <div className="flex items-baseline justify-between">
                 <label className="label">4-digit code</label>
-                <button type="button" disabled={busy} className="text-xs font-medium text-[#6f6d69] underline-offset-4 hover:text-brand hover:underline"
+                <button type="button" disabled={busy} className="text-xs font-medium text-[#5d5875] underline-offset-4 hover:text-brand hover:underline"
                   onClick={() => run(async () => { const r = await api(scope, `${base}/otp/request`, { body: { email } }); setCode(''); setDevOtp(r.devOtp || ''); setInfo('A new code has been sent.'); })}>Resend code</button>
               </div>
               <input required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="\d{4}" maxLength={4} className="input text-center text-xl tracking-[0.5em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
