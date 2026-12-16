@@ -7,8 +7,8 @@ const CSS = `
 @keyframes ld-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ld-dot { 0%, 80%, 100% { opacity: .2; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @keyframes ld-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
-@keyframes ld-breathe { 0%, 100% { transform: scale(1); opacity: .55; } 50% { transform: scale(1.12); opacity: .95; } }
-@keyframes ld-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes ld-ripple { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.55); opacity: 0; } }
+@keyframes ld-shine { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .ld * { animation-duration: 3s !important; } }
 `;
 
@@ -29,32 +29,33 @@ function Mark({ size = 56, logo }: { size?: number; logo?: string }) {
   );
 }
 
-/** Workspace logo in a white rounded tile, a soft accent glow behind it and an accent arc running round it. */
+/** Workspace logo in a round white badge; a thin accent arc turns smoothly round it and a soft ring ripples out. */
 function BrandMark({ size, logo, name, accent }: { size: number; logo?: string; name?: string; accent: string }) {
   const mix = (p: number) => `color-mix(in oklab, ${accent} ${p}%, transparent)`;
-  const r = Math.round(size * 0.28);
+  const ring = size + 14;
   return (
-    <div className="relative grid place-items-center" style={{ width: size, height: size, animation: 'ld-float 3s ease-in-out infinite' }}>
-      <span aria-hidden className="absolute inset-0 blur-2xl" style={{ borderRadius: r, background: mix(28), animation: 'ld-breathe 2.4s ease-in-out infinite' }} />
-      <svg viewBox="0 0 144 144" aria-hidden className="absolute" style={{ inset: -size * 0.09, width: size * 1.18, height: size * 1.18, animation: 'ld-spin 1.6s linear infinite' }}>
-        <rect x="4" y="4" width="136" height="136" rx="40" fill="none" stroke={mix(14)} strokeWidth="2.5" />
-        <rect x="4" y="4" width="136" height="136" rx="40" fill="none" stroke={accent} strokeWidth="2.5" strokeLinecap="round" strokeDasharray="70 470" />
+    <div className="relative grid place-items-center" style={{ width: ring, height: ring }}>
+      {[0, 1].map((i) => (
+        <span key={i} aria-hidden className="absolute inset-0 rounded-full" style={{ border: `1.5px solid ${mix(35)}`, animation: `ld-ripple 2.4s ${i * 1.2}s cubic-bezier(.2,.6,.3,1) infinite`, opacity: 0 }} />
+      ))}
+      <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 h-full w-full" style={{ animation: 'ld-spin 1.1s linear infinite' }}>
+        <circle cx="50" cy="50" r="48" fill="none" stroke={mix(12)} strokeWidth="2" />
+        <circle cx="50" cy="50" r="48" fill="none" stroke={accent} strokeWidth="2" strokeLinecap="round" strokeDasharray="75 227" />
       </svg>
-      <span className="relative grid h-full w-full place-items-center border border-white/80 bg-white/90 shadow-[0_20px_50px_-20px_rgba(15,23,42,.35)] backdrop-blur" style={{ borderRadius: r - 4 }}>
+      <span className="relative grid place-items-center overflow-hidden rounded-full bg-white shadow-[0_10px_30px_-12px_rgba(15,23,42,.28)] ring-1 ring-black/5" style={{ width: size, height: size }}>
         {logo
-          ? <img src={logo} alt="" className="max-h-[62%] max-w-[72%] object-contain" />
+          ? <img src={logo} alt="" className="max-h-[56%] max-w-[64%] object-contain" />
           : name
-            ? <span className="font-bold" style={{ color: accent, fontSize: size * 0.3 }}>{name.trim()[0]?.toUpperCase()}</span>
-            : <svg viewBox="0 0 24 24" aria-hidden style={{ width: size * 0.32, height: size * 0.32 }} fill="none" stroke={accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>}
+            ? <span className="font-semibold" style={{ color: accent, fontSize: size * 0.34 }}>{name.trim()[0]?.toUpperCase()}</span>
+            : <svg viewBox="0 0 24 24" aria-hidden style={{ width: size * 0.34, height: size * 0.34 }} fill="none" stroke={accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>}
       </span>
     </div>
   );
 }
 
-const Bar = ({ accent, w = 'w-44' }: { accent: string; w?: string }) => (
-  <div className={`h-1 ${w} overflow-hidden rounded-full`} style={{ background: `color-mix(in oklab, ${accent} 14%, transparent)` }}>
-    <div className="h-full w-1/3 rounded-full" style={{ background: accent, animation: 'ld-bar 1.3s ease-in-out infinite' }} />
-  </div>
+/** Label with a light sheen moving across it. */
+const Shine = ({ text, accent }: { text: string; accent: string }) => (
+  <span className="bg-clip-text text-[12.5px] font-medium tracking-wide text-transparent" style={{ backgroundImage: `linear-gradient(90deg, #94a3b8 0%, #94a3b8 38%, ${accent} 50%, #94a3b8 62%, #94a3b8 100%)`, backgroundSize: '200% 100%', animation: 'ld-shine 2s linear infinite' }}>{text}</span>
 );
 
 const Dots = () => (
@@ -72,9 +73,8 @@ export default function Loader({ label = 'Loading', inline, logo, bare, panel, n
       <div className="ld absolute inset-0 z-20 grid place-items-center bg-white/45 backdrop-blur-md" style={{ animation: 'ld-fade .2s ease-out' }} role="status" aria-live="polite">
         <style>{CSS}</style>
         <div className="flex flex-col items-center" style={{ animation: 'ld-pop .35s cubic-bezier(.2,.9,.3,1.15)' }}>
-          <BrandMark size={84} logo={logo} name={name} accent={accent === '#d8261b' ? 'var(--color-brand, #d8261b)' : accent} />
-          <div className="mt-6 flex items-center text-[13px] font-medium text-slate-500">{label}<Dots /></div>
-          <div className="mt-3"><Bar accent={accent === '#d8261b' ? 'var(--color-brand, #d8261b)' : accent} w="w-28" /></div>
+          <BrandMark size={64} logo={logo} name={name} accent={accent === '#d8261b' ? 'var(--color-brand, #d8261b)' : accent} />
+          <div className="mt-5"><Shine text={label} accent={accent === '#d8261b' ? 'var(--color-brand, #d8261b)' : accent} /></div>
         </div>
       </div>
     );
@@ -87,10 +87,9 @@ export default function Loader({ label = 'Loading', inline, logo, bare, panel, n
         <style>{CSS}</style>
         <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(700px 480px at 100% 0%, ${mix(16)}, transparent 70%), radial-gradient(640px 520px at 0% 10%, rgb(56 189 248 / .12), transparent 70%), radial-gradient(680px 520px at 10% 100%, rgb(167 139 250 / .13), transparent 70%), radial-gradient(600px 480px at 95% 95%, rgb(251 191 36 / .11), transparent 70%)` }} />
         <div className="relative flex flex-col items-center" style={{ animation: 'ld-pop .45s cubic-bezier(.2,.9,.3,1.15)' }}>
-          <BrandMark size={144} logo={logo} name={name} accent={accent} />
-          {name && <div className="mt-8 max-w-[80vw] truncate text-center text-[17px] font-semibold tracking-tight text-slate-900">{name}</div>}
-          <div className={`${name ? 'mt-1' : 'mt-8'} flex items-center text-[13px] text-slate-500`}>{label}<Dots /></div>
-          <div className="mt-5"><Bar accent={accent} /></div>
+          <BrandMark size={104} logo={logo} name={name} accent={accent} />
+          {name && <div className="mt-8 max-w-[80vw] truncate text-center text-[16px] font-semibold tracking-tight text-slate-900">{name}</div>}
+          <div className={name ? 'mt-1.5' : 'mt-8'}><Shine text={label} accent={accent} /></div>
         </div>
       </div>
     );
