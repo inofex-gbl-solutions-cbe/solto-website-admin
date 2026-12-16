@@ -229,23 +229,41 @@ export default function Page() {
   const drag = useRef<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const canEdit = can('banners', 'edit');
+  // Hero settings are edited as a draft: picking a box, swapping a file or typing the word changes only this page.
+  // The website keeps the saved version (hero) until Save changes is pressed.
   const [hero, setHero] = useState<HeroMode | null>(null);
+  const [draft, setDraft] = useState<HeroMode | null>(null);
   const [modeBusy, setModeBusy] = useState(false);
-  const mode: Mode | null = hero ? (hero.mode || (hero.useDefaultVideo ? 'video' : 'banners')) : null;
-  const useVideo = mode === null ? null : mode !== 'banners';
+  const modeOf = (h: HeroMode | null): Mode | null => (h ? (h.mode || (h.useDefaultVideo ? 'video' : 'banners')) : null);
+  const liveMode = modeOf(hero);   // what the website shows now
+  const mode = modeOf(draft);      // what is picked on this page
+  const useVideo = liveMode === null ? null : liveMode !== 'banners';
   useEffect(() => {
-    adminApi<HeroMode>(`${PATH}/hero-mode`).then((m) => setHero(m || { useDefaultVideo: false })).catch(() => setHero({ useDefaultVideo: false }));
+    adminApi<HeroMode>(`${PATH}/hero-mode`).then((m) => m || { useDefaultVideo: false }).catch(() => ({ useDefaultVideo: false }))
+      .then((m) => { setHero(m); setDraft(m); });
   }, []);
-  /** Saves part of the default-video settings (the switch, or one of its files); the rest keeps its saved value. */
-  async function saveHero(patch: Partial<HeroMode>) {
-    const before = hero;
-    setModeBusy(true); setHero((h) => ({ ...(h || { useDefaultVideo: false }), ...patch }));
-    try { setHero(await adminApi<HeroMode>(`${PATH}/hero-mode`, { method: 'PUT', body: patch })); }
-    catch { setHero(before); } finally { setModeBusy(false); }
+  const editHero = (patch: Partial<HeroMode>) => setDraft((d) => ({ ...(d || { useDefaultVideo: false }), ...patch }));
+  const setMode = (m: Mode) => editHero({ mode: m, useDefaultVideo: m === 'video' });
+  const HERO_FIELDS = ['video', 'mobileVideo', 'poster', 'cinematicImage', 'cinematicWord'] as const;
+  const heroDirty = !!hero && !!draft && (liveMode !== mode || HERO_FIELDS.some((k) => (hero[k] || '').trim() !== (draft[k] || '').trim()));
+  /** Publishes the whole draft (mode and files) in one go. */
+  async function saveHero() {
+    if (!draft || !mode) return;
+    setModeBusy(true);
+    try {
+      const body: any = { mode, useDefaultVideo: mode === 'video' };
+      for (const k of HERO_FIELDS) body[k] = (draft[k] || '').trim();
+      const saved = await adminApi<HeroMode>(`${PATH}/hero-mode`, { method: 'PUT', body });
+      setHero(saved); setDraft(saved);
+    } catch { /* error toast shown by the API client; the draft stays so nothing is lost */ } finally { setModeBusy(false); }
   }
-  const setMode = (m: Mode) => saveHero({ mode: m, useDefaultVideo: m === 'video' });
-  const [word, setWord] = useState('');
-  useEffect(() => { setWord(hero?.cinematicWord || ''); }, [hero?.cinematicWord]);
+  // warn before leaving the page with unsaved hero changes
+  useEffect(() => {
+    if (!heroDirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [heroDirty]);
   const canPublish = can('banners', 'publish');
 
   const load = useCallback(async () => {
@@ -292,13 +310,14 @@ export default function Page() {
         <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label="Home page hero">
           {MODES.map(({ id, title, text, icon: Icon }) => {
             const on = mode === id;
+            const isLive = liveMode === id;
             return (
               <button key={id} type="button" role="radio" aria-checked={on} disabled={mode === null || modeBusy || !canPublish}
                 onClick={() => !on && setMode(id)}
                 className={`flex items-start gap-3 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed ${on ? 'border-brand bg-brand-soft ring-2 ring-brand' : 'border-line hover:border-brand'}`}>
                 <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${on ? 'bg-brand text-white' : 'bg-brand-soft text-brand'}`}><Icon size={18} /></span>
                 <span className="min-w-0">
-                  <span className="flex items-center gap-2 font-medium">{title}{on && <Pill tone="green">Live</Pill>}</span>
+                  <span className="flex items-center gap-2 font-medium">{title}{isLive && <Pill tone="green">Live</Pill>}{on && !isLive && <Pill tone="amber">Selected, not saved</Pill>}</span>
                   <span className="mt-0.5 block text-sm text-muted">{text}</span>
                 </span>
               </button>
@@ -306,36 +325,45 @@ export default function Page() {
           })}
         </div>
 
-        {hero && canPublish && mode === 'video' && (
+        {draft && canPublish && mode === 'video' && (
           <div className="mt-4 grid gap-4 border-t border-line pt-4 md:grid-cols-3">
-            <MediaInput label="Default video" kind="video" value={hero.video} poster={hero.poster} fallback={BUILTIN_VIDEO}
-              onChange={(v) => saveHero({ video: v })}
-              help={hero.video ? 'Your video. Remove it (×) to go back to the built-in one.' : 'The website’s built-in video. Press Replace to upload your own.'} />
-            <MediaInput label="Phone video (optional)" kind="video" value={hero.mobileVideo} poster={hero.poster}
-              onChange={(v) => saveHero({ mobileVideo: v })}
+            <MediaInput label="Default video" kind="video" value={draft.video} poster={draft.poster} fallback={BUILTIN_VIDEO}
+              onChange={(v) => editHero({ video: v })}
+              help={draft.video ? 'Your video. Remove it (×) to go back to the built-in one.' : 'The website’s built-in video. Press Replace to upload your own.'} />
+            <MediaInput label="Phone video (optional)" kind="video" value={draft.mobileVideo} poster={draft.poster}
+              onChange={(v) => editHero({ mobileVideo: v })}
               help="A portrait version for phones. Leave empty to use the default video." />
-            <MediaInput label="Cover image (optional)" kind="image" value={hero.poster}
-              onChange={(v) => saveHero({ poster: v })}
+            <MediaInput label="Cover image (optional)" kind="image" value={draft.poster}
+              onChange={(v) => editHero({ poster: v })}
               help="Shown while the video loads." />
           </div>
         )}
 
-        {hero && canPublish && mode === 'cinematic' && (
+        {draft && canPublish && mode === 'cinematic' && (
           <div className="mt-4 grid gap-4 border-t border-line pt-4 md:grid-cols-3">
-            <MediaInput label="Product photo" kind="image" value={hero.cinematicImage} fallback={BUILTIN_CINEMATIC}
-              onChange={(v) => saveHero({ cinematicImage: v })}
+            <MediaInput label="Product photo" kind="image" value={draft.cinematicImage} fallback={BUILTIN_CINEMATIC}
+              onChange={(v) => editHero({ cinematicImage: v })}
               help="A cut-out photo on a plain white background (PNG or JPG, landscape). The white melts into the page; dark parts appear in front of the word." />
             <div className="md:col-span-2">
               <L>Giant word behind the photo</L>
-              <input className="input" maxLength={16} value={word} placeholder="Your company name"
-                onChange={(e) => setWord(e.target.value)}
-                onBlur={() => { if (word.trim() !== (hero.cinematicWord || '')) saveHero({ cinematicWord: word.trim() }); }} />
+              <input className="input" maxLength={16} value={draft.cinematicWord || ''} placeholder="Your company name"
+                onChange={(e) => editHero({ cinematicWord: e.target.value })} />
               <p className="mt-1.5 text-sm text-muted">Short works best (up to 16 letters). Empty uses the first word of the company name. The heading, text and highlights come from Website content &gt; Company profile.</p>
             </div>
           </div>
         )}
 
-        {mode === 'banners' && <p className="mt-3 text-sm text-muted">The banners below are showing. With none switched on, the website falls back to the default video.</p>}
+        {mode === 'banners' && <p className="mt-3 text-sm text-muted">The banners below {liveMode === 'banners' ? 'are showing' : 'will show once you save'}. With none switched on, the website falls back to the default video.</p>}
+
+        {canPublish && heroDirty && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+            <p className="text-sm text-amber-900"><b>Unsaved changes.</b> The website keeps showing the saved version until you press Save changes.</p>
+            <div className="flex gap-2">
+              <button type="button" className="btn-outline" onClick={() => setDraft(hero)} disabled={modeBusy}>Discard</button>
+              <button type="button" className="btn-primary" onClick={saveHero} disabled={modeBusy}>{modeBusy ? 'Saving…' : 'Save changes'}</button>
+            </div>
+          </div>
+        )}
       </div>
 
       {!rows ? <Loading /> : rows.length === 0 ? (
