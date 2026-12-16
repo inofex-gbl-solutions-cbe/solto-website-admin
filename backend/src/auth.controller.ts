@@ -12,7 +12,7 @@ import { IsEmail, IsString, MinLength } from 'class-validator';
 import { Role, User } from './entities';
 import { ActivityService, NotifyService, SettingsService, STORAGE } from './services';
 import { AdminGuard, CurrentUser } from './common';
-import { otpMail, resetMail } from './mail';
+import { otpMail, resetMail, storeUrl } from './mail';
 import { PUBLIC_BUCKET, sbEnabled, sbUpload } from './supabase';
 
 /**
@@ -179,7 +179,7 @@ export class AdminAuthController {
     }
     return this.done(u, req, 'google');
   }
-  @Post('forgot') forgot(@Body() d: EmailDto) { return this.core.forgot(this.users, d.email, process.env.FRONTEND_URL + '/admin'); }
+  @Post('forgot') forgot(@Body() d: EmailDto) { return this.core.forgot(this.users, d.email, storeUrl() + '/admin'); }
   @Post('reset') reset(@Body() d: ResetDto) { return this.core.reset(this.users, d.email, d.token, d.password); }
   /** Forgot password on the login card: email -> 4-digit code -> new password, then signed straight in. */
   @Post('forgot-otp') forgotOtp(@Body() d: EmailDto) { return this.core.requestOtp(this.users, d.email, false, true); }

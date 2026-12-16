@@ -6,7 +6,7 @@ import * as path from 'path';
 import * as nodemailer from 'nodemailer';
 import { App as FirebaseApp, cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
-import { simpleMail, SiteInfo, storeUrl } from './mail';
+import { alertMail, SiteInfo, storeUrl } from './mail';
 import { ActivityLog, DeviceToken, MessageLog, Notification, NotificationSetting, SiteSetting, User } from './entities';
 import { can } from './common';
 
@@ -144,9 +144,9 @@ export class NotifyService {
   }
 
   /** Builds a branded email with the company details and sends it. Never throws. */
-  async template(to: string, build: (s: SiteInfo) => { subject: string; html: string } | null, attachments?: { filename: string; path: string }[]) {
+  async template(to: string, build: (s: SiteInfo) => { subject: string; html: string } | null, attachments?: { filename: string; path: string }[], ws?: number) {
     try {
-      const m = build(await this.brand());
+      const m = build(await this.brand(ws));
       return m ? await this.email(to, m.subject, m.html, attachments) : false;
     } catch (e: any) {
       this.log.warn(`template mail to ${to} failed: ${e?.message}`);
@@ -233,12 +233,13 @@ export class NotifyService {
 
   /** Fire an admin-side event across the channels configured for it. Never throws. */
   /** ws = the website (workspace) the event came from: the bell entry is tagged with it and e-mails carry that website's branding. */
-  async event(event: string, title: string, body: string, link?: string, ws = 1) {
+  /** extra: detail rows and a quoted message for the email version only (bell, WhatsApp and push keep the short body). */
+  async event(event: string, title: string, body: string, link?: string, ws = 1, extra?: { summary?: string; eyebrow?: string; rows?: [string, any][]; quote?: { label: string; text?: string | null } }) {
     try {
       const s = await this.settingFor(event);
       if (s.inApp) await this.notes.save(this.notes.create({ type: event.split('_')[0], title, body, link, workspaceId: ws }));
       const site = await this.brand(ws);
-      if (s.email) for (const to of (s.emails?.length ? s.emails : [site.email || process.env.MAIL_FROM]).filter(Boolean) as string[]) this.email(to, title, simpleMail(site, title, `<p style="margin:0">${body}</p>`, link && storeUrl() ? { label: 'Open in admin', url: storeUrl() + link } : undefined));
+      if (s.email) for (const to of (s.emails?.length ? s.emails : [site.email || process.env.MAIL_FROM]).filter(Boolean) as string[]) this.email(to, title, alertMail(site, { title, body: extra?.summary ?? body, eyebrow: extra?.eyebrow, rows: extra?.rows, quote: extra?.quote, link: link && storeUrl() ? storeUrl() + link : undefined }));
       if (s.whatsapp) for (const n of s.whatsappNumbers || []) this.whatsapp(n, `${title}\n${body}`);
       if (s.push) this.push(title, body, { event, link: link || '' });
     } catch (e: any) { this.log.error(e.message); }

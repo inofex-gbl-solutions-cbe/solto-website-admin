@@ -13,6 +13,7 @@ import { Workspace, Capability, Certification, Enquiry, Facility, Industry, JobA
 import { PRIVATE_BUCKET, sbEnabled, sbPublicUrl, sbUpload } from './supabase';
 import { NotifyService, SettingsService, STORAGE } from './services';
 import { activeWorkspaces, heroModeOf } from './common';
+import { applicationReceiptMail, enquiryReceiptMail, hrApplicationMail, storeUrl } from './mail';
 
 const ENQUIRY_TYPES = ['GENERAL', 'PRODUCT', 'BULK', 'DEALER', 'QUOTE'];
 const ENQUIRY_LABEL: Record<string, string> = { GENERAL: 'enquiry', PRODUCT: 'product enquiry', BULK: 'bulk order enquiry', DEALER: 'dealer / distributor enquiry', QUOTE: 'quotation request' };
@@ -148,8 +149,14 @@ export class PublicController {
       type, company: d.company, city: d.city, product: d.product, quantity: d.quantity,
     }));
     const extra = [d.product && `Product: ${d.product}`, d.quantity && `Qty: ${d.quantity}`, d.company && `Company: ${d.company}`, d.city && `City: ${d.city}`, d.phone && `Phone: ${d.phone}`].filter(Boolean).join(' · ');
-    this.notify.event('enquiry_new', `New ${ENQUIRY_LABEL[type]} from ${d.name}`, `${d.subject || 'Enquiry'}: ${d.message.slice(0, 300)} (${d.email})${extra ? `\n${extra}` : ''}`, `/admin/enquiries?open=${e.id}`, ws);
-    this.notify.email(d.email, 'We received your enquiry', `<p>Hi ${d.name}, thanks for contacting us. Our team will reply shortly.</p>`);
+    const details: [string, any][] = [['Subject', d.subject], ['Product', d.product], ['Quantity', d.quantity], ['Company', d.company], ['City', d.city]];
+    this.notify.event('enquiry_new', `New ${ENQUIRY_LABEL[type]} from ${d.name}`, `${d.subject || 'Enquiry'}: ${d.message.slice(0, 300)} (${d.email})${extra ? `\n${extra}` : ''}`, `/admin/enquiries?open=${e.id}`, ws, {
+      summary: `${d.name} sent a ${ENQUIRY_LABEL[type]} from the website.`,
+      eyebrow: `New ${ENQUIRY_LABEL[type]}`,
+      rows: [['Name', d.name], ['Email', d.email], ['Phone', d.phone], ...details],
+      quote: { label: 'Message', text: d.message },
+    });
+    this.notify.template(d.email, (s) => enquiryReceiptMail(s, { name: d.name, kind: ENQUIRY_LABEL[type], ref: e.id, rows: details, message: d.message }), undefined, ws);
     return { ok: true, id: e.id };
   }
 
@@ -204,15 +211,18 @@ export class PublicController {
       totalExperience: clip(b.totalExperience, 60), currentCtc: clip(b.currentCtc, 60), expectedCtc: clip(b.expectedCtc, 60), noticePeriod: clip(b.noticePeriod, 60),
       portfolioLink: clip(b.portfolioLink, 500), portfolioPath: pf ? path.join('resumes', pf.filename) : undefined,
     }));
-    this.notify.event('application_new', `New application: ${job.title}`, `${app.fullName} (${app.email}) applied for ${job.title}.`, `/admin/applications?open=${app.id}`, job.workspaceId);
-    const esc = (s: any) => String(s ?? '-').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const rows: [string, any][] = [['Experience', app.totalExperience], ['Current CTC', app.currentCtc], ['Expected CTC', app.expectedCtc], ['Notice period', app.noticePeriod], ['Portfolio link', app.portfolioLink]];
+    this.notify.event('application_new', `New application: ${job.title}`, `${app.fullName} (${app.email}) applied for ${job.title}.`, `/admin/applications?open=${app.id}`, job.workspaceId, {
+      summary: `${app.fullName} applied for ${job.title} on the website.`,
+      eyebrow: 'New job application',
+      rows: [['Role', job.title], ['Name', app.fullName], ['Email', app.email], ['Mobile', app.phone], ...rows],
+    });
     if (job.hrEmail) {
-      const rows: [string, any][] = [['Experience', app.totalExperience], ['Current CTC', app.currentCtc], ['Expected CTC', app.expectedCtc], ['Notice period', app.noticePeriod], ['Portfolio link', app.portfolioLink]];
       const attachments = [{ filename: f.originalname, path: path.join(STORAGE, app.resumePath) }, ...(pf ? [{ filename: pf.originalname, path: path.join(STORAGE, app.portfolioPath) }] : [])];
-      this.notify.email(job.hrEmail, `New application: ${job.title}`,
-        `<p>${esc(app.fullName)} (${esc(app.email)}, ${esc(app.phone)}) applied for <b>${esc(job.title)}</b>.</p><ul>${rows.map(([k, v]) => `<li>${k}: ${esc(v)}</li>`).join('')}</ul>${app.coverNote ? `<p>${esc(app.coverNote)}</p>` : ''}`, attachments);
+      const link = storeUrl() ? `${storeUrl()}/admin/applications?open=${app.id}` : undefined;
+      this.notify.template(job.hrEmail, (s) => hrApplicationMail(s, { jobTitle: job.title, name: app.fullName, email: app.email, phone: app.phone, rows, coverNote: app.coverNote, link, attachments: attachments.length }), attachments, job.workspaceId);
     }
-    this.notify.email(app.email, `We received your application for ${job.title}`, `<p>Hi ${app.fullName}, thank you for applying. Our HR team will be in touch.</p>`);
+    this.notify.template(app.email, (s) => applicationReceiptMail(s, { name: app.fullName, jobTitle: job.title }), undefined, job.workspaceId);
     return { ok: true };
   }
 }

@@ -17,7 +17,7 @@ import { ACTIONS, AdminGuard, can, CurrentUser, MODULES, Perm, Ws, WsAllowed, ac
 import { toCsv } from './admin.crud';
 import { PRIVATE_BUCKET, PUBLIC_BUCKET, sbDownload, sbEnabled, sbUpload } from './supabase';
 import { ActivityService, NotifyService, SettingsService, STORAGE } from './services';
-import { resetMail } from './mail';
+import { resetMail, storeUrl } from './mail';
 
 // ============ Dashboard ============
 /** createdAt filter from ?from=YYYY-MM-DD&to=YYYY-MM-DD (either side optional). */
@@ -237,7 +237,7 @@ export class UsersController {
     if (!u) throw new NotFoundException();
     const token = crypto.randomBytes(24).toString('hex');
     await this.users.update(id, { resetToken: crypto.createHash('sha256').update(token).digest('hex') });
-    const link = `${(process.env.FRONTEND_URL || '').replace(/\/+$/, '')}/admin/reset-password?token=${token}&email=${encodeURIComponent(u.email)}`;
+    const link = `${storeUrl()}/admin/reset-password?token=${token}&email=${encodeURIComponent(u.email)}`;
     this.notify.template(u.email, (s) => resetMail(s, link));
     return { ok: true, ...(!this.notify.emailConfigured ? { link } : {}) };
   }
