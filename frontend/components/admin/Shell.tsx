@@ -21,13 +21,15 @@ import Brand, { BrandProvider, useBrand } from './Brand';
 import { accentOf, accentVars, readAppearance, type Appearance } from '@/lib/appearance';
 
 type NavChild = { href: string; label: string; module: string };
-type NavEntry = { label: string; icon: any; href?: string; module?: string; children?: NavChild[]; section?: string };
+type BadgeKey = 'enquiries' | 'applications';
+/** badge: shows how many items of that kind are still NEW (from /admin/dashboard/badges). */
+type NavEntry = { label: string; icon: any; href?: string; module?: string; children?: NavChild[]; section?: string; badge?: BadgeKey };
 // Top block: Dashboard and the pages used most, one click away. Below it the full grouped menu (main + sub items) stays as it was,
 // so each of these pages is also in its group.
 const NAV: NavEntry[] = [
   { label: 'Dashboard', icon: LayoutDashboard, href: '/admin', module: 'dashboard' },
-  { label: 'Enquiries', icon: Inbox, href: '/admin/enquiries', module: 'enquiries' },
-  { label: 'Applications', icon: ClipboardList, href: '/admin/applications', module: 'careers' },
+  { label: 'Enquiries', icon: Inbox, href: '/admin/enquiries', module: 'enquiries', badge: 'enquiries' },
+  { label: 'Job applications', icon: ClipboardList, href: '/admin/applications', module: 'careers', badge: 'applications' },
   { label: 'Jobs', icon: Briefcase, href: '/admin/careers', module: 'careers' },
   { label: 'Website banners', icon: Images, href: '/admin/site-banners', module: 'banners' },
   { label: 'Products & services', icon: Package, href: '/admin/offerings', module: 'content' },
@@ -50,7 +52,7 @@ const NAV: NavEntry[] = [
   ] },
   { label: 'Careers', icon: BriefcaseBusiness, children: [
     { href: '/admin/careers', label: 'Jobs', module: 'careers' },
-    { href: '/admin/applications', label: 'Applications', module: 'careers' },
+    { href: '/admin/applications', label: 'Job applications', module: 'careers' },
   ] },
   { label: 'Masters', icon: Database, children: [
     { href: '/admin/departments', label: 'Departments', module: 'masters' },
@@ -87,6 +89,8 @@ export const SETTINGS_NAV: { section?: string; items: SettingsLink[] }[] = [
 ];
 const SETTINGS_PATHS = SETTINGS_NAV.flatMap((g) => g.items.map((i) => i.href)).filter(Boolean) as string[];
 const SETTINGS_TITLES: Record<string, string> = { ...Object.fromEntries(SETTINGS_NAV.flatMap((g) => g.items.filter((i) => i.href).map((i) => [i.href!, i.label]))), '/admin/settings': 'Settings' };
+
+const badgeText = (n: number) => (n > 99 ? '99+' : String(n));
 
 const TITLES: Record<string, string> = {
   ...Object.fromEntries(NAV.flatMap((e) => (e.children ? e.children.map((c) => [c.href, c.label]) : e.href ? [[e.href, e.label]] : []))),
@@ -225,6 +229,20 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, allWs, ws]);
 
+  // Menu count badges (NEW enquiries / job applications in this workspace). Refreshed on page change, every 20 s while
+  // the tab is visible, on returning to the tab, and when a page fires 'badges-refresh' (e.g. after a status change).
+  const [badges, setBadges] = useState<Partial<Record<BadgeKey, number | null>>>({});
+  useEffect(() => {
+    if (!user || !ws) return;
+    const load = () => adminApi<Record<BadgeKey, number | null>>('/admin/dashboard/badges').then(setBadges).catch(() => {});
+    load();
+    const t = setInterval(() => { if (!document.hidden) load(); }, 20000);
+    const onShow = () => { if (!document.hidden) load(); };
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('badges-refresh', load);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onShow); window.removeEventListener('badges-refresh', load); };
+  }, [user, ws, path]);
+
   useEffect(() => { setOpen(false); setExpanded(null); }, [path]);
 
   // section name for the top bar and the browser tab (computed before the early return below so hook order stays the same)
@@ -259,7 +277,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             return (
               <div key={e.label}>{heading}
                 <Link href={e.href!} className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${on ? 'nav-active font-semibold' : 'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900'}`}>
-                                    <e.icon size={18} strokeWidth={1.7} className={on ? 'text-brand-dark' : 'text-slate-500 group-hover:text-slate-700'} />{e.label}
+                                    <e.icon size={18} strokeWidth={1.7} className={on ? 'text-brand-dark' : 'text-slate-500 group-hover:text-slate-700'} /><span className="flex-1 truncate">{e.label}</span>
+                  {e.badge && !!badges[e.badge] && <span title={`${badges[e.badge]} new`} aria-label={`${badges[e.badge]} new`} className="min-w-[20px] rounded-full bg-brand px-1.5 py-px text-center text-[11px] font-semibold leading-[18px] text-white">{badgeText(badges[e.badge]!)}</span>}
                 </Link>
               </div>
             );
@@ -320,7 +339,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               {e.section && <div className="my-2.5 h-px w-10 bg-slate-200" />}
               {e.children
                 ? <button type="button" onClick={() => openMenuAt(e.label)} title={e.label} aria-label={e.label} className={cls}><e.icon size={22} strokeWidth={1.7} /></button>
-                : <Link href={e.href!} title={e.label} aria-label={e.label} className={cls}><e.icon size={22} strokeWidth={1.7} /></Link>}
+                : <Link href={e.href!} title={e.badge && badges[e.badge] ? `${e.label} (${badges[e.badge]} new)` : e.label} aria-label={e.label} className={`${cls} relative`}><e.icon size={22} strokeWidth={1.7} />
+                    {e.badge && !!badges[e.badge] && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-brand px-1 text-center text-[10px] font-semibold leading-[18px] text-white ring-2 ring-white">{badgeText(badges[e.badge]!)}</span>}
+                  </Link>}
             </div>
           );
         })}

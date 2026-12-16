@@ -45,6 +45,7 @@ export default function Enquiries() {
 
   async function setStatus(e: any, status: string, reload?: () => void) {
     await adminApi(`/admin/enquiries/${e.id}`, { method: 'PUT', body: { status } });
+    window.dispatchEvent(new Event('badges-refresh'));
     if (view?.id === e.id) setView({ ...view, status });
     reload ? reload() : setVersion((v) => v + 1);
   }

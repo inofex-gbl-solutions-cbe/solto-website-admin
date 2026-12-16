@@ -13,7 +13,7 @@ import { diskStorage } from 'multer';
 import {
   ActivityLog, DeviceToken, Enquiry, Workspace, JobApplication, JobOpening, MessageLog, Notification, NotificationSetting, Role, SiteBanner, User,
 } from './entities';
-import { ACTIONS, AdminGuard, CurrentUser, MODULES, Perm, Ws, WsAllowed, activeWorkspaces, clearWorkspaceCache, pageArgs, HERO_MODES, heroModeOf } from './common';
+import { ACTIONS, AdminGuard, can, CurrentUser, MODULES, Perm, Ws, WsAllowed, activeWorkspaces, clearWorkspaceCache, pageArgs, HERO_MODES, heroModeOf } from './common';
 import { toCsv } from './admin.crud';
 import { PRIVATE_BUCKET, PUBLIC_BUCKET, sbDownload, sbEnabled, sbUpload } from './supabase';
 import { ActivityService, NotifyService, SettingsService, STORAGE } from './services';
@@ -36,6 +36,17 @@ export class DashboardController {
     @InjectRepository(SiteBanner) private banners: Repository<SiteBanner>,
     private ds: DataSource,
   ) {}
+
+  /** Menu count badges: how many enquiries and job applications in this workspace are still NEW.
+   *  Each count is sent only to users who may view that module (others get null). */
+  @Get('badges')
+  async badges(@Ws() ws: number, @CurrentUser() u: User) {
+    const [enquiries, applications] = await Promise.all([
+      can(u, 'enquiries', 'view') ? this.enquiries.count({ where: { workspaceId: ws, status: 'NEW' } }) : null,
+      can(u, 'careers', 'view') ? this.apps.count({ where: { workspaceId: ws, status: 'NEW' } }) : null,
+    ]);
+    return { enquiries, applications };
+  }
 
   /** Company-website overview for ?from=YYYY-MM-DD&to=YYYY-MM-DD (default: this year). */
   @Get() @Perm('dashboard', 'view')

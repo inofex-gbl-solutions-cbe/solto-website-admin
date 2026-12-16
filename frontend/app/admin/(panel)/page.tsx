@@ -100,7 +100,7 @@ function TrendChart({ data }: { data: Row[] }) {
   const top = niceMax(Math.max(1, ...data.map((d) => Math.max(d.enquiries, d.applications))));
   const x = (i: number) => (n <= 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (n - 1));
   const y = (v: number) => H - B - (v / top) * (H - T - B);
-  const series = [{ key: 'enquiries' as const, name: 'Enquiries', color: ENQ }, { key: 'applications' as const, name: 'Applications', color: APP }];
+  const series = [{ key: 'enquiries' as const, name: 'Enquiries', color: ENQ }, { key: 'applications' as const, name: 'Job applications', color: APP }];
   const empty = !data.some((d) => d.enquiries || d.applications);
   const step = Math.max(1, Math.ceil(n / Math.max(1, Math.floor((W - L - R) / 56))));
   const cur = hi != null ? data[hi] : null;

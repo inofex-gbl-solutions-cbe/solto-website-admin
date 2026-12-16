@@ -33,7 +33,7 @@ export default function Applications() {
             </td>
             <td className="td whitespace-nowrap py-2.5">{a.currentCtc || '-'} <span className="text-muted">→</span> {a.expectedCtc || '-'}</td>
             <td className="td py-2.5">{can('careers', 'edit') ? (
-              <select aria-label={`Status of ${a.fullName}`} className="input w-auto py-1 text-xs" value={a.status} onChange={async (x) => { await adminApi(`/admin/applications/${a.id}`, { method: 'PUT', body: { status: x.target.value } }); reload(); }}>
+              <select aria-label={`Status of ${a.fullName}`} className="input w-auto py-1 text-xs" value={a.status} onChange={async (x) => { await adminApi(`/admin/applications/${a.id}`, { method: 'PUT', body: { status: x.target.value } }); reload(); window.dispatchEvent(new Event('badges-refresh')); }}>
                 {['NEW', 'SHORTLISTED', 'REJECTED', 'HIRED'].map((s) => <option key={s} value={s}>{s[0] + s.slice(1).toLowerCase()}</option>)}</select>) : <Status s={a.status} />}</td>
             <td className="td py-2.5"><div className="flex justify-end gap-1.5">
               <button className="btn-primary btn-sm" title="View the full application and cover note" onClick={() => setView(a)}><Eye size={13} /> View</button>
