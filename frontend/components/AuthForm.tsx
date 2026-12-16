@@ -133,8 +133,9 @@ export default function AuthForm({ scope, base, allowRegister, onSuccess, defaul
       {!gidEnv && googleOn && simple && (
         <>
           <div className="my-5 flex items-center gap-3 text-[11px] font-medium tracking-wider text-muted"><span className="h-px flex-1 bg-line" />OR<span className="h-px flex-1 bg-line" /></div>
-          <button type="button" disabled title="Set NEXT_PUBLIC_GOOGLE_CLIENT_ID to enable Google sign-in"
-            className="flex w-full cursor-not-allowed items-center justify-center gap-2.5 rounded-full border border-gray-300 bg-white py-2.5 text-sm font-medium text-gray-500 opacity-80">
+          <button type="button" title="Google sign-in is not set up yet"
+            onClick={() => { setInfo(''); setErr('Google sign-in is not set up yet. Sign in with your email and password, or ask the administrator to add the Google Client ID.'); }}
+            className="flex w-full items-center justify-center gap-2.5 rounded-full border border-gray-300 bg-white py-2.5 text-sm font-medium text-gray-500 opacity-80 hover:opacity-100">
             <GoogleLogo size={18} />
             Continue with Google
           </button>
