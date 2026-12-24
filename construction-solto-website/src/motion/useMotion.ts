@@ -39,7 +39,6 @@ const BG_PARALLAX = [
 const IMG_PARALLAX: [string, number][] = [
   ['.who-media img', -0.08],
   ['.why-us-media img', -0.08],
-  ['.home-about img', -0.05],
   ['.al-hero-img', -0.1],
   ['.tech-heading', 0.05],
 ];
@@ -189,7 +188,10 @@ export default function useMotion() {
         document.querySelectorAll<HTMLElement>(MAGNETIC).forEach((el) => { if (!bound.has(el)) { bound.add(el); bindMagnet(el); } });
       }
       bgEls = Array.from(document.querySelectorAll<HTMLElement>(BG_PARALLAX)).filter((el) => /url\(/.test(getComputedStyle(el).backgroundImage));
-      imgEls = IMG_PARALLAX.flatMap(([sel, speed]) => Array.from(document.querySelectorAll<HTMLElement>(`main ${sel}`)).map((el) => [el, speed] as [HTMLElement, number]));
+      imgEls = IMG_PARALLAX.flatMap(([sel, speed]) => Array.from(document.querySelectorAll<HTMLElement>(`main ${sel}`))
+        // skip anything positioned with its own `translate` (overwriting it would knock it out of place)
+        .filter((el) => el.style.translate || ['none', '0px'].includes(getComputedStyle(el).translate))
+        .map((el) => [el, speed] as [HTMLElement, number]));
       const h = document.querySelector<HTMLElement>('main .hero-section');
       hero = h ? { el: h, media: Array.from(h.querySelectorAll<HTMLElement>('.hero-video, .hero-poster-stage')), text: Array.from(h.querySelectorAll<HTMLElement>('.overlay .container > *')) } : null;
       update();
