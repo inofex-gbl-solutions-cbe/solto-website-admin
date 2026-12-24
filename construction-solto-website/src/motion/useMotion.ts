@@ -11,7 +11,7 @@ import './motion.css';
  *  - scroll progress bar
  *  - parallax: hero video and text, banner backgrounds, photos
  *  - 3D tilt with a moving glare on cards
- *  - magnetic buttons, click ripple, cursor ring
+ *  - magnetic buttons, click ripple
  */
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -21,7 +21,7 @@ const finePointer = () => window.matchMedia?.('(hover: hover) and (pointer: fine
 /** Cards that tilt in 3D towards the cursor. */
 const TILT = [
   '.cat-card', '.why-space-section .cards .card', '.blog-card', '.job-card', '.pro-feature-card', '.bgr-cat', '.cd-card',
-  '.al-feature', '.about-card', '.who-cards > *', '.jc-card', '.dealer-card', '.home-about .stat', '.home-about [class*="stat-card"]',
+  '.al-feature', '.about-card', '.jc-card', '.dealer-card', '.home-about .stat', '.home-about [class*="stat-card"]',
   '.product-card', '.pd-card', '.fsm-card', '.adpvm-card', '.aitech-card', '.ti-card', '.pc-card',
 ].join(',');
 /** Buttons that lean towards the cursor and ripple on click. */
@@ -68,35 +68,6 @@ export default function useMotion() {
     bar.setAttribute('aria-hidden', 'true');
     document.body.appendChild(bar);
 
-    // Cursor ring that eases after the pointer and swells over anything clickable.
-    let ring: HTMLDivElement | null = null;
-    let rx = -100, ry = -100, tx = -100, ty = -100, ringRaf = 0;
-    const onPointer = (e: PointerEvent) => {
-      tx = e.clientX; ty = e.clientY;
-      if (!ring) return;
-      ring.classList.toggle('is-hot', !!(e.target as Element)?.closest?.('a, button, [role="button"], input, select, textarea, label'));
-      ring.classList.remove('is-hidden');
-    };
-    const onLeave = () => ring?.classList.add('is-hidden');
-    const onDown = () => ring?.classList.add('is-down');
-    const onUp = () => ring?.classList.remove('is-down');
-    if (finePointer()) {
-      ring = document.createElement('div');
-      ring.className = 'cursor-ring is-hidden';
-      ring.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(ring);
-      const follow = () => {
-        rx += (tx - rx) * 0.18; ry += (ty - ry) * 0.18;
-        ring!.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-        ringRaf = requestAnimationFrame(follow);
-      };
-      ringRaf = requestAnimationFrame(follow);
-      window.addEventListener('pointermove', onPointer, { passive: true });
-      document.addEventListener('pointerleave', onLeave);
-      window.addEventListener('pointerdown', onDown);
-      window.addEventListener('pointerup', onUp);
-    }
-
     // Click ripple on buttons
     const onClick = (e: MouseEvent) => {
       const el = (e.target as Element)?.closest?.<HTMLElement>(MAGNETIC);
@@ -113,13 +84,9 @@ export default function useMotion() {
     document.addEventListener('click', onClick);
 
     return () => {
-      cancelAnimationFrame(raf); cancelAnimationFrame(ringRaf);
+      cancelAnimationFrame(raf);
       lenis?.destroy(); delete (window as any).__lenis;
-      bar.remove(); ring?.remove();
-      window.removeEventListener('pointermove', onPointer);
-      document.removeEventListener('pointerleave', onLeave);
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointerup', onUp);
+      bar.remove();
       document.removeEventListener('click', onClick);
       root.classList.remove('motion-on');
     };
@@ -232,7 +199,7 @@ export default function useMotion() {
     let pending = 0;
     const mo = new MutationObserver((muts) => {
       // ignore our own glare/ripple nodes
-      if (muts.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n instanceof HTMLElement && /tilt-glare|motion-ripple|cursor-ring|scroll-progress/.test(n.className)))) return;
+      if (muts.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n instanceof HTMLElement && /tilt-glare|motion-ripple|scroll-progress/.test(n.className)))) return;
       window.clearTimeout(pending);
       pending = window.setTimeout(scan, 160);
     });

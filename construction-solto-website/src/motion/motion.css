@@ -22,24 +22,6 @@ html.lenis, html.lenis body { height: auto; }
   box-shadow: 0 0 12px rgba(211, 42, 27, .55);
 }
 
-/* ---------- cursor ring ---------- */
-.cursor-ring {
-  position: fixed; left: 0; top: 0; z-index: 10001; pointer-events: none;
-  width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
-  border: 1.5px solid rgba(211, 42, 27, .6);
-  transition: width .35s var(--ease-out-expo), height .35s var(--ease-out-expo), margin .35s var(--ease-out-expo),
-    background-color .3s, border-color .3s, opacity .3s;
-  will-change: transform;
-}
-.cursor-ring::after {
-  content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px;
-  border-radius: 50%; background: var(--brand-red); transition: opacity .3s;
-}
-.cursor-ring.is-hot { width: 62px; height: 62px; margin: -31px 0 0 -31px; background: rgba(211, 42, 27, .1); border-color: rgba(211, 42, 27, .35); }
-.cursor-ring.is-hot::after { opacity: 0; }
-.cursor-ring.is-down { width: 26px; height: 26px; margin: -13px 0 0 -13px; background: rgba(211, 42, 27, .25); }
-.cursor-ring.is-hidden { opacity: 0; }
-
 /* ---------- 3D tilt + glare ---------- */
 .motion-on .tilt { position: relative; transform-style: preserve-3d; will-change: transform;
   transition: transform .9s var(--ease-out-expo), box-shadow .6s var(--ease-soft), background .4s ease, color .3s ease; }
@@ -129,7 +111,7 @@ html.lenis, html.lenis body { height: auto; }
 .motion-on :is(.who-media, .why-us-media):hover img { scale: 1.05; }
 
 /* icons wiggle when their card is hovered */
-.motion-on :is(.tilt, .who-cards > *, .tech-feature-item):hover svg { animation: iconPop .7s var(--ease-out-expo); }
+.motion-on :is(.tilt, .tech-feature-item):hover svg { animation: iconPop .7s var(--ease-out-expo); }
 @keyframes iconPop { 0% { transform: none; } 35% { transform: scale(1.25) rotate(-10deg); } 65% { transform: scale(.95) rotate(6deg); } 100% { transform: none; } }
 
 /* header nav: underline slides in from the left */
@@ -170,8 +152,8 @@ html.lenis, html.lenis body { height: auto; }
 
 /* ---------- touch screens: keep it light ---------- */
 @media (hover: none) {
-  .cursor-ring, .tilt-glare { display: none; }
+  .tilt-glare { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scroll-progress, .cursor-ring, .tilt-glare, .motion-ripple { display: none !important; }
+  .scroll-progress, .tilt-glare, .motion-ripple { display: none !important; }
 }
