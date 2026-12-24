@@ -134,9 +134,6 @@ export default function Home() {
             <div className="section-heading">
               <div className="cards">
                 <div className="card">
-                  <img src={SITE.logo} alt={`${SITE.name} logo`} />
-                </div>
-                <div className="card">
                   <h2>Forging &amp; Cold Heading</h2>
                   <p>Multi-station cold heading produces strong, grain-aligned bolts, nuts and screws with minimal waste.</p>
                   <p className="number">1</p>

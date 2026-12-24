@@ -307,40 +307,14 @@
   overflow: hidden;
 }
 
-/* First card: logo display */
-.home-content .cards .card:nth-child(1) {
-  background: #fff !important;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 45px 54px;
-  min-height: 343px;
-}
-
-.home-content .cards .card:nth-child(1) img {
-  width: 140px;
-  height: 140px;
-  object-fit: contain;
-}
-
-/* Hover: gradient on all cards except first */
+/* Hover: gradient on every card */
 .why-space-section .cards .card:hover {
   background: linear-gradient(90deg, #d32a1b 0%, #6f7069 100%) !important;
-}
-
-.why-space-section .cards .card:nth-child(1):hover,
-.home-content .cards .card:first-child:hover {
-  background: #ffffff !important;
 }
 
 .why-space-section .cards .card:hover h2,
 .why-space-section .cards .card:hover p {
   color: #ffffff;
-}
-
-.why-space-section .cards .card:nth-child(1):hover h2,
-.why-space-section .cards .card:nth-child(1):hover p {
-  color: #2e2e2e !important;
 }
 
 /* Number watermark */
@@ -868,11 +842,6 @@
     margin: 0;
   }
 
-  .home-content .cards .card:nth-child(1) {
-    justify-content: center;
-    min-height: 233px;
-  }
-
   .why-space-section .cards .card {
     padding: 25px 20px 45px;
   }
@@ -979,12 +948,6 @@
 /* ============================================================
    DESKTOP MIN-WIDTH OVERRIDES
    ============================================================ */
-@media screen and (min-width: 1024px) {
-  .home-content .cards .card:nth-child(1) {
-    min-height: unset;
-  }
-}
-
 @media screen and (min-width: 1124px) {
   .home-content .cards .card {
     min-height: 343px;
@@ -1179,8 +1142,6 @@
 
 /* ---------- phones: tighter Engineering & Manufacturing cards ---------- */
 @media (max-width: 576px) {
-  .home-content .cards .card:nth-child(1) { min-height: 150px; padding: 24px; }
-  .home-content .cards .card:nth-child(1) img { width: 96px; height: 96px; }
   .why-space-section .cards .card { padding: 22px 18px 30px; }
   .home-content p.number { font-size: 44px !important; }
 }

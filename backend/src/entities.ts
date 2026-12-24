@@ -329,6 +329,8 @@ export class JobApplication extends Base {
   @Column({ nullable: true }) portfolioLink: string;
   @Column({ nullable: true }) portfolioPath: string;
   @Column({ default: 'NEW' }) status: string;
+  /** When an admin first opened it (null = unread: highlighted in the list and counted in the menu badge). */
+  @Column({ type: 'timestamptz', nullable: true }) readAt: Date | null;
 }
 
 @Entity('enquiries')
@@ -347,6 +349,8 @@ export class Enquiry extends Base {
   @Column({ nullable: true }) product: string;
   @Column({ nullable: true }) quantity: string;
   @Column({ default: 'NEW' }) status: string;
+  /** When an admin first opened it (null = unread: highlighted in the list and counted in the menu badge). */
+  @Column({ type: 'timestamptz', nullable: true }) readAt: Date | null;
 }
 
 // ---------- Notifications ----------

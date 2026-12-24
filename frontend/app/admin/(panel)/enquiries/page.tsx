@@ -6,6 +6,7 @@ import { Modal, RowAction, RowActions, Status, useCan, L } from '@/components/ad
 import { askConfirm } from '@/lib/confirm';
 import { adminApi, dt } from '@/lib/api';
 import { useOpenParam } from '@/lib/useOpenParam';
+import { NewDot, unreadRow, useMarkRead } from '@/lib/useMarkRead';
 
 /** The website contact form sends the company as a first line: "Company: <name>\n\n<message>". */
 function split(message: string) {
@@ -40,7 +41,10 @@ export default function Enquiries() {
   const can = useCan();
   const [view, setView] = useState<any>(null);
   const [type, setType] = useState('');
-  useOpenParam('/admin/enquiries', setView);
+  const { isUnread, markRead } = useMarkRead('/admin/enquiries');
+  /** Opening an enquiry marks it read: the menu count drops and the row stops being highlighted. */
+  const open = (e: any) => { setView(e); markRead(e); };
+  useOpenParam('/admin/enquiries', open);
   const [version, setVersion] = useState(0); // bumps to refresh the list after a change made in the modal
 
   async function setStatus(e: any, status: string, reload?: () => void) {
@@ -65,9 +69,9 @@ export default function Enquiries() {
         row={(e, reload) => {
           const sp = split(e.message); const company = e.company || sp.company, body = sp.body;
           return (
-            <tr key={e.id}>
+            <tr key={e.id} className={isUnread(e) ? unreadRow : ''}>
               <td className="td"><span className="flex items-center gap-1.5 whitespace-nowrap"><CalendarDays size={13} className="text-muted" />{dt(e.createdAt)}</span></td>
-              <td className="td"><div className="flex items-center gap-1.5 font-medium"><User size={13} className="text-muted" />{e.name}</div>
+              <td className="td"><div className="flex items-center gap-1.5 font-medium"><User size={13} className="text-muted" /><span className="unread-name">{e.name}</span>{isUnread(e) && <NewDot />}</div>
                 <div className="mt-0.5 flex items-center gap-1 text-xs text-muted"><Mail size={11} />{e.email}</div>
                 {e.phone && <div className="flex items-center gap-1 text-xs text-muted"><Phone size={11} />{e.phone}</div>}</td>
               <td className="td"><TypePill t={e.type} /></td>
@@ -77,7 +81,7 @@ export default function Enquiries() {
                 <select className="input w-auto py-1 text-xs" value={e.status} onChange={(x) => setStatus(e, x.target.value, reload)}>
                   <option value="NEW">New</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option></select>) : <Status s={e.status} />}</td>
               <td className="td"><RowActions>
-                <RowAction kind="view" label="View enquiry" onClick={() => setView(e)} />
+                <RowAction kind="view" label="View enquiry" onClick={() => open(e)} />
                 {can('enquiries', 'delete') && <RowAction kind="delete" label="Delete enquiry" onClick={() => remove(e, reload)} />}
               </RowActions></td>
             </tr>

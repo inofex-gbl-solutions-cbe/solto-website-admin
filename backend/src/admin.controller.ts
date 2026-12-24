@@ -4,7 +4,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, DataSource, ILike, In, Repository } from 'typeorm';
+import { Between, DataSource, ILike, In, IsNull, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
@@ -37,13 +37,13 @@ export class DashboardController {
     private ds: DataSource,
   ) {}
 
-  /** Menu count badges: how many enquiries and job applications in this workspace are still NEW.
+  /** Menu count badges: how many enquiries and job applications in this workspace are NEW and not yet opened by an admin.
    *  Each count is sent only to users who may view that module (others get null). */
   @Get('badges')
   async badges(@Ws() ws: number, @CurrentUser() u: User) {
     const [enquiries, applications] = await Promise.all([
-      can(u, 'enquiries', 'view') ? this.enquiries.count({ where: { workspaceId: ws, status: 'NEW' } }) : null,
-      can(u, 'careers', 'view') ? this.apps.count({ where: { workspaceId: ws, status: 'NEW' } }) : null,
+      can(u, 'enquiries', 'view') ? this.enquiries.count({ where: { workspaceId: ws, status: 'NEW', readAt: IsNull() } }) : null,
+      can(u, 'careers', 'view') ? this.apps.count({ where: { workspaceId: ws, status: 'NEW', readAt: IsNull() } }) : null,
     ]);
     return { enquiries, applications };
   }
@@ -304,7 +304,10 @@ export class LeadsController {
     return { items, total, page, size };
   }
   @Put('applications/:id') @Perm('careers', 'edit')
-  async setApp(@Param('id', ParseIntPipe) id: number, @Body() b: { status: string }, @Ws() ws: number) { await this.apps.update({ id, workspaceId: ws }, { status: b.status }); return { ok: true }; }
+  async setApp(@Param('id', ParseIntPipe) id: number, @Body() b: { status: string }, @Ws() ws: number) { await this.apps.update({ id, workspaceId: ws }, { status: b.status, readAt: () => 'COALESCE("readAt", now())' }); return { ok: true }; }
+  /** Opening an application marks it read (drops it from the menu badge). Only the first open sets the time. */
+  @Post('applications/:id/read') @Perm('careers', 'view')
+  async readApp(@Param('id', ParseIntPipe) id: number, @Ws() ws: number) { await this.apps.update({ id, workspaceId: ws, readAt: IsNull() }, { readAt: new Date() }); return { ok: true }; }
   @Get('applications/export') @Perm('careers', 'export')
   async exportApps(@Res() res: any, @Ws() ws: number) {
     const rows = (await this.apps.find({ where: { workspaceId: ws }, order: { id: 'DESC' } })).map((a) => ({ job: a.job?.title, name: a.fullName, email: a.email, phone: a.phone, experience: a.totalExperience, currentCtc: a.currentCtc, expectedCtc: a.expectedCtc, noticePeriod: a.noticePeriod, portfolioLink: a.portfolioLink, status: a.status, applied: a.createdAt.toISOString() }));
@@ -344,7 +347,10 @@ export class LeadsController {
     return { items, total, page, size };
   }
   @Put('enquiries/:id') @Perm('enquiries', 'edit')
-  async setEnq(@Param('id', ParseIntPipe) id: number, @Body() b: { status: string }, @Ws() ws: number) { await this.enq.update({ id, workspaceId: ws }, { status: b.status }); return { ok: true }; }
+  async setEnq(@Param('id', ParseIntPipe) id: number, @Body() b: { status: string }, @Ws() ws: number) { await this.enq.update({ id, workspaceId: ws }, { status: b.status, readAt: () => 'COALESCE("readAt", now())' }); return { ok: true }; }
+  /** Opening an enquiry marks it read (drops it from the menu badge). Only the first open sets the time. */
+  @Post('enquiries/:id/read') @Perm('enquiries', 'view')
+  async readEnq(@Param('id', ParseIntPipe) id: number, @Ws() ws: number) { await this.enq.update({ id, workspaceId: ws, readAt: IsNull() }, { readAt: new Date() }); return { ok: true }; }
   @Delete('enquiries/:id') @Perm('enquiries', 'delete')
   async delEnq(@Param('id', ParseIntPipe) id: number, @Ws() ws: number) { await this.enq.delete({ id, workspaceId: ws }); return { ok: true }; }
   @Get('enquiries/export') @Perm('enquiries', 'export')
