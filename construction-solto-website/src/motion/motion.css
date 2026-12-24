@@ -1,0 +1,177 @@
+/* =========================================================
+   Motion layer (see useMotion.ts). Only active when html has
+   .motion-on, which is never set for reduced-motion visitors.
+   ========================================================= */
+:root {
+  --ease-out-expo: cubic-bezier(.16, 1, .3, 1);
+  --ease-soft: cubic-bezier(.22, .61, .36, 1);
+  --brand-red: #d32a1b;
+}
+
+/* Lenis smooth scroll */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* ---------- scroll progress ---------- */
+.scroll-progress {
+  position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 10000; pointer-events: none;
+  transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, #d32a1b, #ff6a3d 55%, #6f7069);
+  box-shadow: 0 0 12px rgba(211, 42, 27, .55);
+}
+
+/* ---------- cursor ring ---------- */
+.cursor-ring {
+  position: fixed; left: 0; top: 0; z-index: 10001; pointer-events: none;
+  width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+  border: 1.5px solid rgba(211, 42, 27, .6);
+  transition: width .35s var(--ease-out-expo), height .35s var(--ease-out-expo), margin .35s var(--ease-out-expo),
+    background-color .3s, border-color .3s, opacity .3s;
+  will-change: transform;
+}
+.cursor-ring::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%; background: var(--brand-red); transition: opacity .3s;
+}
+.cursor-ring.is-hot { width: 62px; height: 62px; margin: -31px 0 0 -31px; background: rgba(211, 42, 27, .1); border-color: rgba(211, 42, 27, .35); }
+.cursor-ring.is-hot::after { opacity: 0; }
+.cursor-ring.is-down { width: 26px; height: 26px; margin: -13px 0 0 -13px; background: rgba(211, 42, 27, .25); }
+.cursor-ring.is-hidden { opacity: 0; }
+
+/* ---------- 3D tilt + glare ---------- */
+.motion-on .tilt { position: relative; transform-style: preserve-3d; will-change: transform;
+  transition: transform .9s var(--ease-out-expo), box-shadow .6s var(--ease-soft), background .4s ease, color .3s ease; }
+.motion-on .tilt.is-tilting { transition: transform .18s ease-out, box-shadow .6s var(--ease-soft), background .4s ease, color .3s ease !important;
+  box-shadow: 0 28px 60px -18px rgba(30, 20, 18, .35), 0 10px 24px -12px rgba(211, 42, 27, .28) !important; z-index: 2; }
+.tilt-glare {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; opacity: 0;
+  background: radial-gradient(520px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 45%);
+  mix-blend-mode: soft-light; transition: opacity .5s ease;
+}
+.tilt.is-tilting .tilt-glare { opacity: 1; }
+
+/* ---------- magnetic buttons + ripple ---------- */
+.motion-on .magnetic { transition: translate .6s var(--ease-out-expo), transform .3s ease, box-shadow .3s ease, background .3s ease, color .3s ease; }
+.motion-on .magnetic:hover { transition: translate .15s ease-out, transform .3s ease, box-shadow .3s ease, background .3s ease, color .3s ease; }
+.has-ripple { position: relative; overflow: hidden; isolation: isolate; }
+.motion-ripple {
+  position: absolute; border-radius: 50%; pointer-events: none; z-index: -1;
+  background: rgba(255, 255, 255, .45); transform: scale(0); animation: motionRipple .7s var(--ease-out-expo) forwards;
+}
+@keyframes motionRipple { to { transform: scale(1); opacity: 0; } }
+
+/* button shine sweep */
+.motion-on :is(.view-all-btn, .hero-btn, .btn-download, .job-apply-btn, .contact-modern-submit, a.contact-btn) {
+  background-image: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .35) 48%, transparent 66%);
+  background-size: 250% 100%; background-position: 150% 0; background-repeat: no-repeat;
+}
+.motion-on :is(.view-all-btn, .hero-btn, .btn-download, .job-apply-btn, .contact-modern-submit, a.contact-btn):hover {
+  background-position: -50% 0; transition: background-position .9s var(--ease-out-expo), translate .15s ease-out, transform .3s ease, box-shadow .3s ease;
+}
+
+/* ---------- hero: slow cinematic drift ---------- */
+.motion-on .home-content .hero-section { overflow: hidden; }
+.motion-on .hero-video, .motion-on .hero-poster-stage { will-change: translate, scale; }
+.motion-on .hero-slide.is-active .hero-video { animation: kenBurns 14s ease-out both; }
+@keyframes kenBurns { from { transform: scale(1.14); } to { transform: scale(1); } }
+.motion-on .hero-slide.is-active .overlay .container > * { animation: heroBlurRise 1.4s var(--ease-out-expo) both; }
+.motion-on .hero-slide.is-active .overlay .container > *:nth-child(2) { animation-delay: .18s; }
+.motion-on .hero-slide.is-active .overlay .container > *:nth-child(3) { animation-delay: .36s; }
+@keyframes heroBlurRise { from { opacity: 0; transform: translateY(46px) scale(.98); filter: blur(10px); letter-spacing: .04em; } to { opacity: 1; transform: none; filter: none; } }
+.motion-on .home-content .hero-section .overlay .container > * { will-change: translate, opacity; }
+
+/* scroll cue under the hero */
+.motion-on .home-content .hero-section::after {
+  content: ''; position: absolute; left: 50%; bottom: 28px; z-index: 3; width: 24px; height: 38px; margin-left: -12px;
+  border: 2px solid rgba(255, 255, 255, .75); border-radius: 14px; pointer-events: none;
+  background: radial-gradient(circle, #fff 2.5px, transparent 3px) 50% 8px / 6px 6px no-repeat;
+  animation: scrollCue 2.2s var(--ease-soft) infinite;
+}
+@keyframes scrollCue { 0% { background-position: 50% 6px; opacity: 1; } 70% { background-position: 50% 22px; opacity: .2; } 100% { background-position: 50% 6px; opacity: 1; } }
+
+/* ---------- headings: accent bar draws in ---------- */
+.motion-on .tech-heading h1, .motion-on .section-header h2 { position: relative; }
+.motion-on .tech-heading h1::after {
+  content: ''; display: block; width: 72px; height: 3px; margin: 14px auto 0; border-radius: 3px;
+  background: linear-gradient(90deg, #d32a1b, #6f7069); transform: scaleX(0); transform-origin: 50% 50%;
+  transition: transform 1.2s var(--ease-out-expo) .35s;
+}
+.motion-on .tech-heading:not(.reveal) h1::after, .motion-on .tech-heading.reveal-in h1::after { transform: scaleX(1); }
+
+/* ---------- hover polish ---------- */
+/* product range cards: photo zoom + red veil + title lift */
+.motion-on .home-categories .cat-card { position: relative; }
+.motion-on .home-categories .cat-card img { transition: transform 1.2s var(--ease-out-expo), filter .6s ease; }
+.motion-on .home-categories .cat-card:hover img { transform: scale(1.12) rotate(-1.2deg); filter: saturate(1.15) contrast(1.05); }
+.motion-on .home-categories .cat-card h3 { position: relative; transition: color .4s ease, letter-spacing .5s var(--ease-out-expo); }
+.motion-on .home-categories .cat-card h3::after {
+  content: '→'; display: inline-block; margin-left: 0; width: 0; opacity: 0; overflow: hidden; vertical-align: top;
+  transition: width .5s var(--ease-out-expo), opacity .4s ease, margin .5s var(--ease-out-expo);
+}
+.motion-on .home-categories .cat-card:hover h3 { letter-spacing: .02em; }
+.motion-on .home-categories .cat-card:hover h3::after { width: 1em; margin-left: 8px; opacity: 1; }
+
+/* engineering cards: big number floats up and glows */
+.motion-on .why-space-section .card .number { transition: transform 1s var(--ease-out-expo), color .5s ease, opacity .5s ease; }
+.motion-on .why-space-section .card:hover .number { transform: translate3d(-6px, -14px, 40px) scale(1.15); color: rgba(255, 255, 255, .55); }
+.motion-on .why-space-section .card h2 { transition: transform .8s var(--ease-out-expo), color .3s ease; }
+.motion-on .why-space-section .card:hover h2 { transform: translate3d(0, 0, 30px); }
+
+/* blog cards */
+.motion-on .blog-card img { transition: transform 1.4s var(--ease-out-expo), filter .6s ease !important; }
+.motion-on .blog-card:hover img { transform: scale(1.09) !important; filter: saturate(1.15); }
+
+/* photos in about / who sections breathe on hover */
+.motion-on :is(.who-media, .why-us-media, .al-hero-visual) { overflow: hidden; }
+.motion-on :is(.who-media, .why-us-media) img { transition: scale 1.4s var(--ease-out-expo); }
+.motion-on :is(.who-media, .why-us-media):hover img { scale: 1.05; }
+
+/* icons wiggle when their card is hovered */
+.motion-on :is(.tilt, .who-cards > *, .tech-feature-item):hover svg { animation: iconPop .7s var(--ease-out-expo); }
+@keyframes iconPop { 0% { transform: none; } 35% { transform: scale(1.25) rotate(-10deg); } 65% { transform: scale(.95) rotate(6deg); } 100% { transform: none; } }
+
+/* header nav: underline slides in from the left */
+.motion-on .header .nav-menu .lg-menu > a:not(.contact-btn), .motion-on .header .nav-menu .lg-menu > .menu:not(.contact-btn) { position: relative; }
+.motion-on .header .nav-menu .lg-menu > a:not(.contact-btn)::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; border-radius: 2px; background: var(--brand-red);
+  transform: scaleX(0); transform-origin: 100% 50%; transition: transform .5s var(--ease-out-expo);
+}
+.motion-on .header .nav-menu .lg-menu > a:not(.contact-btn):hover::before { transform: scaleX(1); transform-origin: 0 50%; }
+
+/* footer links nudge right */
+.motion-on footer a { transition: color .3s ease, translate .4s var(--ease-out-expo); }
+.motion-on footer li a:hover { translate: 6px 0; }
+
+/* inputs: lift + glow on focus */
+.motion-on main :is(input, textarea, select) { transition: box-shadow .35s ease, border-color .35s ease, translate .35s var(--ease-out-expo); }
+.motion-on main :is(input, textarea, select):focus { translate: 0 -2px; box-shadow: 0 10px 26px -12px rgba(211, 42, 27, .45); }
+
+/* ---------- entrance reveals: slower, softer, 3D ---------- */
+@keyframes revealUpSoft  { from { opacity: 0; transform: translateY(60px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes reveal3d      { from { opacity: 0; transform: perspective(1200px) translateY(90px) rotateX(24deg) scale(.94); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes revealWipe    { from { opacity: 1; clip-path: inset(0 100% 0 0); transform: scale(1.18); } to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; } }
+@keyframes revealMask    { from { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateY(36px); } to { opacity: 1; clip-path: inset(-20% -10% -20% -10%); transform: none; } }
+
+.motion-on .reveal.reveal-in { animation-name: revealUpSoft; animation-duration: 1.25s; animation-timing-function: var(--ease-out-expo); }
+@keyframes revealLeftSoft  { from { opacity: 0; transform: translateX(-80px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes revealRightSoft { from { opacity: 0; transform: translateX(80px) scale(.95); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes revealZoomSoft  { from { opacity: 0; transform: translateY(40px) scale(.86); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+.motion-on .reveal.reveal-left.reveal-in  { animation-name: revealLeftSoft; }
+.motion-on .reveal.reveal-right.reveal-in { animation-name: revealRightSoft; }
+.motion-on .reveal.reveal-zoom.reveal-in  { animation-name: revealZoomSoft; }
+@media (max-width: 768px) {
+  .motion-on .reveal.reveal-left.reveal-in, .motion-on .reveal.reveal-right.reveal-in { animation-name: revealUpSoft; }
+}
+.motion-on .reveal.reveal-3d.reveal-in { animation-name: reveal3d; animation-duration: 1.5s; transform-origin: 50% 100%; }
+.motion-on .reveal.reveal-wipe.reveal-in { animation-name: revealWipe; animation-duration: 1.6s; }
+.motion-on .reveal.reveal-mask.reveal-in { animation-name: revealMask; animation-duration: 1.3s; }
+
+/* ---------- touch screens: keep it light ---------- */
+@media (hover: none) {
+  .cursor-ring, .tilt-glare { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress, .cursor-ring, .tilt-glare, .motion-ripple { display: none !important; }
+}

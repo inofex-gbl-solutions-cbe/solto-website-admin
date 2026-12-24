@@ -3,10 +3,12 @@ import Header from './Header';
 import Footer from './Footer';
 import Seo from "../seo/Seo";
 import useScrollReveal from '../../useScrollReveal';
+import useMotion from '../../motion/useMotion';
 
 export default function Layout() {
   const { pathname } = useLocation();
   useScrollReveal();
+  useMotion();
   return (
     <>
       <Header />

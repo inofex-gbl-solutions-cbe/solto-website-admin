@@ -27,11 +27,15 @@ const TARGETS = [
 // Which way each kind of element travels in
 const FROM_LEFT = '.who-eyebrow, .who-lead, .who-cards > *, .who-quote, .why-us-eyebrow, .why-us-lead, .why-us-list > li, .tech-feature-item';
 const FROM_RIGHT = '.who-media, .why-us-media';
-const ZOOM = '.wave, .al-hero-img, .al-rings, .slider-wrapper, .about-cta-card, .cat-card, .blog-card';
+const ZOOM = '.wave, .al-rings, .slider-wrapper, .about-cta-card';
+// Cards flip up in 3D, photos are uncovered by a sideways wipe, headings rise out of a mask
+const FLIP_3D = '.cat-card, .blog-card, .card, .job-card, .jc-card, .jd-card, .pro-feature-card, .bgr-cat, .cd-card, .al-feature, .about-card, ul.cards > li';
+const WIPE = '.who-media, .why-us-media, .al-hero-img';
+const MASK = 'h1, h2, .section-header, .tech-heading';
 // Blocks that run their own entrance animation
 const SKIP = '[data-aos], header, .home-about, .hero-section';
 
-const VARIANTS = ['reveal', 'reveal-in', 'reveal-left', 'reveal-right', 'reveal-zoom'];
+const VARIANTS = ['reveal', 'reveal-in', 'reveal-left', 'reveal-right', 'reveal-zoom', 'reveal-3d', 'reveal-wipe', 'reveal-mask'];
 
 export default function useScrollReveal() {
   const { pathname } = useLocation();
@@ -62,10 +66,13 @@ export default function useScrollReveal() {
         if (el.parentElement?.closest('.reveal')) return;
         const siblings = el.parentElement ? Array.from(el.parentElement.children) : [];
         const idx = Math.max(0, siblings.indexOf(el)) % 6;
-        el.style.setProperty('--reveal-delay', `${idx * 110}ms`);
+        el.style.setProperty('--reveal-delay', `${idx * 140}ms`);
         el.classList.add('reveal');
-        if (el.matches(FROM_LEFT)) el.classList.add('reveal-left');
+        if (el.matches(WIPE)) el.classList.add('reveal-wipe');
+        else if (el.matches(FROM_LEFT)) el.classList.add('reveal-left');
         else if (el.matches(FROM_RIGHT)) el.classList.add('reveal-right');
+        else if (el.matches(FLIP_3D)) el.classList.add('reveal-3d');
+        else if (el.matches(MASK)) el.classList.add('reveal-mask');
         else if (el.matches(ZOOM)) el.classList.add('reveal-zoom');
         io.observe(el);
       });
