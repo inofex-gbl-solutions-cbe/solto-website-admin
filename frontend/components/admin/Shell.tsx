@@ -7,6 +7,7 @@ import {
   Bell, BellRing, SunMoon, ExternalLink, Unplug, BriefcaseBusiness, Building2, Database, Globe, History, KeyRound, LayoutGrid, LayoutTemplate, Palette, PanelsTopLeft, ShieldCheck, UserRound, Users, LayoutDashboard, LogOut, Mail, Menu, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { adminApi, getToken, getWs, img, setToken, setWs } from '@/lib/api';
+import WelcomeScreen, { useFirstLogin } from './WelcomeScreen';
 import WorkspaceSwitcher, { wsLabel, type WorkspaceRow } from './WorkspaceSwitcher';
 import { toast } from '@/lib/toast';
 import { AdminCtx, PageTitleCtx } from './kit';
@@ -249,6 +250,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const title = TITLES[path] || Object.entries(TITLES).filter(([h]) => h !== '/admin' && path.startsWith(h)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || 'Admin';
   useEffect(() => { document.title = `${title} | ${siteName || 'Admin'}`; }, [title, siteName]);
 
+  // first login of this user in this browser: illustrated welcome before the dashboard
+  const welcome = useFirstLogin(user?.id);
+
   if (!ready || !user) {
     // Until the workspaces load, show the last-opened workspace's logo (remembered below), not the server's default admin logo.
     // never seen this workspace in this browser: a neutral mark (the server's default admin logo may belong to another workspace)
@@ -359,6 +363,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <div className={`admin-theme admin-bg flex h-screen ${dark ? 'dark' : ''}`} style={themeVars}>
         <Toaster />
         <ConfirmHost />
+        {welcome.show && <WelcomeScreen name={user.name} company={siteName} onDone={welcome.done} />}
         <NotificationDrawer open={showBell} onClose={() => setShowBell(false)} items={bell.items} unreadAtOpen={unreadAtOpen}
           spaces={spaces} ws={ws} allWs={allWs} onAllWs={toggleAllWs} unreadByWs={bell.unreadByWs || {}}
           onOpen={(n) => { setShowBell(false); switchWs(n.workspaceId || ws, n.link || '/admin'); }} />
