@@ -1,7 +1,8 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Check, Download, LogOut, Eye, Trash2, ExternalLink, Globe, ArrowUpDown, BadgeCheck, Boxes, Building2, CalendarDays, ChevronLeft, ChevronRight, CreditCard, FolderTree, Hash, ImageIcon, ImagePlus, IndianRupee, KeyRound, Layers, Link2, Lock, Mail, MapPin, MessageSquare, Palette, Pencil, Percent, Phone, Ruler, Search, Shield, Star, ToggleLeft, Truck, Type, User, Weight, X, AlignLeft } from 'lucide-react';
+import { Check, Crop, Download, LogOut, Eye, Trash2, ExternalLink, Globe, ArrowUpDown, BadgeCheck, Boxes, Building2, CalendarDays, ChevronLeft, ChevronRight, CreditCard, FolderTree, Hash, ImageIcon, ImagePlus, IndianRupee, KeyRound, Layers, Link2, Lock, Mail, MapPin, MessageSquare, Palette, Pencil, Percent, Phone, Ruler, Search, Shield, Star, ToggleLeft, Truck, Type, User, Weight, X, AlignLeft } from 'lucide-react';
 import { adminApi, download, img } from '@/lib/api';
+import { askCrop, askCropUrl, canCropUrl } from '@/lib/crop';
 import { uploadImage } from '@/lib/image';
 import { toast } from '@/lib/toast';
 import Loader from '../Loader';
@@ -191,18 +192,36 @@ export function useList<T = any>(path: string, initial: Record<string, any> = {}
   return { data, err, load, params, set, setPage: (page: number) => setParams((c) => ({ ...c, page })) };
 }
 
-export function ImageInput({ value, onChange, label, multiple, overlay }: { value: any; onChange: (v: any) => void; label: string; multiple?: boolean; overlay?: { heading?: string; sub?: string; button?: string } }) {
+/** Image field. One picked image opens the adjust pop-up first; several at once upload as they are and can be adjusted after.
+ *  aspect = the shape the pop-up starts with (default: the picture's own). */
+export function ImageInput({ value, onChange, label, multiple, overlay, aspect }: { value: any; onChange: (v: any) => void; label: string; multiple?: boolean; aspect?: number; overlay?: { heading?: string; sub?: string; button?: string } }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [zoom, setZoom] = useState<string | null>(null);
   const list: string[] = multiple ? value || [] : value ? [value] : [];
-  async function pick(files: FileList | null) {
-    if (!files?.length) return;
-    setBusy(true); setErr('');
+  async function pick(picked: FileList | null) {
+    let files = Array.from(picked || []);
+    if (!files.length) return;
+    setErr('');
+    if (files.length === 1) {
+      const f = await askCrop(files[0], { aspect });
+      if (!f) return;
+      files = [f];
+    }
+    setBusy(true);
     try {
       const urls: string[] = [];
-      for (const f of Array.from(files)) urls.push(await uploadImage(f, 5 * 1024 * 1024)); // only over-size files get compressed
+      for (const f of files) urls.push(await uploadImage(f, 5 * 1024 * 1024)); // only over-size files get compressed
       onChange(multiple ? [...list, ...urls] : urls[0]);
+    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  }
+  async function adjust(i: number) {
+    setBusy(true); setErr('');
+    try {
+      const f = await askCropUrl(list[i]);
+      if (!f) return;
+      const url = await uploadImage(f, 5 * 1024 * 1024);
+      onChange(multiple ? list.map((u, k) => (k === i ? url : u)) : url);
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
   return (
@@ -213,12 +232,13 @@ export function ImageInput({ value, onChange, label, multiple, overlay }: { valu
           <div key={u + i} className="group relative h-20 w-20 overflow-hidden rounded-lg border border-line">
             <img src={img(u)} alt="" onClick={() => setZoom(u)} className="h-full w-full cursor-zoom-in object-cover" />
             <button type="button" onClick={() => onChange(multiple ? list.filter((_, k) => k !== i) : '')} className="absolute right-1 top-1 hidden rounded-full bg-black/60 p-0.5 text-white group-hover:block"><X size={12} /></button>
+            {canCropUrl(u) && <button type="button" disabled={busy} onClick={() => adjust(i)} title="Adjust" aria-label="Adjust image" className="absolute bottom-1 right-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80 disabled:opacity-50"><Crop size={12} /></button>}
           </div>
         ))}
         {(multiple || !list.length) && (
           <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-lg border border-dashed border-line text-muted hover:border-brand hover:text-brand">
             {busy ? <span className="text-xs">...</span> : <ImagePlus size={20} />}
-            <input type="file" accept="image/*" multiple={multiple} hidden onChange={(e) => pick(e.target.files)} />
+            <input type="file" accept="image/*" multiple={multiple} hidden onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
           </label>
         )}
       </div>

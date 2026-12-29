@@ -15,6 +15,7 @@ import ProfileMenu, { Avatar } from './ProfileMenu';
 import Loader from '../Loader';
 import Toaster from './Toaster';
 import ConfirmHost from './ConfirmHost';
+import CropHost from './CropHost';
 import NotificationDrawer from './NotificationDrawer';
 import { desktopAlert, playChime, unlockChime } from '@/lib/chime';
 import SoundMenu from './SoundMenu';
@@ -363,6 +364,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <div className={`admin-theme admin-bg flex h-screen ${dark ? 'dark' : ''}`} style={themeVars}>
         <Toaster />
         <ConfirmHost />
+        <CropHost />
         {welcome.show && <WelcomeScreen name={user.name} company={siteName} onDone={welcome.done} />}
         <NotificationDrawer open={showBell} onClose={() => setShowBell(false)} items={bell.items} unreadAtOpen={unreadAtOpen}
           spaces={spaces} ws={ws} allWs={allWs} onAllWs={toggleAllWs} unreadByWs={bell.unreadByWs || {}}

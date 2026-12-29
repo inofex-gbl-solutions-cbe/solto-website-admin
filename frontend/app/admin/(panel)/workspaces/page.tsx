@@ -58,7 +58,7 @@ export default function Workspaces() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2"><L>{nameLabel}</L><input className="input" value={b.companyName} onChange={(e) => upd({ companyName: e.target.value })} /></div>
         <div><ImageInput label="Logo" value={b.logo} onChange={(v) => upd({ logo: v })} /><p className="mt-1 text-xs text-slate-400">Wide PNG, transparent background.</p></div>
-        <div><ImageInput label="Favicon (browser tab icon)" value={b.favicon} onChange={(v) => upd({ favicon: v })} /><p className="mt-1 text-xs text-slate-400">Square PNG or ICO, 256 × 256 px.</p></div>
+        <div><ImageInput aspect={1} label="Favicon (browser tab icon)" value={b.favicon} onChange={(v) => upd({ favicon: v })} /><p className="mt-1 text-xs text-slate-400">Square PNG or ICO, 256 × 256 px.</p></div>
       </div>
     );
   };

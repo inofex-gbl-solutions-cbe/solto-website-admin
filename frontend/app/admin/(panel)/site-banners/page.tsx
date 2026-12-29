@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Film, GripVertical, ImageIcon, Images, Sparkles, Pencil, Plus, Trash2, UploadCloud, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Crop, Film, GripVertical, ImageIcon, Images, Sparkles, Pencil, Plus, Trash2, UploadCloud, X } from 'lucide-react';
 import { adminApi, img, upload } from '@/lib/api';
+import { askCrop, askCropUrl, canCropUrl } from '@/lib/crop';
 import { toast } from '@/lib/toast';
 import { Empty, ErrorNote, L, Loading, Modal, PageHeader, Pill, Toggle, WhereShown, useCan, useConfirm } from '@/components/admin/kit';
 
@@ -86,8 +87,16 @@ function MediaInput({ label, help, kind, value, onChange, poster, onMany, fallba
     const files = Array.from(list || []);
     if (!files.length) return;
     if (files.length > 1 && onMany) { onMany(files); return; }
+    setErr('');
+    const file = kind === 'image' ? await askCrop(files[0]) : files[0];
+    if (!file) return;
+    setBusy(true);
+    try { onChange(kind === 'video' ? await uploadVideo(file) : await uploadImage(file)); }
+    catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  }
+  async function adjust() {
     setBusy(true); setErr('');
-    try { onChange(kind === 'video' ? await uploadVideo(files[0]) : await uploadImage(files[0])); }
+    try { const file = await askCropUrl(value!); if (file) onChange(await uploadImage(file)); }
     catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
   return (
@@ -97,6 +106,9 @@ function MediaInput({ label, help, kind, value, onChange, poster, onMany, fallba
         <div className="relative w-full max-w-sm overflow-hidden rounded-xl border border-line">
           <Media type={kind} src={value} poster={poster} className="aspect-video w-full" />
           <button type="button" onClick={() => onChange('')} aria-label="Remove" className="absolute right-2 top-2 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"><X size={14} /></button>
+          {kind === 'image' && canCropUrl(value) && (
+            <button type="button" disabled={busy} onClick={adjust} className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-white/90 px-2.5 py-1 text-xs font-semibold text-ink shadow hover:bg-white disabled:opacity-70"><Crop size={14} /> {busy ? 'Please wait…' : 'Adjust'}</button>
+          )}
         </div>
       ) : fallback ? (
         <div className="relative w-full max-w-sm overflow-hidden rounded-xl border border-line">

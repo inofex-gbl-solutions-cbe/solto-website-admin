@@ -1,8 +1,9 @@
 'use client';
 import PasswordInput from '../PasswordInput';
 import { useEffect, useRef, useState } from 'react';
-import { Camera, ChevronUp, KeyRound, LogOut, Trash2, UserCog } from 'lucide-react';
+import { Camera, ChevronUp, Crop, KeyRound, LogOut, Trash2, UserCog } from 'lucide-react';
 import { adminApi, img, setToken } from '@/lib/api';
+import { askCrop, askCropUrl, canCropUrl } from '@/lib/crop';
 import { ErrorNote, Modal, L } from './kit';
 
 /** Round profile photo, or the first letter of the name when there is no photo. */
@@ -63,14 +64,23 @@ function ProfileForm({ user, onClose, onSaved }: { user: any; onClose: () => voi
     e.preventDefault(); setErr(''); setOk(false);
     try { onSaved(await adminApi('/admin/auth/profile', { method: 'PUT', body: { name, mobile } })); setOk(true); } catch (x: any) { setErr(x.message); }
   }
-  async function photo(file?: File | null) {
-    if (!file) return;
+  const cropOpts = { round: true, title: 'Crop your new profile picture', maxSide: 640 };
+  async function photo(picked?: File | null) {
+    if (!picked) return;
     setErr(''); setOk(false);
-    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) return setErr('Choose a PNG, JPG or WebP image');
-    if (file.size > 3 * 1024 * 1024) return setErr('The photo must be 3 MB or smaller');
+    if (!/^image\/(png|jpe?g|webp)$/.test(picked.type)) return setErr('Choose a PNG, JPG or WebP image');
+    if (picked.size > 20 * 1024 * 1024) return setErr('The photo must be 20 MB or smaller');
+    const file = await askCrop(picked, cropOpts);
+    if (file) await send(file);
+  }
+  async function adjust() {
+    setErr(''); setOk(false); setBusy(true);
+    try { const file = await askCropUrl(user.photo, cropOpts); if (file) await send(file); } catch (x: any) { setErr(x.message); } finally { setBusy(false); }
+  }
+  async function send(file: File) {
     const f = new FormData(); f.append('photo', file);
     setBusy(true);
-    try { onSaved(await adminApi('/admin/auth/photo', { form: f })); } catch (x: any) { setErr(x.message); } finally { setBusy(false); if (fileRef.current) fileRef.current.value = ''; }
+    try { onSaved(await adminApi('/admin/auth/photo', { form: f })); } catch (x: any) { setErr(x.message); } finally { setBusy(false); }
   }
   async function removePhoto() {
     setErr(''); setBusy(true);
@@ -82,10 +92,11 @@ function ProfileForm({ user, onClose, onSaved }: { user: any; onClose: () => voi
         <div className="flex items-center gap-4">
           <Avatar user={user} size={72} />
           <div className="flex flex-wrap gap-2">
-            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => photo(e.target.files?.[0])} />
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { photo(e.target.files?.[0]); e.target.value = ''; }} />
             <button type="button" disabled={busy} className="btn-outline btn-sm" onClick={() => fileRef.current?.click()}><Camera size={14} /> {busy ? 'Uploading…' : user.photo ? 'Change photo' : 'Upload photo'}</button>
+            {canCropUrl(user.photo) && <button type="button" disabled={busy} className="btn-outline btn-sm" onClick={adjust}><Crop size={14} /> Adjust</button>}
             {user.photo && <button type="button" disabled={busy} className="btn-outline btn-sm text-red-600" onClick={removePhoto}><Trash2 size={14} /> Remove</button>}
-            <p className="w-full text-xs text-muted">PNG, JPG or WebP, up to 3 MB.</p>
+            <p className="w-full text-xs text-muted">PNG, JPG or WebP, up to 20 MB. You can move and zoom it before saving.</p>
           </div>
         </div>
         <div><L>Email (sign-in)</L><input disabled className="input bg-gray-50" value={user.email} /></div>
