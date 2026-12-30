@@ -85,14 +85,14 @@ export default function AdminLogin() {
     <div className="relative isolate grid min-h-[100dvh] place-items-center bg-[#0e1024] p-3 sm:p-5 lg:h-[100dvh] lg:overflow-hidden">
       <style>{`@keyframes loginFade{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:scale(1)}}`}</style>
       <LoginBackdrop />
-      <div className="grid w-full max-w-[1020px] overflow-hidden rounded-[24px] bg-gradient-to-br from-[#fbfaff] via-[#f6f4fb] to-[#e7e3f0] p-2.5 shadow-[0_0_0_6px_rgba(143,179,255,0.07),0_0_0_1px_rgba(255,255,255,0.5),0_30px_80px_rgba(5,6,20,0.6),0_0_120px_-20px_rgba(122,52,32,0.35)] lg:max-h-[calc(100dvh-2.5rem)] lg:grid-cols-[minmax(0,1fr)_1fr]">
+      <div className="grid w-full max-w-[1020px] overflow-hidden rounded-[24px] bg-white p-2.5 shadow-[0_0_0_6px_rgba(143,179,255,0.07),0_0_0_1px_rgba(255,255,255,0.5),0_30px_80px_rgba(5,6,20,0.6),0_0_120px_-20px_rgba(122,52,32,0.35)] lg:max-h-[calc(100dvh-2.5rem)] lg:grid-cols-[minmax(0,1fr)_1fr]">
         {/* sign-in form */}
         <div className="flex min-h-0 items-center justify-center overflow-y-auto px-4 py-8 sm:px-8 lg:py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {/* flip card: login on the front, forgot password (email code) on the back */}
           <div className="w-full max-w-[340px] [perspective:1400px]">
             <div className={`grid transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)] [transform-style:preserve-3d] motion-reduce:transition-none ${forgot ? '[transform:rotateY(180deg)]' : ''}`}>
               <div className="[grid-area:1/1] [backface-visibility:hidden]" inert={forgot}>
-                {/* transparent logo file (the Settings logo has a white background, which shows as a box on the tinted card) */}
+                {/* transparent logo file (the Settings logo has a white background, which is not needed on the card) */}
                 <div className="mb-3 flex justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/login/solto-logo.png" alt="Solto" className="h-20 w-auto object-contain drop-shadow-[0_2px_6px_rgba(18,21,48,0.12)]" />
