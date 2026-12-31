@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Check, Copy, KeyRound, Plus, Users as UsersIcon, Wand2 } from 'lucide-react';
 import PasswordInput from '@/components/PasswordInput';
 import { askConfirm } from '@/lib/confirm';
-import { adminApi, dt } from '@/lib/api';
+import { img, adminApi, dt } from '@/lib/api';
 import { ChannelLogo, GoogleLogo } from '@/components/admin/ChannelLogo';
 import { Empty, ErrorNote, Loading, Modal, PageHeader, Pill, RowAction, RowActions, SearchBox, Table, Toggle, useAdmin, useCan, L } from '@/components/admin/kit';
 
@@ -179,7 +179,7 @@ export default function Users() {
                             const src = x.brandLogo || x.brandIcon;
                             return (
                               <span key={x.id} className="grid h-9 w-9 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm" title={x.brandName || x.name}>
-                                {src ? <img src={src} alt="" className="h-full w-full object-contain p-1" /> : <span className="text-sm font-semibold text-slate-500">{(x.brandName || x.name)[0]}</span>}
+                                {src ? <img src={img(src)} alt="" className="h-full w-full object-contain p-1" /> : <span className="text-sm font-semibold text-slate-500">{(x.brandName || x.name)[0]}</span>}
                               </span>
                             );
                           })}
