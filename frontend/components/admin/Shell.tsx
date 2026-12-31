@@ -245,7 +245,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', onShow); window.removeEventListener('badges-refresh', load); };
   }, [user, ws, path]);
 
-  useEffect(() => { setOpen(false); setExpanded(null); }, [path]);
+  // On navigation keep the open group if the new page is inside it (choosing a sub item must not close its main menu);
+  // otherwise go back to following the current page.
+  useEffect(() => {
+    setOpen(false);
+    setExpanded((cur) => (cur && NAV.some((e) => e.label === cur && e.children?.some((k) => path === k.href || path.startsWith(k.href + '/'))) ? cur : null));
+  }, [path]);
 
   // section name for the top bar and the browser tab (computed before the early return below so hook order stays the same)
   const title = TITLES[path] || Object.entries(TITLES).filter(([h]) => h !== '/admin' && path.startsWith(h)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || 'Admin';
@@ -304,7 +309,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                     {kids.map((k) => {
                       const on = active(k.href);
                       return (
-                        <Link key={k.href} href={k.href} tabIndex={isOpen ? 0 : -1} className={`relative block rounded-md px-3 py-2 text-[13.5px] font-medium leading-snug transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${on ? 'nav-active font-semibold' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'}`}>
+                        <Link key={k.href} href={k.href} onClick={() => setExpanded(e.label)} tabIndex={isOpen ? 0 : -1} className={`relative block rounded-md px-3 py-2 text-[13.5px] font-medium leading-snug transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 ${on ? 'nav-active font-semibold' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'}`}>
                           {on && <span className="absolute -left-[13.5px] inset-y-1 w-[2px] rounded-full bg-brand" />}
                           {k.label}
                         </Link>
