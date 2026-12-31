@@ -14,14 +14,6 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 .lenis.lenis-stopped { overflow: hidden; }
 
-/* ---------- scroll progress ---------- */
-.scroll-progress {
-  position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 10000; pointer-events: none;
-  transform-origin: 0 50%; transform: scaleX(0);
-  background: linear-gradient(90deg, #d32a1b, #ff6a3d 55%, #6f7069);
-  box-shadow: 0 0 12px rgba(211, 42, 27, .55);
-}
-
 /* ---------- 3D tilt + glare ---------- */
 .motion-on .tilt { position: relative; transform-style: preserve-3d; will-change: transform;
   transition: transform .9s var(--ease-out-expo), box-shadow .6s var(--ease-soft), background .4s ease, color .3s ease; }
@@ -86,8 +78,8 @@ html.lenis, html.lenis body { height: auto; }
 /* product range cards: photo zoom + red veil + title lift */
 .motion-on .home-categories .cat-card { position: relative; }
 .motion-on .home-categories .cat-card img { transition: transform 1.2s var(--ease-out-expo), filter .6s ease; }
-.motion-on .home-categories .cat-card:hover img { transform: scale(1.12) rotate(-1.2deg); filter: saturate(1.15) contrast(1.05); }
-.motion-on .home-categories .cat-card h3 { position: relative; transition: color .4s ease, letter-spacing .5s var(--ease-out-expo); }
+.motion-on .home-categories .cat-card:hover img { transform: scale(1.06); filter: saturate(1.15) contrast(1.05); }
+.motion-on .home-categories .cat-card h3 { position: relative; z-index: 1; background: #fff; /* covers the zoomed photo's edge */ transition: color .4s ease, letter-spacing .5s var(--ease-out-expo); }
 .motion-on .home-categories .cat-card h3::after {
   content: '→'; display: inline-block; margin-left: 0; width: 0; opacity: 0; overflow: hidden; vertical-align: top;
   transition: width .5s var(--ease-out-expo), opacity .4s ease, margin .5s var(--ease-out-expo);
@@ -103,7 +95,7 @@ html.lenis, html.lenis body { height: auto; }
 
 /* blog cards */
 .motion-on .blog-card img { transition: transform 1.4s var(--ease-out-expo), filter .6s ease !important; }
-.motion-on .blog-card:hover img { transform: scale(1.09) !important; filter: saturate(1.15); }
+.motion-on .blog-card:hover .blog-img { filter: saturate(1.15) brightness(1.04); } /* no zoom: it would spill over the title */
 
 /* photos in about / who sections breathe on hover */
 .motion-on :is(.who-media, .why-us-media, .al-hero-visual) { overflow: hidden; }
@@ -155,5 +147,5 @@ html.lenis, html.lenis body { height: auto; }
   .tilt-glare { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scroll-progress, .tilt-glare, .motion-ripple { display: none !important; }
+  .tilt-glare, .motion-ripple { display: none !important; }
 }

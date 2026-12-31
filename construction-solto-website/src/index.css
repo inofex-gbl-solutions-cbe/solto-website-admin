@@ -31,7 +31,10 @@ h6 {
    monitors are untouched. Viewport units shrink with zoom too: full-screen heights divide by --ui-zoom. */
 :root { --ui-zoom: 1; }
 @media (min-width: 1201px) and (max-width: 1680px) {
-  :root { --ui-zoom: .85; }
+  :root { --ui-zoom: .8; }
+}
+@media (min-width: 1201px) and (max-width: 1440px) {
+  :root { --ui-zoom: .75; }
 }
 body { zoom: var(--ui-zoom); }
 

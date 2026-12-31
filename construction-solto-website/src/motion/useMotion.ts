@@ -8,7 +8,6 @@ import './motion.css';
  * the pages already render, and it switches itself off for people who ask for reduced motion.
  *
  *  - smooth, slightly slowed scrolling on desktop (Lenis)
- *  - scroll progress bar
  *  - parallax: hero video and text, banner backgrounds, photos
  *  - 3D tilt with a moving glare on cards
  *  - magnetic buttons, click ripple
@@ -18,11 +17,11 @@ const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').ma
 const finePointer = () => window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
 // ---------- what gets which effect ----------
-/** Cards that tilt in 3D towards the cursor. */
+/** Cards that tilt in 3D towards the cursor. Not photo cards: tilting skews the photo edges. */
 const TILT = [
-  '.cat-card', '.why-space-section .cards .card', '.blog-card', '.job-card', '.pro-feature-card', '.bgr-cat', '.cd-card',
+  '.why-space-section .cards .card', '.job-card', '.pro-feature-card', '.cd-card',
   '.al-feature', '.about-card', '.jc-card', '.dealer-card', '.home-about .stat', '.home-about [class*="stat-card"]',
-  '.product-card', '.pd-card', '.fsm-card', '.adpvm-card', '.aitech-card', '.ti-card', '.pc-card',
+  '.fsm-card', '.adpvm-card', '.aitech-card', '.ti-card', '.pc-card',
 ].join(',');
 /** Buttons that lean towards the cursor and ripple on click. */
 const MAGNETIC = [
@@ -46,7 +45,7 @@ const IMG_PARALLAX: [string, number][] = [
 export default function useMotion() {
   const { pathname } = useLocation();
 
-  // ---------- once: smooth scroll, progress bar, cursor ----------
+  // ---------- once: smooth scroll, ripple ----------
   useEffect(() => {
     if (reduced()) return;
     const root = document.documentElement;
@@ -61,12 +60,6 @@ export default function useMotion() {
       const loop = (t: number) => { lenis!.raf(t); raf = requestAnimationFrame(loop); };
       raf = requestAnimationFrame(loop);
     }
-
-    // Scroll progress bar
-    const bar = document.createElement('div');
-    bar.className = 'scroll-progress';
-    bar.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(bar);
 
     // Click ripple on buttons
     const onClick = (e: MouseEvent) => {
@@ -87,7 +80,6 @@ export default function useMotion() {
     return () => {
       cancelAnimationFrame(raf);
       lenis?.destroy(); delete (window as any).__lenis;
-      bar.remove();
       document.removeEventListener('click', onClick);
       root.classList.remove('motion-on');
     };
@@ -99,7 +91,6 @@ export default function useMotion() {
     // new page starts at the top without a smooth glide from the old position
     (window as any).__lenis?.scrollTo(0, { immediate: true, force: true });
 
-    const bar = () => document.querySelector<HTMLElement>('.scroll-progress');
     const fine = finePointer();
     const cleanups: (() => void)[] = [];
     const bound = new WeakSet<Element>();
@@ -169,8 +160,6 @@ export default function useMotion() {
     const update = () => {
       ticking = false;
       const vh = window.innerHeight, y = window.scrollY;
-      const max = document.documentElement.scrollHeight - vh;
-      const b = bar(); if (b) b.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
 
       if (hero) {
         const hh = hero.el.offsetHeight || vh;
@@ -200,7 +189,7 @@ export default function useMotion() {
     let pending = 0;
     const mo = new MutationObserver((muts) => {
       // ignore our own glare/ripple nodes
-      if (muts.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n instanceof HTMLElement && /tilt-glare|motion-ripple|scroll-progress/.test(n.className)))) return;
+      if (muts.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n instanceof HTMLElement && /tilt-glare|motion-ripple/.test(n.className)))) return;
       window.clearTimeout(pending);
       pending = window.setTimeout(scan, 160);
     });
