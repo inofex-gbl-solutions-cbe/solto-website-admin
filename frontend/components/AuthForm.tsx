@@ -43,7 +43,7 @@ export default function AuthForm({ scope, base, allowRegister, onSuccess, defaul
 
   const run = async (fn: () => Promise<any>) => {
     setErr(''); setInfo(''); setBusy(true);
-    try { return await fn(); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    try { return await fn(); } catch (e: any) { setErr(e instanceof TypeError ? 'Cannot reach the server. It may be starting up: wait a minute and try again.' : e.message); } finally { setBusy(false); }
   };
 
   useEffect(() => {
@@ -85,7 +85,7 @@ export default function AuthForm({ scope, base, allowRegister, onSuccess, defaul
   return (
     <div>
       {simple && (
-        <div role="tablist" className="mb-5 flex gap-1 rounded-xl bg-neutral-100 p-1">
+        <div role="tablist" className="mb-5 [@media(max-height:720px)]:mb-3 flex gap-1 rounded-xl bg-neutral-100 p-1">
           {seg('password', 'Password', KeyRound)}{seg('otp', 'Email OTP', Mail)}
         </div>
       )}
@@ -160,12 +160,12 @@ export default function AuthForm({ scope, base, allowRegister, onSuccess, defaul
       {info && <div className="mt-3 break-all rounded-lg bg-brand-soft p-2 text-sm text-brand-dark">{info}</div>}
 
       {gid && (simple
-        ? (<><div className="my-5 flex items-center gap-3 text-[11px] font-medium tracking-wider text-muted"><span className="h-px flex-1 bg-line" />OR<span className="h-px flex-1 bg-line" /></div><div ref={gRef} className="flex justify-center" /></>)
+        ? (<><div className="my-5 [@media(max-height:720px)]:my-3 flex items-center gap-3 text-[11px] font-medium tracking-wider text-muted"><span className="h-px flex-1 bg-line" />OR<span className="h-px flex-1 bg-line" /></div><div ref={gRef} className="flex justify-center" /></>)
         : (<><div className="my-4 text-center text-xs text-muted">or continue with</div><div ref={gRef} className="flex justify-center" /></>))}
       {/* dev preview only: shows where the Google button goes until NEXT_PUBLIC_GOOGLE_CLIENT_ID is configured */}
       {!gidEnv && googleOn && simple && (
         <>
-          <div className="my-5 flex items-center gap-3 text-[11px] font-medium tracking-wider text-muted"><span className="h-px flex-1 bg-line" />OR<span className="h-px flex-1 bg-line" /></div>
+          <div className="my-5 [@media(max-height:720px)]:my-3 flex items-center gap-3 text-[11px] font-medium tracking-wider text-muted"><span className="h-px flex-1 bg-line" />OR<span className="h-px flex-1 bg-line" /></div>
           <button type="button" title="Google sign-in is not set up yet"
             onClick={() => { setInfo(''); setErr('Google sign-in is not set up yet. Sign in with your email and password, or ask the administrator to add the Google Client ID.'); }}
             className="flex w-full items-center justify-center gap-2.5 rounded-full border border-gray-300 bg-white py-2.5 text-sm font-medium text-gray-500 opacity-80 hover:opacity-100">

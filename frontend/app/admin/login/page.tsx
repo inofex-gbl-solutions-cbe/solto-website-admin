@@ -85,20 +85,20 @@ export default function AdminLogin() {
     <div className="relative isolate grid min-h-[100dvh] place-items-center bg-[#0e1024] p-3 sm:p-5 lg:h-[100dvh] lg:overflow-hidden">
       <style>{`@keyframes loginFade{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:scale(1)}}`}</style>
       <LoginBackdrop />
-      <div className="grid w-full max-w-[1020px] overflow-hidden rounded-[24px] bg-white p-2.5 shadow-[0_0_0_6px_rgba(143,179,255,0.07),0_0_0_1px_rgba(255,255,255,0.5),0_30px_80px_rgba(5,6,20,0.6),0_0_120px_-20px_rgba(122,52,32,0.35)] lg:max-h-[calc(100dvh-2.5rem)] lg:grid-cols-[minmax(0,1fr)_1fr]">
-        {/* sign-in form */}
-        <div className="flex min-h-0 items-center justify-center overflow-y-auto px-4 py-8 sm:px-8 lg:py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="grid w-full max-w-[1020px] overflow-hidden rounded-[24px] bg-white p-2.5 shadow-[0_0_0_6px_rgba(143,179,255,0.07),0_0_0_1px_rgba(255,255,255,0.5),0_30px_80px_rgba(5,6,20,0.6),0_0_120px_-20px_rgba(122,52,32,0.35)] lg:max-h-[calc(100dvh-2.5rem)] lg:grid-cols-[minmax(0,1fr)_1fr] lg:grid-rows-[minmax(0,1fr)]">
+        {/* sign-in form: scrolls inside the card when the screen is short (centred with m-auto, so the top stays reachable too) */}
+        <div className="flex min-h-0 overflow-y-auto px-4 py-8 sm:px-8 lg:py-4 [@media(max-height:720px)]:lg:py-2 [scrollbar-width:thin]">
           {/* flip card: login on the front, forgot password (email code) on the back */}
-          <div className="w-full max-w-[340px] [perspective:1400px]">
+          <div className="m-auto w-full max-w-[340px] [perspective:1400px]">
             <div className={`grid transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)] [transform-style:preserve-3d] motion-reduce:transition-none ${forgot ? '[transform:rotateY(180deg)]' : ''}`}>
               <div className="[grid-area:1/1] [backface-visibility:hidden]" inert={forgot}>
                 {/* transparent logo file (the Settings logo has a white background, which is not needed on the card) */}
-                <div className="mb-3 flex justify-center">
+                <div className="mb-3 flex justify-center [@media(max-height:720px)]:mb-1.5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/login/solto-logo.png" alt="Solto" className="h-20 w-auto object-contain drop-shadow-[0_2px_6px_rgba(18,21,48,0.12)]" />
+                  <img src="/login/solto-logo.png" alt="Solto" className="h-20 [@media(max-height:720px)]:h-14 w-auto object-contain drop-shadow-[0_2px_6px_rgba(18,21,48,0.12)]" />
                 </div>
                 <h1 className="text-center text-2xl font-bold leading-tight">Welcome back</h1>
-                <p className="mb-5 mt-1.5 text-center text-[13px] text-muted">Sign in with your work email to continue.<br className="hidden sm:block" /> Access depends on your role.</p>
+                <p className="mb-5 [@media(max-height:720px)]:mb-3 mt-1.5 text-center text-[13px] text-muted">Sign in with your work email to continue.<br className="hidden sm:block" /> Access depends on your role.</p>
                 <AuthForm simple scope="admin" base="/admin/auth" onForgot={(e) => { setForgotEmail(e); setForgot(true); }}
                   onSuccess={(r, o) => { setToken('admin', r.token, o?.remember !== false); router.replace('/admin'); }} />
               </div>
