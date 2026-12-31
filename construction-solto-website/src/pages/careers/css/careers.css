@@ -608,7 +608,7 @@
 
 .job-detail-page {
     width: 100%;
-    min-height: 100vh;
+    min-height: calc(100vh / var(--ui-zoom));
     background: linear-gradient(180deg, #f9f5f4 0%, #ffffff 100%);
     padding: 0 0 80px;
     font-family: 'Lato', sans-serif;

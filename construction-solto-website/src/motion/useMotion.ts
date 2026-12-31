@@ -74,9 +74,10 @@ export default function useMotion() {
       if (!el) return;
       const r = el.getBoundingClientRect();
       const s = document.createElement('span');
-      const d = Math.max(r.width, r.height) * 2;
+      const z = (el as any).currentCSSZoom || 1; // page scale on laptops (index.css): rects are screen px, styles are not
+      const d = (Math.max(r.width, r.height) * 2) / z;
       s.className = 'motion-ripple';
-      s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+      s.style.cssText = `width:${d}px;height:${d}px;left:${(e.clientX - r.left) / z - d / 2}px;top:${(e.clientY - r.top) / z - d / 2}px`;
       el.classList.add('has-ripple');
       el.appendChild(s);
       s.addEventListener('animationend', () => s.remove(), { once: true });

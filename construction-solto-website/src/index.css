@@ -26,6 +26,15 @@ h6 {
 
 
 
+/* Laptop screens: sizes on this site are in px for a full-size desktop monitor, so on laptops (which Windows usually runs
+   at 125-150% scaling) everything looked oversized. Scale the whole page down evenly there; phones, tablets and large
+   monitors are untouched. Viewport units shrink with zoom too: full-screen heights divide by --ui-zoom. */
+:root { --ui-zoom: 1; }
+@media (min-width: 1201px) and (max-width: 1680px) {
+  :root { --ui-zoom: .85; }
+}
+body { zoom: var(--ui-zoom); }
+
 /* Responsive Container */
 .container {
   width: 100%;

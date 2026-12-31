@@ -13,8 +13,8 @@
     --nf-gap: clamp(32px, 12vh, 120px);
     display: flex;
     align-items: center;
-    min-height: 100vh;
-    min-height: 100svh;
+    min-height: calc(100vh / var(--ui-zoom));
+    min-height: calc(100svh / var(--ui-zoom));
     padding: calc(var(--nf-header-h) + var(--nf-gap)) 0 var(--nf-gap);
     background: linear-gradient(135deg, #04223A 0%, #08386A 52%, #d32a1b 100%);
 }
